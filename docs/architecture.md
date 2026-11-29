@@ -1,0 +1,24 @@
+# Arquitetura
+
+Detalhes e motivos: spec `superpowers/specs/2026-11-29-creator-staffy-fase1-design.md` (seções 5–7).
+
+```
+iPhone/iPad (PWA)
+  ├─► Vercel: Next.js (site público, /app, /api/ia, /api/upload/*, /api/media/*, /api/jobs, /api/health)
+  ├─► Supabase (São Paulo): Auth por código + Postgres com RLS por creator (+ Realtime)
+  └─► Cloudflare R2 (privado): raw/ · final/ · capas/ · backups/
+
+Worker (Python + ffmpeg): etapa 1 no Mac (launchd) · etapa 2 no Modal
+  job da fila → baixa bruto → Whisper local → seg/tight/plan/clips/sync/build/ver
+  → Claude nos pontos de decisão → finais e capas no R2 → vídeos no Supabase
+```
+
+## Decisões
+- Monorepo simples: `app/` (npm), `worker/` (uv), `supabase/`, `docs/`.
+- Banco acessado por **supabase-js + migrações SQL (Supabase CLI) + tipos gerados**, sem ORM, para o RLS valer em toda leitura. *Desvio do prompt 11 do vibe-coding-toolkit, que sugere Drizzle.*
+- Hospedagem no **Vercel** (projeto `mirandalabs`, time miranda-labs). *Desvio do guia de deploy do curso, que sugere DigitalOcean App Platform.*
+- Fila de processamento = tabela `jobs` no Postgres (`claim_job()` com `FOR UPDATE SKIP LOCKED`).
+- Worker com pipeline fixo e o Claude (API) só nos pontos de decisão, com JSON validado.
+- Transcrição pelo Whisper dentro do worker (faster-whisper large/small), igual no Mac e na nuvem.
+- Ambientes: Supabase staging + prod; um bucket R2 por ambiente.
+- Variáveis validadas com Zod em tempo de requisição; build sem credenciais; `check:bundle` garante que nenhum segredo vai para o navegador.

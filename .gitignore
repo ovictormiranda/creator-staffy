@@ -1,0 +1,19 @@
+# segredos e dados locais (nunca no git)
+_secrets/
+dados/
+.env*
+!.env.example
+
+# dependências e builds
+node_modules/
+.next/
+.vercel/
+coverage/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# sistema e ferramentas
+.DS_Store
+.superpowers/

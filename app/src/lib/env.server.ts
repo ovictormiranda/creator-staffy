@@ -1,0 +1,32 @@
+import "server-only";
+import { z } from "zod";
+import { EnvError } from "@/lib/env-error";
+
+const naoVazio = z.string().min(1);
+
+const schema = z.object({
+  SUPABASE_SERVICE_ROLE_KEY: naoVazio,
+  ANTHROPIC_API_KEY: naoVazio,
+  R2_ACCOUNT_ID: naoVazio,
+  R2_ACCESS_KEY_ID: naoVazio,
+  R2_SECRET_ACCESS_KEY: naoVazio,
+  R2_BUCKET: naoVazio,
+  RESEND_API_KEY: naoVazio,
+  OPERADOR_EMAIL: z.email(),
+});
+
+export type ServerEnv = z.infer<typeof schema>;
+export const SERVER_ENV_KEYS = Object.keys(schema.shape) as (keyof ServerEnv)[];
+
+let cache: ServerEnv | undefined;
+
+/** Valida na primeira chamada (em tempo de requisição, nunca no build). */
+export function serverEnv(source?: Record<string, string | undefined>): ServerEnv {
+  if (!source && cache) return cache;
+  const result = schema.safeParse(source ?? process.env);
+  if (!result.success) {
+    throw new EnvError([...new Set(result.error.issues.map((i) => String(i.path[0])))]);
+  }
+  if (!source) cache = result.data;
+  return result.data;
+}

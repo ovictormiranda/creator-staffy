@@ -1,0 +1,55 @@
+import { EnvError } from "@/lib/env-error";
+import { publicEnv, PUBLIC_ENV_KEYS } from "@/lib/env.public";
+import { serverEnv, SERVER_ENV_KEYS } from "@/lib/env.server";
+
+const servidorCompleto = {
+  SUPABASE_SERVICE_ROLE_KEY: "srv-role-valor",
+  ANTHROPIC_API_KEY: "anthropic-valor",
+  R2_ACCOUNT_ID: "conta-valor",
+  R2_ACCESS_KEY_ID: "acesso-valor",
+  R2_SECRET_ACCESS_KEY: "segredo-valor",
+  R2_BUCKET: "bucket-valor",
+  RESEND_API_KEY: "resend-valor",
+  OPERADOR_EMAIL: "operador@example.com",
+};
+
+const publicoCompleto = {
+  NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-valor",
+  NEXT_PUBLIC_SITE_URL: "https://mirandalabs.vercel.app",
+};
+
+describe("serverEnv", () => {
+  it("sem variáveis lança EnvError com os nomes e sem valores", () => {
+    expect(() => serverEnv({})).toThrow(EnvError);
+    try {
+      serverEnv({ R2_BUCKET: "bucket-valor" });
+    } catch (e) {
+      const msg = (e as Error).message;
+      expect(msg).toContain("ANTHROPIC_API_KEY");
+      expect(msg).not.toContain("R2_BUCKET");
+      expect(msg).not.toContain("bucket-valor");
+    }
+  });
+
+  it("com todas definidas devolve o objeto tipado", () => {
+    const env = serverEnv(servidorCompleto);
+    expect(env.ANTHROPIC_API_KEY).toBe("anthropic-valor");
+    expect(env.OPERADOR_EMAIL).toBe("operador@example.com");
+  });
+});
+
+describe("publicEnv", () => {
+  it("não expõe nenhuma chave do servidor", () => {
+    const env = publicEnv(publicoCompleto);
+    const chaves = Object.keys(env);
+    expect(chaves.filter((k) => (SERVER_ENV_KEYS as readonly string[]).includes(k))).toEqual([]);
+    expect(PUBLIC_ENV_KEYS.every((k) => k.startsWith("NEXT_PUBLIC_"))).toBe(true);
+  });
+
+  it("URL do Supabase inválida lança EnvError", () => {
+    expect(() =>
+      publicEnv({ ...publicoCompleto, NEXT_PUBLIC_SUPABASE_URL: "nao-e-url" }),
+    ).toThrow(EnvError);
+  });
+});

@@ -36,6 +36,7 @@ const ATRIBUTOS_DE_ID = new Set([
   "aria-controls",
   "aria-owns",
   "list",
+  "name",
 ]);
 
 /** Serializa o HTML com os atributos em ordem alfabética, para comparar só o conteúdo. */

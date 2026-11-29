@@ -16,7 +16,8 @@ export function loadOriginal(): Namespace {
     "utf8",
   );
   const janela: Record<string, unknown> = { React, ReactDOM, CreatorStaffy: undefined };
-  new Function("window", codigo)(janela);
+  // O original usa o React global em 3 pontos (React.Fragment); no navegador ele existe.
+  new Function("window", "React", codigo)(janela, React);
   cache = janela.CreatorStaffy as Namespace;
   return cache;
 }
@@ -27,16 +28,36 @@ function original(nome: string): React.ComponentType<object> {
   return componente as React.ComponentType<object>;
 }
 
+const ATRIBUTOS_DE_ID = new Set([
+  "id",
+  "for",
+  "aria-labelledby",
+  "aria-describedby",
+  "aria-controls",
+  "aria-owns",
+  "list",
+]);
+
 /** Serializa o HTML com os atributos em ordem alfabética, para comparar só o conteúdo. */
 export function normalizeHtml(html: string): string {
   const molde = document.createElement("template");
   molde.innerHTML = html;
+  // ids gerados variam (contador do original × useId do React): troca por id0, id1… na ordem.
+  const ids = new Map<string, string>();
+  const trocarId = (valor: string) =>
+    valor
+      .split(/\s+/)
+      .map((v) => {
+        if (!ids.has(v)) ids.set(v, `id${ids.size}`);
+        return ids.get(v);
+      })
+      .join(" ");
   const serializar = (no: Node): string => {
     if (no.nodeType === Node.TEXT_NODE) return no.textContent ?? "";
     if (no.nodeType !== Node.ELEMENT_NODE) return "";
     const el = no as Element;
     const atributos = [...el.attributes]
-      .map((a) => `${a.name}="${a.value}"`)
+      .map((a) => `${a.name}="${ATRIBUTOS_DE_ID.has(a.name) ? trocarId(a.value) : a.value}"`)
       .sort()
       .join(" ");
     const filhos = [...el.childNodes].map(serializar).join("");

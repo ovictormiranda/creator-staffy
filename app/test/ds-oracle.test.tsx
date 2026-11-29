@@ -1,4 +1,4 @@
-import { expectSameMarkup, loadOriginal } from "./ds-oracle";
+import { expectSameMarkup, loadOriginal, normalizeHtml } from "./ds-oracle";
 
 const EXPORTACOES = [
   "Button", "Chip", "StepBadge", "Card", "StatCard", "ProgressBar", "SegmentedControl",
@@ -24,4 +24,10 @@ describe("oráculo do design system", () => {
     const Original = loadOriginal().Chip as React.ComponentType<{ children: string }>;
     expect(() => expectSameMarkup("Chip", Original, { children: "Oi" })).not.toThrow();
   });
+});
+
+it("normaliza ids gerados (contador do original × useId do React)", () => {
+  const a = normalizeHtml('<label for="cs-3">x</label><input id="cs-3" aria-describedby="cs-4">');
+  const b = normalizeHtml('<label for="«r1»">x</label><input id="«r1»" aria-describedby="«r2»">');
+  expect(a).toBe(b);
 });

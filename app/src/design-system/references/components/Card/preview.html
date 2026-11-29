@@ -1,0 +1,23 @@
+<!-- @dsCard group="Layout" height=230 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Card — preview</title>
+<style>body{margin:0;padding:16px;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}</style>
+</head>
+<body>
+<div id="root" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px"></div>
+<script>
+var S=window.CreatorStaffy,h=React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,
+ h(S.Card,null,
+  h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'16px'}},h(S.StepBadge,{n:3}),h(S.Chip,{tone:'outline'},'First time only')),
+  h(S.Card.Title,null,'Review drafts'),h(S.Card.Text,null,'Already written in your voice. Change anything.')),
+ h(S.Card,{tone:'ink'},
+  h('div',{style:{marginBottom:'16px'}},h(S.StepBadge,{n:4,tone:'acid'})),
+  h(S.Card.Title,null,'Schedule'),h(S.Card.Text,null,'Videos go live when your audience is most active.')),
+ h(S.Card,{tone:'acid'},
+  h('div',{className:'display-xl'},'41%'),
+  h('p',{className:'body',style:{margin:'8px 0 0'}},'of weekly views in 9 hours'))));
+</script>
+</body>
+</html>

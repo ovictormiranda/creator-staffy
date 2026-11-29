@@ -1,0 +1,44 @@
+<!-- @dsCard group="Upload" height=820 width=1280 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>UploadProgress — preview</title>
+<style>
+body{margin:0;padding:16px;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}
+.pv-row{display:flex;gap:24px;align-items:flex-start;margin-bottom:24px;flex-wrap:nowrap}
+.pv-fig{margin:0;display:flex;flex-direction:column;gap:8px;flex:none}
+.pv-cap{font-size:12px;line-height:16px;color:var(--muted);font-weight:500}
+.pv-frame{position:relative;box-sizing:border-box;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--ground);overflow:hidden}
+.pv-h{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:8px 0 12px;font-weight:500}
+.pv-grid{display:grid;gap:16px}
+.pv-mini{flex:none;overflow:hidden;border-radius:16px;border:1px solid var(--line)}
+.pv-mini > .pv-frame{transform-origin:0 0;border:0;border-radius:0}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+var S=window.CreatorStaffy,h=React.createElement;
+var D={phone:['iPhone · 390',390],ipad:['iPad retrato · 834',834],ipadL:['iPad paisagem · 1180',1180],desk:['Desktop · 1280',1248]};
+function F(dev,child,height,pad,label){var d=D[dev];return h('figure',{className:'pv-fig'},h('figcaption',{className:'pv-cap'},label||d[0]),h('div',{className:'cs-frame pv-frame',style:{width:d[1]+'px',height:height?height+'px':undefined,padding:pad===0?0:undefined}},child));}
+function Mini(label,child,w,hgt,scale){scale=scale||.5;return h('figure',{className:'pv-fig'},h('figcaption',{className:'pv-cap'},label),h('div',{className:'pv-mini',style:{width:w*scale+'px',height:hgt*scale+'px'}},h('div',{className:'cs-frame pv-frame',style:{width:w+'px',height:hgt+'px',transform:'scale('+scale+')'}},child)));}
+function Row(){return h('div',{className:'pv-row'},Array.prototype.slice.call(arguments));}
+function H(t){return h('div',{className:'pv-h'},t);}
+function G(cols){var kids=Array.prototype.slice.call(arguments,1);return h('div',{className:'pv-grid',style:{gridTemplateColumns:cols}},kids);}
+
+var GB=1073741824;
+function make(dev){return G('1fr',
+ h(S.UploadProgress,{name:'take-3-serum-vitamina-c.mov',size:2.4*GB,loaded:1.1*GB,eta:190,status:'uploading'}),
+ h(S.UploadProgress,{name:'gancho-ancora-de-preco.mp4',size:1.2*GB,loaded:1.2*GB,status:'done'}));}
+
+function states(){return F('desk',G('1fr 1fr',
+ h(S.UploadProgress,{name:'take-1.mov',size:2.4*GB,loaded:0.3*GB,eta:900,status:'uploading'}),
+ h(S.UploadProgress,{name:'take-2.mov',size:1.8*GB,loaded:0.9*GB,status:'paused'}),
+ h(S.UploadProgress,{name:'take-4.mov',size:3*GB,loaded:1.7*GB,status:'error',error:'Conexão perdida'}),
+ h(S.UploadProgress,{name:'take-5.mov',size:1.1*GB,loaded:1.1*GB,status:'done'})),undefined,undefined,'Desktop · enviando, pausado, erro, enviado');}
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',null,
+ Row(F('phone',make('phone'),undefined,undefined),F('ipad',make('ipad'),undefined,undefined)),
+ Row(F('desk',make('desk'),undefined,undefined)),
+ states()?h('div',null,H('Estados'),states()):null));
+</script>
+</body>
+</html>

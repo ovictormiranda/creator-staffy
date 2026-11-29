@@ -1,0 +1,173 @@
+/* Creator Staffy — generated from tokens.json */
+:root, [data-theme="light"] {
+  --acid: #ccff4d; /* Signature lime. Big highlight cards, the one accent button, active step discs, 'in use' chips. Fill only, never text on paper (1.2:1). Ink on acid: 16.5:1. */
+  --on-acid: var(--ink); /* Text and icons on acid fills: always the deep ink #0c0a26, in both themes. */
+  --ink: #0c0a26; /* Primary text on paper, ground and fill-subtle (light: 18:1+; dark: 13:1+). In light it is also the fill of the primary button, avatars and selected pills; in dark those fills turn light with paper text, an inverted primary. */
+  --paper: #ffffff; /* Card and panel surface. In dark, a raised deep violet one step above ground. Also the text colour on ink fills (primary button, avatar, selected pill). */
+  --panel: #0c0a26; /* The one hero panel per screen (Card tone ink), the mobile tab bar and the steps strip. Light: the brand ink; dark: a brighter violet so it still stands out from ground and cards. */
+  --on-panel: #ffffff; /* Text and icons on panel (light 19.3:1, dark 13:1). Highlights on panel use acid. */
+  --ground: #f7f7f5; /* Page background behind cards. Dark: very deep violet, almost the brand ink. */
+  --text-2: #353e47; /* Secondary text (supporting lines, descriptions) on paper and ground in both themes (9:1+). */
+  --muted: #615f69; /* Metadata, captions, axis labels on paper, ground and fill-subtle (4.9:1+ in both themes). */
+  --line: #e8e8e8; /* 1px hairline on cards, dividers and outline chips/buttons. Decorative only; separation also comes from shadow-card. */
+  --fill-subtle: #efeef1; /* Inactive step discs, neutral chips, unselected segment hover. */
+  --violet-500: #9a8af6; /* Data only: bar fills and strongest heatmap cells. Light: 2.9:1 on paper, under 3:1, so always pair with a printed value. Dark: 7:1. */
+  --violet-300: #cbc4fd; /* Data only: mid heatmap cells, secondary series. */
+  --violet-100: #e3dffd; /* Data only: bar tracks, low heatmap cells. */
+  --violet-50: #efecfd; /* Data only: empty/lowest heatmap cells. */
+  --success: #2b8a29; /* Positive delta text and up-arrows on paper. Light value sampled at 4.4:1 on paper, just under 4.5:1: always pair with an arrow and use 12px+ medium weight. Dark: 8:1. */
+  --danger: #ce3219; /* Negative delta text on paper (light 5.1:1, dark 6.2:1) and the fill of count badges, with on-danger text. */
+  --on-danger: #ffffff; /* Count text on danger badges: white in light (5.1:1), deep ink in dark (6.8:1). */
+  --focus-ring: var(--ink); /* 2px solid focus outline with 2px offset: ink in light, acid in dark. On panel fills use acid in both. */
+  --overlay: rgba(12,10,38,0.48); /* Scrim behind Modal and Sheet. Never a surface for text. */
+  --shadow-card: 0 1px 2px rgba(12,10,38,0.04), 0 8px 24px rgba(12,10,38,0.06); /* Every card on ground, together with the line hairline. */
+  --shadow-float: 0 24px 64px rgba(12,10,38,0.10); /* Menus, popovers and the app frame floating on ground. */
+}
+[data-theme="dark"] {
+  --acid: #ccff4d;
+  --on-acid: #0c0a26;
+  --ink: #f4f3fa;
+  --paper: #17143a;
+  --panel: #2b2566;
+  --on-panel: #ffffff;
+  --ground: #0c0a26;
+  --text-2: #c9c6dc;
+  --muted: #a19db8;
+  --line: #2c2856;
+  --fill-subtle: #252050;
+  --violet-500: #a798ff;
+  --violet-300: #6c5fd0;
+  --violet-100: #332c70;
+  --violet-50: #241f52;
+  --success: #62d35f;
+  --danger: #ff6a4d;
+  --on-danger: #0c0a26;
+  --focus-ring: var(--acid);
+  --overlay: rgba(0,0,0,0.64);
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.30), 0 8px 24px rgba(0,0,0,0.35);
+  --shadow-float: 0 24px 64px rgba(0,0,0,0.50);
+}
+:root {
+  --space-1: 4px; /* Icon-to-label gaps, chip dot gap. */
+  --space-2: 8px; /* Gaps between chips and pills; tight stacks. */
+  --space-3: 12px; /* Gaps inside cards between title and text; grid gutters in dense boards. */
+  --space-4: 16px; /* Card grid gutters; small card padding. */
+  --space-5: 24px; /* Default card padding. */
+  --space-6: 32px; /* Hero card padding; gap between page sections. */
+  --space-7: 48px; /* Section spacing on marketing pages. */
+  --space-8: 64px; /* Top-level page margins on wide screens. */
+  --radius-sm: 8px; /* Inputs inside cards, kbd hints, heatmap cells. */
+  --radius-md: 12px; /* Small cards, menus, popovers. */
+  --radius-lg: 16px; /* Default cards and KPI tiles. */
+  --radius-xl: 24px; /* Hero panels (ink and acid), app shell frame. */
+  --radius-pill: 999px; /* Buttons, chips, search field, segment pills, progress bars. */
+  --bp-tablet: 720px; /* From here up: iPad layout (two columns, compact NavSidebar rail). Below: phone, single column, TabBar. */
+  --bp-split: 1000px; /* From here up the VideoReviewPlayer and the Teleprompter put their side panel next to the main area (iPad landscape, desktop). */
+  --bp-desktop: 1200px; /* From here up: desktop with the full NavSidebar, md (40px) controls for mouse. */
+  --touch-target: 44px; /* Minimum hit area for anything tappable below bp-desktop. */
+  --control-lg: 48px; /* Height of lg buttons, icon buttons and form fields: the default below bp-desktop. */
+  --control-md: 40px; /* Height of md controls: desktop with mouse only. */
+  --control-sm: 32px; /* Height of sm controls: only inside dense desktop cards. */
+  --font-sans: Satoshi, Figtree, system-ui, sans-serif;
+  --text-display-xl: 500 88px/88px var(--font-sans); /* One hero number per view, on an acid or paper card. */
+  --text-display: 500 40px/44px var(--font-sans); /* Section heroes on marketing and onboarding screens. */
+  --text-h1: 500 32px/38px var(--font-sans); /* Page titles. Set the lead phrase in 700 and the rest in 400. */
+  --text-h2: 500 24px/30px var(--font-sans); /* Card headlines and KPI values. */
+  --text-h3: 500 16px/22px var(--font-sans); /* Card and step titles. */
+  --text-body: 400 14px/20px var(--font-sans); /* Default UI and paragraph text. */
+  --text-body-sm: 400 13px/18px var(--font-sans); /* Card descriptions in dense grids. */
+  --text-label: 500 12px/16px var(--font-sans); /* Chips, buttons (sm), KPI labels, deltas. */
+  --text-caption: 400 12px/16px var(--font-sans); /* Metadata and helper text, in muted. */
+  --text-eyebrow: 500 11px/16px var(--font-sans); /* Uppercase kicker above a display or h1 heading. Always uppercase. */
+}
+.display-xl {
+  font-family: var(--font-sans);
+  font-size: 88px;
+  line-height: 88px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.display {
+  font-family: var(--font-sans);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.h1 {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.h2 {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.h3 {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-sm {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/Satoshi-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/Satoshi-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/Satoshi-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

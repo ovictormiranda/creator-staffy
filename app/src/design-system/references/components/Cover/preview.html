@@ -1,0 +1,58 @@
+<!-- @dsCard height=320 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Creator Staffy</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--ground); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; width:960px; height:320px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:320px; overflow:hidden; }
+  .art svg { display:block; width:520px; height:320px; }
+  .acid { fill:var(--acid); }
+  .deep { fill:var(--panel); }
+  .tint { fill:var(--violet-100); }
+  .grey { fill:var(--fill-subtle); }
+  .slab { rx:var(--radius-xl); }
+  .words { position:absolute; left:var(--space-6); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-size:104px; line-height:.95; font-weight:700; letter-spacing:-.04em; color:var(--ink); }
+  .tag { margin:var(--space-3) 0 0 4px; font-size:14px; line-height:20px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 520 320" width="520" height="320">
+<!--
+  blocks      acid 176×192 bled off the top (the identity colour, largest single field) · panel 520×112 bleeding off the right (the hero panel; ink in light, raised violet in dark) · violet-100 112×128 (data tint, relief) · ≈33% of 960×320
+  arrangement one acid slab with a satellite tint, the ink strip underneath like the brand's steps panel, space-4 gutters
+  pattern     discs, from "Everything is soft … step markers full circles" and the steps motif: 8 acid StepBadge discs on ink, 6 fill-subtle discs on ground (the long generic sequence)
+  scales      disc d=space-6 (32) at a space-7 (48) pitch; gutters space-4; slab corners radius-xl; strip height space-7+space-8
+-->
+<rect class="acid slab" x="0" y="-24" width="176" height="192" rx="24"/>
+<rect class="tint slab" x="192" y="40" width="112" height="128" rx="24"/>
+<rect class="deep slab" x="0" y="184" width="520" height="112" rx="24"/>
+<circle class="grey" cx="344" cy="64" r="16"/>
+<circle class="grey" cx="392" cy="64" r="16"/>
+<circle class="grey" cx="440" cy="64" r="16"/>
+<circle class="grey" cx="344" cy="112" r="16"/>
+<circle class="grey" cx="392" cy="112" r="16"/>
+<circle class="grey" cx="440" cy="112" r="16"/>
+<circle class="acid" cx="48" cy="240" r="16"/>
+<circle class="acid" cx="96" cy="240" r="16"/>
+<circle class="acid" cx="144" cy="240" r="16"/>
+<circle class="acid" cx="192" cy="240" r="16"/>
+<circle class="acid" cx="240" cy="240" r="16"/>
+<circle class="acid" cx="288" cy="240" r="16"/>
+<circle class="acid" cx="336" cy="240" r="16"/>
+<circle class="acid" cx="384" cy="240" r="16"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Creator<br>Staffy</h1>
+<p class="tag">One calm workspace for creators who sell.</p>
+</div>
+</div>
+</body>
+</html>

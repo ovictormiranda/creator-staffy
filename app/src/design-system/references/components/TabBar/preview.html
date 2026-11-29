@@ -1,0 +1,14 @@
+<!-- @dsCard group="Layout" height=96 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TabBar — preview</title>
+<style>body{margin:0;padding:16px;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+var S=window.CreatorStaffy,h=React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:'360px'}},h(S.TabBar,{defaultValue:'plan',items:[{value:'home',label:'Home',icon:'home'},{value:'plan',label:'Plan',icon:'calendar'},{value:'create',label:'Create',icon:'plus'},{value:'results',label:'Results',icon:'chart'},{value:'more',label:'More',icon:'settings'}]})));
+</script>
+</body>
+</html>

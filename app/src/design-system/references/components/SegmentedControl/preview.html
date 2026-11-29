@@ -1,0 +1,16 @@
+<!-- @dsCard group="Inputs" height=64 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SegmentedControl — preview</title>
+<style>body{margin:0;padding:16px;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}</style>
+</head>
+<body>
+<div id="root" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center"></div>
+<script>
+var S=window.CreatorStaffy,h=React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,
+ h(S.SegmentedControl,{label:'Period',options:['Week','Month','Quarter']}),
+ h(S.SegmentedControl,{label:'Platform',options:['All','TikTok','Instagram','YouTube'],defaultValue:'TikTok'})));
+</script>
+</body>
+</html>

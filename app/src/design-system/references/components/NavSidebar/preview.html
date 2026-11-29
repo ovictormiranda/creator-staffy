@@ -1,0 +1,21 @@
+<!-- @dsCard group="Layout" height=720 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>NavSidebar — preview</title>
+<style>body{margin:0;padding:16px;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+var S=window.CreatorStaffy,h=React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',height:'688px',borderRadius:'var(--radius-lg)',overflow:'hidden',border:'1px solid var(--line)'}},
+ h(S.NavSidebar,{brand:'Creator Staffy',sections:[
+  {title:'Overview',items:[{label:'Home',icon:'home'},{label:'Ask Staffy',icon:'spark',badge:true}]},
+  {title:'Plan & create',items:[{label:'Weekly plan',icon:'calendar',active:true},{label:'Create',icon:'edit'},{label:'Shop products',icon:'bag'}]},
+  {title:'Results',items:[{label:'Results',icon:'chart'},{label:'Audience',icon:'users'}]},
+  {title:'Workspace',items:[{label:'Settings',icon:'settings'}]}],
+  footer:h('div',{style:{padding:'12px',borderRadius:'var(--radius-md)',background:'var(--ground)'}},h('div',{className:'label'},'Upgrade to Pro'),h('p',{className:'caption',style:{color:'var(--muted)',margin:'4px 0 12px'}},'Unlimited plans and analytics.'),h(S.Button,{variant:'primary',size:'sm'},'See plans'))}),
+ h('div',{style:{flex:1,background:'var(--ground)'}})));
+</script>
+</body>
+</html>

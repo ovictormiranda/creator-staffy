@@ -1,0 +1,18 @@
+<!-- @dsCard group="Display" height=140 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>StepBadge — preview</title>
+<style>body{margin:0;padding:16px;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}</style>
+</head>
+<body>
+<div id="root" style="display:flex;flex-direction:column;gap:16px"></div>
+<script>
+var S=window.CreatorStaffy,h=React.createElement;
+function row(tone,n,bg,line){return h('div',{style:{display:'flex',gap:'16px',alignItems:'center',padding:'16px',borderRadius:'var(--radius-lg)',background:bg,position:'relative'}},
+ Array.from({length:n},function(_,i){return h(S.StepBadge,{key:i,n:i+1,tone:tone})}));}
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,
+ row('neutral',8,'var(--paper)'),
+ row('acid',6,'var(--panel)')));
+</script>
+</body>
+</html>

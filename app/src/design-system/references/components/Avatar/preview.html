@@ -1,0 +1,17 @@
+<!-- @dsCard group="Display" height=64 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Avatar — preview</title>
+<style>body{margin:0;padding:16px;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}</style>
+</head>
+<body>
+<div id="root" style="display:flex;gap:24px;align-items:center"></div>
+<script>
+var S=window.CreatorStaffy,h=React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,
+ h(S.Avatar,{name:'Ana Lima',size:'lg'}),
+ h(S.Avatar,{name:'Ana Lima'}),
+ h(S.Avatar,{name:'Ana Lima',showName:true})));
+</script>
+</body>
+</html>

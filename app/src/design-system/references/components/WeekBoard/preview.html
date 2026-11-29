@@ -1,0 +1,19 @@
+<!-- @dsCard group="Data" height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>WeekBoard — preview</title>
+<style>body{margin:0;padding:16px;background:var(--ground);font-family:var(--font-sans);color:var(--ink)}</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+var S=window.CreatorStaffy,h=React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h(S.WeekBoard,{days:[
+ {label:'Mon',date:9,posts:[{title:'Unboxing the new serum',time:'10:00',platform:'TikTok',status:'Posted'}]},
+ {label:'Tue',date:10,today:true,posts:[{title:'3 ways to style the bag',time:'11:30',platform:'TikTok',status:'Scheduled'},{title:'Live: Q&A with buyers',time:'19:00',platform:'Instagram',status:'Review'}]},
+ {label:'Wed',date:11,posts:[{title:'Honest review, 30 days later',time:'10:00',platform:'YouTube',status:'Draft'}]},
+ {label:'Thu',date:12,posts:[{title:'Top 5 under R$50',time:'10:30',platform:'TikTok',status:'Scheduled'}]},
+ {label:'Fri',date:13}]}));
+</script>
+</body>
+</html>

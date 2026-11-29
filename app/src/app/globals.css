@@ -1,24 +1,38 @@
 @import "tailwindcss";
+@import "../design-system/styles/tokens.css";
+@import "../design-system/styles/components.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Liga as cores do design system aos utilitários do Tailwind (bg-ground, text-ink…).
+   Os valores continuam vindo de tokens.css, então os dois temas funcionam.
+   Fonte, raios e sombras não são remapeados aqui: os tokens (fora de camada) já sobrescrevem
+   --font-sans e --radius-sm/md/lg/xl do Tailwind, e um mapeamento com o mesmo nome seria circular. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
+  --color-acid: var(--acid);
+  --color-on-acid: var(--on-acid);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-on-panel: var(--on-panel);
+  --color-ground: var(--ground);
+  --color-text-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-fill-subtle: var(--fill-subtle);
+  --color-violet-500: var(--violet-500);
+  --color-violet-300: var(--violet-300);
+  --color-violet-100: var(--violet-100);
+  --color-violet-50: var(--violet-50);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-focus-ring: var(--focus-ring);
+  --color-overlay: var(--overlay);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: var(--text-body);
 }

@@ -2,7 +2,7 @@
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 REQUIRED_VARS = [
@@ -28,12 +28,12 @@ class ConfigError(Exception):
 @dataclass(frozen=True)
 class WorkerConfig:
     supabase_url: str
-    supabase_service_role_key: str
+    supabase_service_role_key: str = field(repr=False)
     r2_account_id: str
-    r2_access_key_id: str
-    r2_secret_access_key: str
+    r2_access_key_id: str = field(repr=False)
+    r2_secret_access_key: str = field(repr=False)
     r2_bucket: str
-    anthropic_api_key: str
+    anthropic_api_key: str = field(repr=False)
     whisper_large_dir: Path
     whisper_small_dir: Path
     work_dir: Path

@@ -37,3 +37,10 @@ def test_load_config_ok():
     assert isinstance(config, WorkerConfig)
     assert config.work_dir == Path("/tmp/staffy")
     assert config.anthropic_api_key == "anthropic"
+
+
+def test_repr_nao_mostra_segredos():
+    texto = repr(load_config(COMPLETO))
+    for segredo in ("srv", "acesso", "segredo", "anthropic"):
+        assert f"'{segredo}'" not in texto
+    assert "https://abc.supabase.co" in texto

@@ -1,7 +1,8 @@
 // Faz o build com valores-sentinela nas variáveis do servidor e falha se algum
-// deles aparecer nos arquivos enviados ao navegador (.next/static).
+// deles aparecer no que vai para o navegador: o JS/CSS (.next/static) e as páginas
+// pré-renderadas (HTML e payload RSC em .next/server/app e .next/server/pages).
 import { execSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const CHAVES = [
@@ -25,8 +26,17 @@ function arquivos(dir) {
   });
 }
 
+const PRE_RENDERADOS = /\.(html|rsc|body|meta)$/;
+const alvos = [
+  ...arquivos(".next/static"),
+  ...[".next/server/app", ".next/server/pages"]
+    .filter((dir) => existsSync(dir))
+    .flatMap(arquivos)
+    .filter((arquivo) => PRE_RENDERADOS.test(arquivo)),
+];
+
 const vazamentos = [];
-for (const arquivo of arquivos(".next/static")) {
+for (const arquivo of alvos) {
   const conteudo = readFileSync(arquivo, "utf8");
   for (const [chave, valor] of Object.entries(sentinelas)) {
     if (conteudo.includes(valor)) vazamentos.push(`${chave} em ${arquivo}`);
@@ -37,4 +47,4 @@ if (vazamentos.length) {
   console.error(`Segredo no bundle do cliente:\n${vazamentos.join("\n")}`);
   process.exit(1);
 }
-console.log(`check:bundle ok (${CHAVES.length} chaves conferidas)`);
+console.log(`check:bundle ok (${CHAVES.length} chaves em ${alvos.length} arquivos)`);

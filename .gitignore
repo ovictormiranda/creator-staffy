@@ -3,6 +3,8 @@ _secrets/
 dados/
 .env*
 !.env.example
+*.env
+credentials.env
 
 # dependências e builds
 node_modules/

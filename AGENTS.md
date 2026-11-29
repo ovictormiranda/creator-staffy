@@ -22,3 +22,9 @@ Brainstorming → spec → plano → TDD → 5 revisões (correção, arquitetur
 - Variáveis de ambiente só por `@/lib/env.server` (servidor) e `@/lib/env.public`.
 - Interface em pt-BR seguindo `DESIGN.md` (a partir do plano 02) e o design system.
 - Commits pequenos, em pt-BR, formato `tipo: descrição`.
+
+## Segredos no código
+- `serverEnv()` só dentro de route handlers, server actions ou depois de `await connection()`; nunca no topo de um módulo nem em componente pré-renderado (com `cacheComponents`, isso roda no build e o valor iria para o HTML).
+- Nunca passar um valor de `serverEnv()` como prop para Client Component.
+- Logs: `childLogger`/`childOf` em vez de `logger.child` (o Pino não redige os campos fixos do filho).
+- Exceção à regra de variáveis: `VERCEL_GIT_COMMIT_SHA` (variável do sistema do Vercel) é lida direto na rota de saúde.

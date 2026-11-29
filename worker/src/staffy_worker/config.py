@@ -1,0 +1,57 @@
+"""Configuração do worker, lida das variáveis de ambiente."""
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+REQUIRED_VARS = [
+    "SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "R2_ACCOUNT_ID",
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+    "R2_BUCKET",
+    "ANTHROPIC_API_KEY",
+    "WHISPER_LARGE_DIR",
+    "WHISPER_SMALL_DIR",
+    "WORK_DIR",
+]
+
+
+class ConfigError(Exception):
+    def __init__(self, missing: list[str]):
+        self.missing = missing
+        super().__init__("Faltam variáveis: " + ", ".join(missing))
+
+
+@dataclass(frozen=True)
+class WorkerConfig:
+    supabase_url: str
+    supabase_service_role_key: str
+    r2_account_id: str
+    r2_access_key_id: str
+    r2_secret_access_key: str
+    r2_bucket: str
+    anthropic_api_key: str
+    whisper_large_dir: Path
+    whisper_small_dir: Path
+    work_dir: Path
+
+
+def load_config(env: Mapping[str, str] = os.environ) -> WorkerConfig:
+    missing = [nome for nome in REQUIRED_VARS if not env.get(nome)]
+    if missing:
+        raise ConfigError(missing)
+    return WorkerConfig(
+        supabase_url=env["SUPABASE_URL"],
+        supabase_service_role_key=env["SUPABASE_SERVICE_ROLE_KEY"],
+        r2_account_id=env["R2_ACCOUNT_ID"],
+        r2_access_key_id=env["R2_ACCESS_KEY_ID"],
+        r2_secret_access_key=env["R2_SECRET_ACCESS_KEY"],
+        r2_bucket=env["R2_BUCKET"],
+        anthropic_api_key=env["ANTHROPIC_API_KEY"],
+        whisper_large_dir=Path(env["WHISPER_LARGE_DIR"]),
+        whisper_small_dir=Path(env["WHISPER_SMALL_DIR"]),
+        work_dir=Path(env["WORK_DIR"]),
+    )

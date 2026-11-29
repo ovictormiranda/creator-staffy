@@ -83,9 +83,14 @@ export function renderBoth<P extends object>(
   nosso: React.ComponentType<P>,
   props: P,
 ): { original: RenderResult; nosso: RenderResult } {
+  // Cada um no seu contêiner, e as consultas (getBy…) limitadas a ele.
+  const isolado = (el: React.ReactElement) => {
+    const caixa = document.body.appendChild(document.createElement("div"));
+    return render(el, { container: caixa, baseElement: caixa });
+  };
   return {
-    original: render(React.createElement(original(nome), props)),
-    nosso: render(React.createElement(nosso, props)),
+    original: isolado(React.createElement(original(nome), props)),
+    nosso: isolado(React.createElement(nosso, props)),
   };
 }
 

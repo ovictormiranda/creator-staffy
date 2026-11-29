@@ -19,7 +19,9 @@ function gravarTodos(): Map<unknown, object[]> {
   const casos = new Map<unknown, object[]>();
   const createElement = (tipo: unknown, props: Record<string, unknown> | null, ...filhos: unknown[]) => {
     if (tipos.has(tipo)) {
-      const { key: _k, ref: _r, ...resto } = { ...(props ?? {}) };
+      const resto = { ...(props ?? {}) };
+      delete resto.key;
+      delete resto.ref;
       const comFilhos = filhos.length
         ? { ...resto, children: filhos.length === 1 ? filhos[0] : filhos }
         : resto;

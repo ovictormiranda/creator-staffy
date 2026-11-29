@@ -5,7 +5,8 @@ import { cn } from "@/lib/cn";
 import { ScriptItemCard, type ScriptItemCardProps } from "./ScriptItemCard";
 
 export interface ScriptItemListProps {
-  items: Array<ScriptItemCardProps & { id?: string }>;
+  /** O id é obrigatório: sem ele, reordenar deixa o texto de um item no lugar do outro. */
+  items: Array<ScriptItemCardProps & { id: string }>;
   onReorder?: (items: ScriptItemCardProps[]) => void;
   label?: string;
   className?: string;
@@ -35,7 +36,7 @@ export function ScriptItemList({ items: iniciais, onReorder, label, className }:
   return (
     <ol className={cn("cs-scriptlist", className)} aria-label={label || "Roteiro"}>
       {itens.map((item, i) => (
-        <li key={item.id || i}>
+        <li key={item.id}>
           <ScriptItemCard
             {...item}
             onMoveUp={i > 0 ? () => mover(i, i - 1) : null}

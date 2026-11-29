@@ -49,18 +49,22 @@ export function Teleprompter(p: TeleprompterProps) {
   const cena = cenas[atual] || { label: "", text: "" };
   const linhas = (cena.text || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
   const qtdFeitas = feitas.filter(Boolean).length;
-  // Parado, as barras ficam sempre visíveis; rodando, somem depois de hideAfter sem mexer.
-  const barras = !rodando || barrasVisiveis;
 
   const cutucar = () => {
     setBarrasVisiveis(true);
     clearTimeout(esconder.current);
     esconder.current = setTimeout(() => setBarrasVisiveis(false), p.hideAfter || 2500);
   };
+  // Como no original: rodando, as barras somem depois de hideAfter; ao parar, voltam e ficam.
+  // No modo Manual, um toque no texto mostra as barras e agenda o sumiço.
+  const parar = () => {
+    clearTimeout(esconder.current);
+    setBarrasVisiveis(true);
+  };
   const definirRodando = (proximo: boolean) => {
     setRodando(proximo);
     if (proximo) cutucar();
-    else clearTimeout(esconder.current);
+    else parar();
   };
 
   useEffect(() => () => clearTimeout(esconder.current), []);
@@ -87,6 +91,8 @@ export function Teleprompter(p: TeleprompterProps) {
       }
       if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
         setRodando(false);
+        clearTimeout(esconder.current);
+        setBarrasVisiveis(true);
         return;
       }
       quadro = requestAnimationFrame(passo);
@@ -156,7 +162,7 @@ export function Teleprompter(p: TeleprompterProps) {
     <div
       className={cn("cs-tp", p.className)}
       data-theme="dark"
-      data-chrome={barras ? "shown" : "hidden"}
+      data-chrome={barrasVisiveis ? "shown" : "hidden"}
       onPointerMove={rodando ? cutucar : undefined}
     >
       <aside className="cs-tp-side" aria-label="Roteiro">{lista}</aside>

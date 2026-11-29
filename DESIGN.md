@@ -44,7 +44,15 @@ Use `Icon` (traço 1,5 px, grade de 20 px; 16 px em botões e campos, 18–20 px
 3. Teste: comportamento com Testing Library; se existir equivalente no original, teste de paridade com `expectSameMarkup`/`renderBoth` (`app/test/ds-oracle.ts`).
 4. Exporte em `app/src/design-system/index.ts` e acrescente um exemplo (`data-ds-example`) na `/design-system`.
 
+## Regras de uso que evitam erros
+- `StreakBadge`: passe sempre `today` como data de calendário (`"AAAA-MM-DD"`), igual no servidor e no aparelho.
+- `ScriptItemList`: todo item precisa de `id`. A lista guarda o próprio estado (não é controlada): grave as edições pelo `onChange` de cada item e a ordem pelo `onReorder`.
+- `VideoReviewPlayer`: use `key={video.id}` ao trocar de vídeo (o estado de aprovação é interno), trate `onUndo` (desfazer aprovação/reprovação) e passe `onSave` (no iPhone, o atributo `download` com URL de outra origem abre o vídeo no Safari em vez de salvar).
+- `VersionedField`/`ScriptItemCard`: nas telas, passe sempre `onGenerate`. Sem ele, os componentes criam uma versão de exemplo ("Nova versão: …"), útil só no mostruário.
+
 ## Diferenças conhecidas em relação ao original (a corrigir depois, de propósito)
+Corrigidas no porte: datas do `StreakBadge` independentes do fuso; `ScriptItemList` com `id` obrigatório; `VideoReviewPlayer` com `onUndo`.
+
 Mantidas agora só para a paridade com o design system v3:
 - Textos internos em inglês: `StepBadge` ("Step N" no rótulo acessível), `InsightBanner` ("Dismiss"), `Heatmap` (legenda "Under 40%"/"Over 70%" e "Activity heatmap"), `WeekBoard` ("Nothing planned"), `NavSidebar` (ponto "new"), `SearchField` ("Search").
 - `UploadDropzone` só recusa arquivo que não é vídeo quando recebe `accept="video/*"` explicitamente: passe sempre nas telas.

@@ -30,6 +30,8 @@ export interface VideoReviewPlayerProps {
   onPrev?: () => void;
   onNext?: () => void;
   onApprove?: () => void;
+  /** Chamado ao desfazer uma aprovação ou reprovação (pela barra ou pelo aviso). */
+  onUndo?: () => void;
   onReject?: (r: { reasons: string[]; note: string }) => void;
   onSave?: () => void;
   onCopy?: (text: string) => void;
@@ -97,17 +99,21 @@ export function VideoReviewPlayer(p: VideoReviewPlayerProps) {
     setTempo(0);
     (d < 0 ? p.onPrev : p.onNext)?.();
   };
+  const desfazer = () => {
+    setStatus("pendente");
+    p.onUndo?.();
+  };
   const aprovar = () => {
     setStatus("aprovado");
     p.onApprove?.();
-    toast({ tone: "success", message: "Vídeo aprovado", action: "Desfazer", onAction: () => setStatus("pendente") });
+    toast({ tone: "success", message: "Vídeo aprovado", action: "Desfazer", onAction: desfazer });
   };
   const reprovar = (m: Motivo, reasons: string[], note: string) => {
     setMotivo(m);
     setStatus("reprovado");
     setFolha(false);
     p.onReject?.({ reasons, note });
-    toast({ tone: "info", message: "Vídeo reprovado", action: "Desfazer", onAction: () => setStatus("pendente") });
+    toast({ tone: "info", message: "Vídeo reprovado", action: "Desfazer", onAction: desfazer });
   };
   const copiar = () => {
     const txt = `${textos.current.caption || ""}\n\n${textos.current.hashtags || ""}`;
@@ -273,7 +279,7 @@ export function VideoReviewPlayer(p: VideoReviewPlayerProps) {
           </div>
         ) : (
           <div className="cs-vr-actions cs-vr-actions-one">
-            <Button variant="ghost" size="auto" onClick={() => setStatus("pendente")}>
+            <Button variant="ghost" size="auto" onClick={desfazer}>
               {status === "aprovado" ? "Desfazer aprovação" : "Desfazer reprovação"}
             </Button>
           </div>

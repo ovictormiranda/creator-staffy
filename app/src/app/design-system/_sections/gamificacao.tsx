@@ -15,7 +15,7 @@ export function SecaoGamificacao() {
           <TimerCard today={{ Preparação: 900, Gravação: 1500 }} />
         </Exemplo>
         <Exemplo nome="StreakBadge">
-          <StreakBadge days={6} history={historico} today="2026-11-29T12:00:00" />
+          <StreakBadge days={6} history={historico} today="2026-11-29" />
         </Exemplo>
         <Exemplo nome="GoalRing">
           <GoalRing value={22} max={30} unit="vídeos" label="Meta do dia" hint="Faltam 8" />

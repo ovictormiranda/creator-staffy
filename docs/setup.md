@@ -16,6 +16,12 @@
 - Sem `export const dynamic` em rotas: incompatível com `cacheComponents`, ligado por padrão.
 - Sem Drizzle (ver `architecture.md`). Sem Graphify e sem as skills locais do toolkit nesta etapa (o acesso ao repositório do toolkit pela linha de comando não estava liberado; reavaliar no plano 02).
 
+## Design system (plano 02)
+- Portado de `../creatoros/produto/design-system/` (v3) para `app/src/design-system/`: CSS e tokens copiados (sem o `@import` do Google Fonts), 45 componentes reescritos em TSX.
+- Testes de paridade: o `bundle.js` original roda nos testes como gabarito (`app/test/ds-oracle.ts`), e as props de todos os `preview.html` originais viram casos de teste (`app/test/ds-previews.ts`).
+- ids gerados com `useId` do React (o contador global do original quebraria a hidratação).
+- Diferenças mantidas de propósito: ver o fim do `DESIGN.md`.
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

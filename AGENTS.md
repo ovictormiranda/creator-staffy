@@ -20,7 +20,7 @@ Brainstorming → spec → plano → TDD → 5 revisões (correção, arquitetur
 ## Código
 - Arquivos de até 350 linhas. Sem `console.*` no app: usar `@/lib/logger`.
 - Variáveis de ambiente só por `@/lib/env.server` (servidor) e `@/lib/env.public`.
-- Interface em pt-BR seguindo `DESIGN.md` (a partir do plano 02) e o design system.
+- Toda tela usa `@/design-system` e segue `DESIGN.md`; cor, espaço, raio e sombra só por token (nunca hex). Textos em pt-BR.
 - Commits pequenos, em pt-BR, formato `tipo: descrição`.
 
 ## Segredos no código

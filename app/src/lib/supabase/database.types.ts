@@ -731,7 +731,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      registrar_tentativa_login: {
+        Args: { p_chave: string; p_janela_segundos: number; p_limite: number }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

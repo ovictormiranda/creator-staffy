@@ -1,3 +1,869 @@
-// Placeholder até a geração automática (plano 03, Task 7: `supabase gen types`).
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Database = any;
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      agenda: {
+        Row: {
+          created_at: string
+          creator_id: string
+          deleted_at: string | null
+          dia: string
+          id: string
+          is_teste: boolean
+          itens: Json
+          legado_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          deleted_at?: string | null
+          dia: string
+          id?: string
+          is_teste?: boolean
+          itens?: Json
+          legado_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          deleted_at?: string | null
+          dia?: string
+          id?: string
+          is_teste?: boolean
+          itens?: Json
+          legado_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agenda_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      amostras: {
+        Row: {
+          created_at: string
+          creator_id: string
+          dados: Json
+          deleted_at: string | null
+          id: string
+          is_teste: boolean
+          legado_id: string | null
+          produto_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          dados?: Json
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          produto_id: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          dados?: Json
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          produto_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "amostras_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "amostras_creator_id_produto_id_fkey"
+            columns: ["creator_id", "produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["creator_id", "id"]
+          },
+        ]
+      }
+      brutos: {
+        Row: {
+          created_at: string
+          creator_id: string
+          deleted_at: string | null
+          duracao_s: number | null
+          id: string
+          is_teste: boolean
+          meta: Json
+          nome: string | null
+          ordem: number
+          r2_key: string | null
+          sessao_id: string
+          status: string
+          tamanho_bytes: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          deleted_at?: string | null
+          duracao_s?: number | null
+          id?: string
+          is_teste?: boolean
+          meta?: Json
+          nome?: string | null
+          ordem?: number
+          r2_key?: string | null
+          sessao_id: string
+          status?: string
+          tamanho_bytes?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          deleted_at?: string | null
+          duracao_s?: number | null
+          id?: string
+          is_teste?: boolean
+          meta?: Json
+          nome?: string | null
+          ordem?: number
+          r2_key?: string | null
+          sessao_id?: string
+          status?: string
+          tamanho_bytes?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brutos_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brutos_creator_id_sessao_id_fkey"
+            columns: ["creator_id", "sessao_id"]
+            isOneToOne: false
+            referencedRelation: "sessoes"
+            referencedColumns: ["creator_id", "id"]
+          },
+        ]
+      }
+      creators: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          handle: string | null
+          id: string
+          is_teste: boolean
+          nome: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          handle?: string | null
+          id?: string
+          is_teste?: boolean
+          nome: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          handle?: string | null
+          id?: string
+          is_teste?: boolean
+          nome?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      dna_docs: {
+        Row: {
+          conteudo: string
+          created_at: string
+          creator_id: string
+          deleted_at: string | null
+          id: string
+          is_teste: boolean
+          tipo: string
+          updated_at: string
+          versao: number
+        }
+        Insert: {
+          conteudo: string
+          created_at?: string
+          creator_id: string
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          tipo: string
+          updated_at?: string
+          versao: number
+        }
+        Update: {
+          conteudo?: string
+          created_at?: string
+          creator_id?: string
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          tipo?: string
+          updated_at?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dna_docs_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eventos: {
+        Row: {
+          alvo_id: string | null
+          alvo_tipo: string | null
+          antes: Json | null
+          creator_id: string
+          criado_em: string
+          depois: Json | null
+          id: number
+          is_teste: boolean
+          legado_id: string | null
+          motivo: string | null
+          tipo: string
+          user_id: string | null
+        }
+        Insert: {
+          alvo_id?: string | null
+          alvo_tipo?: string | null
+          antes?: Json | null
+          creator_id: string
+          criado_em?: string
+          depois?: Json | null
+          id?: never
+          is_teste?: boolean
+          legado_id?: string | null
+          motivo?: string | null
+          tipo: string
+          user_id?: string | null
+        }
+        Update: {
+          alvo_id?: string | null
+          alvo_tipo?: string | null
+          antes?: Json | null
+          creator_id?: string
+          criado_em?: string
+          depois?: Json | null
+          id?: never
+          is_teste?: boolean
+          legado_id?: string | null
+          motivo?: string | null
+          tipo?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eventos_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          created_at: string
+          creator_id: string
+          custo_ia_usd: number
+          deleted_at: string | null
+          etapa: string | null
+          id: string
+          iniciado_em: string | null
+          is_teste: boolean
+          log: Json
+          sessao_id: string
+          status: string
+          tentativas: number
+          terminado_em: string | null
+          updated_at: string
+          worker: string | null
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          custo_ia_usd?: number
+          deleted_at?: string | null
+          etapa?: string | null
+          id?: string
+          iniciado_em?: string | null
+          is_teste?: boolean
+          log?: Json
+          sessao_id: string
+          status?: string
+          tentativas?: number
+          terminado_em?: string | null
+          updated_at?: string
+          worker?: string | null
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          custo_ia_usd?: number
+          deleted_at?: string | null
+          etapa?: string | null
+          id?: string
+          iniciado_em?: string | null
+          is_teste?: boolean
+          log?: Json
+          sessao_id?: string
+          status?: string
+          tentativas?: number
+          terminado_em?: string | null
+          updated_at?: string
+          worker?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jobs_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_creator_id_sessao_id_fkey"
+            columns: ["creator_id", "sessao_id"]
+            isOneToOne: false
+            referencedRelation: "sessoes"
+            referencedColumns: ["creator_id", "id"]
+          },
+        ]
+      }
+      membros: {
+        Row: {
+          created_at: string
+          creator_id: string
+          papel: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          papel: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          papel?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membros_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      produtos: {
+        Row: {
+          created_at: string
+          creator_id: string
+          curadoria_profunda: boolean
+          dados: Json
+          deleted_at: string | null
+          id: string
+          is_teste: boolean
+          legado_id: string | null
+          nicho: string | null
+          nome: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          curadoria_profunda?: boolean
+          dados?: Json
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          nicho?: string | null
+          nome: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          curadoria_profunda?: boolean
+          dados?: Json
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          nicho?: string | null
+          nome?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produtos_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referencias: {
+        Row: {
+          chave: string
+          created_at: string
+          creator_id: string | null
+          dados: Json
+          deleted_at: string | null
+          id: string
+          is_teste: boolean
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          chave: string
+          created_at?: string
+          creator_id?: string | null
+          dados?: Json
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          chave?: string
+          created_at?: string
+          creator_id?: string | null
+          dados?: Json
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referencias_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roteiros: {
+        Row: {
+          conteudo: Json
+          created_at: string
+          creator_id: string
+          deleted_at: string | null
+          id: string
+          is_teste: boolean
+          legado_id: string | null
+          origem: string | null
+          produto_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          conteudo?: Json
+          created_at?: string
+          creator_id: string
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          origem?: string | null
+          produto_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          conteudo?: Json
+          created_at?: string
+          creator_id?: string
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          origem?: string | null
+          produto_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roteiros_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roteiros_creator_id_produto_id_fkey"
+            columns: ["creator_id", "produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["creator_id", "id"]
+          },
+        ]
+      }
+      sessoes: {
+        Row: {
+          config: Json
+          created_at: string
+          creator_id: string
+          deleted_at: string | null
+          id: string
+          is_teste: boolean
+          legado_id: string | null
+          produto_id: string | null
+          roteiro: Json
+          status: string
+          tempos: Json
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          creator_id: string
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          produto_id?: string | null
+          roteiro?: Json
+          status: string
+          tempos?: Json
+          tipo?: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          creator_id?: string
+          deleted_at?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          produto_id?: string | null
+          roteiro?: Json
+          status?: string
+          tempos?: Json
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessoes_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessoes_creator_id_produto_id_fkey"
+            columns: ["creator_id", "produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["creator_id", "id"]
+          },
+        ]
+      }
+      videos: {
+        Row: {
+          arquivado: boolean
+          baixado_em: string | null
+          capa_r2_key: string | null
+          created_at: string
+          creator_id: string
+          deleted_at: string | null
+          duracao_s: number | null
+          fala: string | null
+          id: string
+          is_teste: boolean
+          legado_id: string | null
+          motivo: string | null
+          n: number | null
+          nome: string | null
+          r2_key: string | null
+          sessao_id: string
+          status: string
+          tempo_revisao_ms: number
+          textos: Json
+          updated_at: string
+        }
+        Insert: {
+          arquivado?: boolean
+          baixado_em?: string | null
+          capa_r2_key?: string | null
+          created_at?: string
+          creator_id: string
+          deleted_at?: string | null
+          duracao_s?: number | null
+          fala?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          motivo?: string | null
+          n?: number | null
+          nome?: string | null
+          r2_key?: string | null
+          sessao_id: string
+          status?: string
+          tempo_revisao_ms?: number
+          textos?: Json
+          updated_at?: string
+        }
+        Update: {
+          arquivado?: boolean
+          baixado_em?: string | null
+          capa_r2_key?: string | null
+          created_at?: string
+          creator_id?: string
+          deleted_at?: string | null
+          duracao_s?: number | null
+          fala?: string | null
+          id?: string
+          is_teste?: boolean
+          legado_id?: string | null
+          motivo?: string | null
+          n?: number | null
+          nome?: string | null
+          r2_key?: string | null
+          sessao_id?: string
+          status?: string
+          tempo_revisao_ms?: number
+          textos?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "videos_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_creator_id_sessao_id_fkey"
+            columns: ["creator_id", "sessao_id"]
+            isOneToOne: false
+            referencedRelation: "sessoes"
+            referencedColumns: ["creator_id", "id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {},
+  },
+} as const

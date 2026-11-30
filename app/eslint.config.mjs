@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "coverage/**",
     "src/design-system/references/**",
+    // gerado pelo Supabase CLI (supabase gen types)
+    "src/lib/supabase/database.types.ts",
   ]),
 ]);
 

@@ -40,3 +40,18 @@ it("a privacidade identifica a controladora e o canal do titular", () => {
   expect(container.textContent).toContain("contato@creatorstaffy.com.br");
   expect(container.textContent).toContain("art. 18");
 });
+
+it("a privacidade lista o Modal, os registros de acesso do Marco Civil e o direito de reclamar à ANPD", () => {
+  const { container } = render(<Privacidade />);
+  const t = container.textContent!;
+  expect(t).toContain("Modal");
+  expect(t).toContain("Marco Civil");
+  expect(t).toContain("6 meses");
+  expect(t).toContain("ANPD");
+  expect(t).toContain("90 dias");
+});
+
+it("os termos dizem que o serviço é para maiores de 18 anos", () => {
+  const { container } = render(<Termos />);
+  expect(container.textContent).toContain("maiores de 18 anos");
+});

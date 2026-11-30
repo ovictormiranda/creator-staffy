@@ -11,20 +11,24 @@ interface Retorno {
 /** Mostra o código que o TikTok devolveu na URL, para copiar à mão no ambiente de desenvolvimento. */
 export function CodigoRecebido() {
   const [retorno, setRetorno] = useState<Retorno | null>(null);
-  const [copiado, setCopiado] = useState(false);
+  const [copia, setCopia] = useState<"nada" | "copiado" | "falhou">("nada");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     // Tira o código da barra de endereço (e do histórico) assim que ele é lido.
     window.history.replaceState(null, "", window.location.pathname);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a URL só existe no cliente; ler no render quebraria a hidratação.
-    setRetorno({ code: params.get("code"), error: params.get("error_description") ?? params.get("error") });
+    setRetorno({ code: params.get("code"), error: params.get("error_description") || params.get("error") });
   }, []);
 
   async function copiar() {
     if (!retorno?.code) return;
-    await navigator.clipboard.writeText(retorno.code);
-    setCopiado(true);
+    try {
+      await navigator.clipboard.writeText(retorno.code);
+      setCopia("copiado");
+    } catch {
+      setCopia("falhou");
+    }
   }
 
   return (
@@ -35,9 +39,13 @@ export function CodigoRecebido() {
             <div style={{ display: "grid", gap: "var(--space-3)", justifyItems: "start" }}>
               <p className="body-sm">Código de autorização:</p>
               <code className="body" style={{ wordBreak: "break-all", userSelect: "all" }}>{retorno.code}</code>
-              <Button variant="primary" size="auto" icon={copiado ? "check" : undefined} onClick={copiar}>
-                {copiado ? "Copiado" : "Copiar código"}
+              <Button variant="primary" size="auto" icon={copia === "copiado" ? "check" : undefined} onClick={copiar}>
+                {copia === "copiado" ? "Copiado" : "Copiar código"}
               </Button>
+              <p className="body-sm" aria-live="polite">
+                {copia === "copiado" && <span className="sr-only">Código copiado.</span>}
+                {copia === "falhou" && "Não deu para copiar. Selecione o código e copie."}
+              </p>
             </div>
           </Card>
         ) : (

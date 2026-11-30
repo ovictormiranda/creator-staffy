@@ -4,11 +4,11 @@ import sitemap from "./sitemap";
 beforeEach(() => vi.stubEnv("NEXT_PUBLIC_SITE_URL", ""));
 afterEach(() => vi.unstubAllEnvs());
 
-it("robots libera o site e bloqueia as áreas privadas", () => {
+it("robots libera o site e só bloqueia a API (o resto usa noindex)", () => {
   const r = robots();
   const regra = Array.isArray(r.rules) ? r.rules[0] : r.rules;
   expect(regra.allow).toBe("/");
-  expect(regra.disallow).toEqual(["/app", "/entrar", "/design-system", "/auth/", "/api/"]);
+  expect(regra.disallow).toEqual(["/api/"]);
   expect(r.sitemap).toBe("https://creatorstaffy.com.br/sitemap.xml");
 });
 

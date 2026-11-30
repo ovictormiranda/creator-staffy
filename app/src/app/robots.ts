@@ -3,7 +3,7 @@ import { urlDoSite } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/app", "/entrar", "/design-system", "/auth/", "/api/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/api/"] },
     sitemap: `${urlDoSite()}/sitemap.xml`,
   };
 }

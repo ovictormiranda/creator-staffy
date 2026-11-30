@@ -1,5 +1,13 @@
-/** Cabeçalhos de resposta do site. A ordem importa: a regra de /auth vem depois da geral para prevalecer. */
-export const CABECALHOS: { source: string; headers: { key: string; value: string }[] }[] = [
+interface Regra {
+  source: string;
+  has?: { type: "host"; value: string }[];
+  headers: { key: string; value: string }[];
+}
+
+const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex" }];
+
+/** Cabeçalhos de resposta do site. A ordem importa: as regras específicas vêm depois da geral para prevalecer. */
+export const CABECALHOS: Regra[] = [
   {
     source: "/:path*",
     headers: [
@@ -17,4 +25,8 @@ export const CABECALHOS: { source: string; headers: { key: string; value: string
       { key: "X-Robots-Tag", value: "noindex" },
     ],
   },
+  // Áreas privadas: fora do índice (o robots.txt não as bloqueia, para o buscador ver este cabeçalho).
+  ...["/app", "/app/:path*", "/entrar", "/design-system", "/design-system/:path*"].map((source) => ({ source, headers: NOINDEX })),
+  // O endereço antigo do Vercel serve o mesmo site: fora do índice, para não duplicar o domínio próprio.
+  { source: "/:path*", has: [{ type: "host", value: "mirandalabs.vercel.app" }], headers: NOINDEX },
 ];

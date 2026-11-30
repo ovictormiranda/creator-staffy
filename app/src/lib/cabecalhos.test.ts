@@ -18,3 +18,15 @@ it("em /auth não vaza referrer e não indexa, e essa regra vem depois da geral"
   const ordem = CABECALHOS.map((r) => r.source);
   expect(ordem.indexOf("/auth/:path*")).toBeGreaterThan(ordem.indexOf("/:path*"));
 });
+
+it("não indexa as áreas privadas (o noindex precisa ser visto, então elas não ficam no disallow)", () => {
+  for (const fonte of ["/app/:path*", "/entrar", "/design-system/:path*", "/app", "/design-system"]) {
+    expect(valores(fonte)).toEqual({ "X-Robots-Tag": "noindex" });
+  }
+});
+
+it("não indexa o endereço antigo do Vercel, para não duplicar o domínio próprio", () => {
+  const regra = CABECALHOS.find((r) => r.has?.some((h) => h.type === "host" && h.value === "mirandalabs.vercel.app"));
+  expect(regra?.source).toBe("/:path*");
+  expect(regra?.headers).toEqual([{ key: "X-Robots-Tag", value: "noindex" }]);
+});

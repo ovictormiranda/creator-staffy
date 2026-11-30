@@ -6,9 +6,11 @@ export function Cabecalho() {
       <Link href="/" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 700, fontSize: 18, color: "var(--ink)", textDecoration: "none" }}>
         Creator Staffy
       </Link>
-      <Link href="/contato" className="cs-btn cs-btn-ghost cs-btn-auto">
-        Contato
-      </Link>
+      <nav aria-label="Principal">
+        <Link href="/contato" className="cs-btn cs-btn-ghost cs-btn-auto">
+          Contato
+        </Link>
+      </nav>
     </header>
   );
 }

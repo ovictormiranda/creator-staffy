@@ -37,7 +37,7 @@ it("a privacidade identifica a controladora e o canal do titular", () => {
   const { container } = render(<Privacidade />);
   expect(container.textContent).toContain("Miranda Labs");
   expect(container.textContent).toContain("60.991.097/0001-73");
-  expect(container.textContent).toContain("contato@creatorstaffy.com.br");
+  expect(container.textContent).toContain("suporte@creatorstaffy.com.br");
   expect(container.textContent).toContain("art. 18");
 });
 
@@ -54,4 +54,9 @@ it("a privacidade lista o Modal, os registros de acesso do Marco Civil e o direi
 it("os termos dizem que o serviço é para maiores de 18 anos", () => {
   const { container } = render(<Termos />);
   expect(container.textContent).toContain("maiores de 18 anos");
+});
+
+it("os termos também indicam o e-mail de suporte", () => {
+  const { container } = render(<Termos />);
+  expect(container.textContent).toContain("suporte@creatorstaffy.com.br");
 });

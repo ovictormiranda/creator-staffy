@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Fale com o Creator Staffy.",
 };
 
-const EMAIL = "contato@creatorstaffy.com.br";
+const EMAIL = "suporte@creatorstaffy.com.br";
 
 export default function Contato() {
   return (

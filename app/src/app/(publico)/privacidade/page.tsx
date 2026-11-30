@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Como o Creator Staffy trata os seus dados, conforme a LGPD.",
 };
 
-const EMAIL = "contato@creatorstaffy.com.br";
+const EMAIL = "suporte@creatorstaffy.com.br";
 const Email = () => <a href={`mailto:${EMAIL}`}>{EMAIL}</a>;
 
 const SECOES: SecaoLegal[] = [

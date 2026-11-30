@@ -23,7 +23,9 @@ const SECOES: SecaoLegal[] = [
     corpo: (
       <p>
         Você entra com o seu e-mail e é responsável por manter o acesso a ele
-        seguro. Avise a gente se perceber qualquer acesso que não foi seu.
+        seguro. Avise a gente em{" "}
+        <a href="mailto:suporte@creatorstaffy.com.br">suporte@creatorstaffy.com.br</a> se perceber qualquer
+        acesso que não foi seu.
       </p>
     ),
   },

@@ -59,10 +59,10 @@ Conteúdo da página inicial (copy fixa, posicionamento "grave uma vez, poste de
 - Produces: `TextoLegal({ titulo, atualizadoEm, children })`: moldura de leitura (h1, data "Atualizado em 30 de novembro de 2026", sumário com âncoras para cada `h2`).
 
 Conteúdo mínimo (LGPD), em linguagem simples:
-- **Privacidade:** quem é a controladora (Miranda Labs, CNPJ, e-mail `contato@creatorstaffy.com.br`); que dados tratamos (e-mail de login; vídeos brutos e finais; roteiros, textos e histórico de edições; métricas e GMV quando a creator conectar a conta TikTok, somente leitura); para quê (prestar o serviço: editar, multiplicar, gerar textos, aprender o estilo da creator); com quem compartilhamos, como operadores (Supabase, Cloudflare, Vercel, Anthropic, Resend; TikTok somente quando a creator autoriza) e a transferência internacional que isso envolve; por quanto tempo (brutos 30 dias, finais 30 dias depois de baixados, conta e textos enquanto a conta existir; exclusão a pedido); segurança (acesso por creator, chaves só no servidor, conexões cifradas); direitos do titular (art. 18 da LGPD: acesso, correção, exclusão, portabilidade, informação sobre compartilhamento, revogação do consentimento) e como exercer (e-mail, resposta em até 15 dias); cookies (só o de sessão do login, sem rastreamento); uso de IA (os textos sugeridos são gerados por IA e sempre editáveis; os dados não são usados para treinar modelos de terceiros, conforme os termos dos fornecedores); menores (o serviço é para maiores de 18 anos).
+- **Privacidade:** quem é a controladora (Miranda Labs, CNPJ, e-mail `suporte@creatorstaffy.com.br`); que dados tratamos (e-mail de login; vídeos brutos e finais; roteiros, textos e histórico de edições; métricas e GMV quando a creator conectar a conta TikTok, somente leitura); para quê (prestar o serviço: editar, multiplicar, gerar textos, aprender o estilo da creator); com quem compartilhamos, como operadores (Supabase, Cloudflare, Vercel, Anthropic, Resend; TikTok somente quando a creator autoriza) e a transferência internacional que isso envolve; por quanto tempo (brutos 30 dias, finais 30 dias depois de baixados, conta e textos enquanto a conta existir; exclusão a pedido); segurança (acesso por creator, chaves só no servidor, conexões cifradas); direitos do titular (art. 18 da LGPD: acesso, correção, exclusão, portabilidade, informação sobre compartilhamento, revogação do consentimento) e como exercer (e-mail, resposta em até 15 dias); cookies (só o de sessão do login, sem rastreamento); uso de IA (os textos sugeridos são gerados por IA e sempre editáveis; os dados não são usados para treinar modelos de terceiros, conforme os termos dos fornecedores); menores (o serviço é para maiores de 18 anos).
 - **Termos:** o serviço e a fase de teste fechado (por convite, sem cobrança); conta e responsabilidade pelo acesso; conteúdo da creator (é dela; licença limitada para processar e armazenar só para prestar o serviço); uso aceitável (sem conteúdo ilegal, sem usar vídeos de terceiros sem direito); regras do TikTok (a creator segue as políticas do TikTok e do TikTok Shop; o Creator Staffy não posta por ela nesta fase); IA (sugestões, a creator revisa antes de publicar); disponibilidade e limitação de responsabilidade; encerramento e exportação dos dados; alterações dos termos; foro (comarca de Itaguaí, RJ) e lei brasileira.
 
-- [ ] **Step 1: Testes que falham** (`legal.test.tsx`): cada página tem `h1`, a data de atualização e um `h2` para cada seção listada acima (nomes exatos definidos no teste); a privacidade cita "Miranda Labs", o CNPJ e "contato@creatorstaffy.com.br"; o sumário tem um link por `h2` e cada link aponta para um `id` existente.
+- [ ] **Step 1: Testes que falham** (`legal.test.tsx`): cada página tem `h1`, a data de atualização e um `h2` para cada seção listada acima (nomes exatos definidos no teste); a privacidade cita "Miranda Labs", o CNPJ e "suporte@creatorstaffy.com.br"; o sumário tem um link por `h2` e cada link aponta para um `id` existente.
 - [ ] **Step 2: Rodar** → FAIL. **Step 3: Implementar.** **Step 4: Rodar** → PASS.
 - [ ] **Step 5: Commit** (`feat(site): privacidade e termos (rascunho para revisão)`).
 
@@ -71,9 +71,9 @@ Conteúdo mínimo (LGPD), em linguagem simples:
 **Files:**
 - Create: `app/src/app/(publico)/contato/page.tsx`, `app/src/app/(publico)/contato/page.test.tsx`
 
-Conteúdo: título "Fale com a gente", texto curto ("Dúvidas, suporte ou quer testar o Creator Staffy? Escreva para a gente."), `Button` com `href` `mailto:contato@creatorstaffy.com.br` e o endereço visível em texto (para copiar), prazo de resposta ("Respondemos em até 2 dias úteis"). Sem formulário.
+Conteúdo: título "Fale com a gente", texto curto ("Dúvidas, suporte ou quer testar o Creator Staffy? Escreva para a gente."), `Button` com `href` `mailto:suporte@creatorstaffy.com.br` e o endereço visível em texto (para copiar), prazo de resposta ("Respondemos em até 2 dias úteis"). Sem formulário.
 
-- [ ] **Step 1: Teste que falha:** link `mailto:contato@creatorstaffy.com.br` presente e o endereço aparece como texto. **Step 2–4:** RED → implementar → GREEN. **Step 5: Commit** (`feat(site): contato`).
+- [ ] **Step 1: Teste que falha:** link `mailto:suporte@creatorstaffy.com.br` presente e o endereço aparece como texto. **Step 2–4:** RED → implementar → GREEN. **Step 5: Commit** (`feat(site): contato`).
 
 ### Task 4: Callback do TikTok
 
@@ -131,10 +131,10 @@ Depende de o Cloudflare estar *Active* para `creatorstaffy.com.br`.
 3. Conferir HTTPS nos três endereços e o redirecionamento do `www` (Review Focus 5).
 4. Agente: `supabase/config.jsonc` → `site_url = "https://creatorstaffy.com.br"` e `additional_redirect_urls` com `https://mirandalabs.vercel.app`; enviado junto com o `config push` da Task 8 do plano 03.
 
-### Task 9: E-mail de contato (Cloudflare Email Routing, opcional, com aprovação)
+### Task 9: E-mail de suporte (Cloudflare Email Routing, opcional, com aprovação)
 
 1. Cloudflare → `creatorstaffy.com.br` → **Email → Email Routing → Enable**: o Cloudflare cria os registros MX e SPF da raiz (não conflitam com os do Resend, que ficam em `send.`).
-2. Regra: `contato@creatorstaffy.com.br` → e-mail pessoal do Victor (ele confirma o endereço de destino).
+2. Regra: `suporte@creatorstaffy.com.br` → e-mail pessoal do Victor (ele confirma o endereço de destino).
 3. Teste: mandar um e-mail para `contato@` e ver que chegou.
 
 ### Task 10: Documentação e fechamento

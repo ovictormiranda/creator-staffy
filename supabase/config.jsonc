@@ -171,7 +171,8 @@
 
     // Store vector embeddings in S3 for large and durable datasets
     "vector": {
-      "enabled": true,
+      // Buckets vetoriais (recurso em teste do Supabase): não usamos.
+      "enabled": false,
       "max_buckets": 10,
       "max_indexes": 5,
 
@@ -355,8 +356,9 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        // Mantém o padrão do projeto: verificação em duas etapas por app autenticador disponível.
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging

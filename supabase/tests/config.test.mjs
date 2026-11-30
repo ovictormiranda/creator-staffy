@@ -31,3 +31,6 @@ if (smtp) {
   assert.match(smtp.pass, /^env\(/, "a senha do SMTP deve vir de env(), nunca do arquivo");
 }
 console.log("✓ config.jsonc (login por código)");
+assert.equal(config.storage.vector.enabled, false, "buckets vetoriais desligados");
+assert.equal(auth.mfa.totp.enroll_enabled, true, "não desligar a verificação em duas etapas do projeto");
+console.log("✓ config.jsonc (mfa e storage)");

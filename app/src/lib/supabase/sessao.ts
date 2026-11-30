@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env.public";
+import { opcoesCookie } from "./cookies";
 
 type CookieParaGravar = { name: string; value: string; options?: Record<string, unknown> };
 interface ClienteDeSessao {
@@ -13,7 +14,10 @@ export type FabricaDeCliente = (
 
 const fabricaPadrao: FabricaDeCliente = (_req, cookies) => {
   const env = publicEnv();
-  return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { cookies });
+  return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    cookies,
+    cookieOptions: opcoesCookie(),
+  });
 };
 
 const ehAreaDoApp = (caminho: string) => caminho === "/app" || caminho.startsWith("/app/");

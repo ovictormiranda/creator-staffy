@@ -1,0 +1,110 @@
+import { tratarVerificacao, type DepsVerificacao } from "./verificar";
+
+const ORIGEM = "https://creatorstaffy.com.br";
+
+function pedido(corpo: unknown, cabecalhos: Record<string, string> = {}) {
+  return new Request(`${ORIGEM}/entrar/verificar`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: ORIGEM, "x-forwarded-for": "200.1.2.3, 10.0.0.1", ...cabecalhos },
+    body: typeof corpo === "string" ? corpo : JSON.stringify(corpo),
+  });
+}
+
+function deps(sobrescrever: Partial<DepsVerificacao> = {}) {
+  const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+  const d = {
+    verificar: vi.fn<DepsVerificacao["verificar"]>(async () => null),
+    permitir: vi.fn<DepsVerificacao["permitir"]>(async () => true),
+    ...sobrescrever,
+    log: log as unknown as DepsVerificacao["log"],
+  };
+  return Object.assign(d, { logs: log });
+}
+
+const valido = { email: "vanessa@x.com", codigo: "123456" };
+
+it("código certo → 200 ok", async () => {
+  const d = deps();
+  const r = await tratarVerificacao(pedido(valido), d);
+  expect(r.status).toBe(200);
+  expect(await r.json()).toEqual({ ok: true });
+  expect(d.verificar).toHaveBeenCalledWith("vanessa@x.com", "123456");
+});
+
+it("normaliza e-mail e código antes de conferir", async () => {
+  const d = deps();
+  await tratarVerificacao(pedido({ email: " Vanessa@X.com", codigo: "123 456" }), d);
+  expect(d.verificar).toHaveBeenCalledWith("vanessa@x.com", "123456");
+});
+
+it.each([
+  ["origem de outro site", { origin: "https://evil.com" }],
+  ["sem origem", { origin: "" }],
+])("%s → 403 sem conferir", async (_n, cab) => {
+  const d = deps();
+  const r = await tratarVerificacao(pedido(valido, cab), d);
+  expect(r.status).toBe(403);
+  expect(await r.json()).toEqual({ erro: "origem" });
+  expect(d.verificar).not.toHaveBeenCalled();
+});
+
+it("sem JSON → 415", async () => {
+  const d = deps();
+  const r = await tratarVerificacao(pedido("email=a", { "content-type": "application/x-www-form-urlencoded" }), d);
+  expect(r.status).toBe(415);
+  expect(d.verificar).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ email: "vanessa", codigo: "123456" }],
+  [{ email: "vanessa@x.com", codigo: "12345" }],
+  ["{não é json"],
+])("dados inválidos → 400", async (corpo) => {
+  const d = deps();
+  const r = await tratarVerificacao(pedido(corpo), d);
+  expect(r.status).toBe(400);
+  expect(await r.json()).toEqual({ erro: "dados_invalidos" });
+  expect(d.verificar).not.toHaveBeenCalled();
+});
+
+it("limite por IP (o primeiro do x-forwarded-for) → 429 sem conferir", async () => {
+  const d = deps({ permitir: vi.fn(async (chave: string) => !chave.startsWith("ip:")) });
+  const r = await tratarVerificacao(pedido(valido), d);
+  expect(r.status).toBe(429);
+  expect(await r.json()).toEqual({ erro: "muitas_tentativas" });
+  expect(d.permitir).toHaveBeenCalledWith("ip:200.1.2.3", 20, 600);
+  expect(d.verificar).not.toHaveBeenCalled();
+});
+
+it("limite por e-mail em hash → 429 sem conferir", async () => {
+  const d = deps({ permitir: vi.fn(async (chave: string) => !chave.startsWith("email:")) });
+  const r = await tratarVerificacao(pedido(valido), d);
+  expect(r.status).toBe(429);
+  const chave = vi.mocked(d.permitir).mock.calls.map((c) => c[0]).find((c) => c.startsWith("email:"))!;
+  expect(chave).toMatch(/^email:[0-9a-f]{64}$/);
+  expect(chave).not.toContain("vanessa");
+  expect(vi.mocked(d.permitir).mock.calls.find((c) => c[0] === chave)?.slice(1)).toEqual([5, 600]);
+  expect(d.verificar).not.toHaveBeenCalled();
+});
+
+it("código errado → 401 com o código do Supabase", async () => {
+  const d = deps({ verificar: vi.fn(async () => ({ code: "otp_expired" })) });
+  const r = await tratarVerificacao(pedido(valido), d);
+  expect(r.status).toBe(401);
+  expect(await r.json()).toEqual({ erro: "otp_expired" });
+});
+
+it("falha inesperada → 500, sem e-mail nem código no log", async () => {
+  const d = deps({
+    verificar: vi.fn(async () => {
+      throw new Error("vanessa@x.com 123456 boom");
+    }),
+  });
+  const r = await tratarVerificacao(pedido(valido), d);
+  expect(r.status).toBe(500);
+  expect(await r.json()).toEqual({ erro: "interno" });
+  const tudo = JSON.stringify([d.logs.info.mock.calls, d.logs.warn.mock.calls, d.logs.error.mock.calls]);
+  expect(d.logs.error).toHaveBeenCalled();
+  expect(tudo).not.toContain("vanessa");
+  expect(tudo).not.toContain("123456");
+});

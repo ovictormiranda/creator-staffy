@@ -21,3 +21,15 @@ it("sem commit informa dev", async () => {
   expect((await GET().json()).versao).toBe("dev");
   vi.unstubAllEnvs();
 });
+
+it("informa o ambiente do Vercel", async () => {
+  vi.stubEnv("VERCEL_ENV", "preview");
+  expect((await GET().json()).ambiente).toBe("preview");
+  vi.unstubAllEnvs();
+});
+
+it("fora do Vercel o ambiente é local", async () => {
+  vi.stubEnv("VERCEL_ENV", "");
+  expect((await GET().json()).ambiente).toBe("local");
+  vi.unstubAllEnvs();
+});

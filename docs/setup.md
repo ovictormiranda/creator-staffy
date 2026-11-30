@@ -27,6 +27,8 @@
 - Schema e regras de acesso: `supabase/migrations/`. Configuração do login: `supabase/config.jsonc` (CLI 3.4 usa JSONC) e `supabase/templates/codigo.html`.
 - Testes do banco: `make db-test` (Postgres 17 embutido via npm, com o calço `supabase/tests/shim.sql`, que imita o Supabase de 2026: nenhum privilégio padrão nas tabelas novas).
 - Contas: criadas no painel com "Create new user" + "Auto confirm" (o convite por e-mail mandaria link, não código).
+- Estado em 30/11: staging e prod com as duas migrações e a mesma configuração (`config push`). Prod tem a creator Vanessa (`vanessalopess009`) com a Vanessa como `dona` e o Victor como `operador`.
+- Para aplicar em prod: `npx supabase link --project-ref muovitbutdkvkzlsuzwn`, `npx supabase db push --remote`, `npx supabase config push --remote=muovitbutdkvkzlsuzwn` (com o `credentials.env` carregado), e depois voltar o link para o staging (`npx supabase link --project-ref ecmlotgcfqlusciwbpbz`) para nenhum comando cair em prod por engano.
 - Aplicação: o Victor roda o CLI no Mac (o ambiente do agente não alcança o Supabase): `supabase link`, `db push`, `config push`, `gen types`.
 
 ## Site e domínio (plano 04)

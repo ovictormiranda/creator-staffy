@@ -155,6 +155,13 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
     setReenviando(false);
   }
 
+  // A mensagem fica logo abaixo do campo, perto de onde a pessoa está olhando.
+  const alerta = erro ? (
+    <p className="body-sm" role="alert" style={{ color: "var(--danger)" }}>
+      {erro}
+    </p>
+  ) : null;
+
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
       {etapa === "email" ? (
@@ -170,6 +177,7 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
             onChange={(e) => setEmail(e.target.value)}
             error={erroCampo ?? undefined}
           />
+          {alerta}
           <Button type="submit" variant="accent" size="auto" block disabled={!token || ocupado}>
             Enviar código
           </Button>
@@ -188,6 +196,7 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
             onChange={(e) => setCodigo(e.target.value)}
             error={erroCampo ?? undefined}
           />
+          {alerta}
           <Button type="submit" variant="accent" size="auto" block disabled={ocupado}>
             Entrar
           </Button>
@@ -201,15 +210,13 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
           </div>
           <p className="body-sm" style={{ color: "var(--text-2)" }}>
             Não chegou? Olhe a caixa de spam. Se precisar de ajuda, escreva para{" "}
-            <a href="mailto:suporte@creatorstaffy.com.br">suporte@creatorstaffy.com.br</a>.
+            <a href="mailto:suporte@creatorstaffy.com.br" style={{ textDecoration: "underline" }}>
+              suporte@creatorstaffy.com.br
+            </a>
+            .
           </p>
         </form>
       )}
-      {erro ? (
-        <p className="body-sm" role="alert" style={{ color: "var(--danger)" }}>
-          {erro}
-        </p>
-      ) : null}
       <Turnstile
         ref={captcha}
         siteKey={siteKey}

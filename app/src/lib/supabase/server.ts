@@ -7,8 +7,9 @@ import type { Database } from "./database.types";
 
 /** Cliente para Server Components, rotas e actions, com a sessão de quem está logado (o RLS vale). */
 export async function criarClienteServidor() {
-  const env = publicEnv();
+  // cookies() primeiro: marca a página como dinâmica antes de ler o ambiente (o build roda sem credenciais).
   const jar = await cookies();
+  const env = publicEnv();
   return createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookieOptions: opcoesCookie(),
     cookies: {

@@ -17,6 +17,19 @@ function fabrica(usuario: object | null, opcoes: { renovar?: boolean; erro?: boo
 }
 
 describe("atualizarSessao", () => {
+  it("logado em /entrar vai direto para a volta (só caminho interno)", async () => {
+    const r = await atualizarSessao(pedido("/entrar?volta=/app/x"), fabrica({ id: "u1" }));
+    expect(r.status).toBe(307);
+    expect(r.headers.get("location")).toBe("https://app.exemplo.com/app/x");
+    const r2 = await atualizarSessao(pedido("/entrar?volta=//evil.com"), fabrica({ id: "u1" }));
+    expect(r2.headers.get("location")).toBe("https://app.exemplo.com/app");
+  });
+
+  it("sem usuário, /entrar abre normal", async () => {
+    const r = await atualizarSessao(pedido("/entrar"), fabrica(null));
+    expect(r.headers.get("location")).toBeNull();
+  });
+
   it("sem usuário em /app manda para /entrar guardando a volta", async () => {
     const r = await atualizarSessao(pedido("/app/estudio?dia=hoje"), fabrica(null));
     expect(r.status).toBe(307);

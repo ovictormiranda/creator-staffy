@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env.public";
 import { opcoesCookie } from "./cookies";
+import { caminhoDeVolta } from "@/lib/auth/volta";
 
 type CookieParaGravar = { name: string; value: string; options?: Record<string, unknown> };
 interface ClienteDeSessao {
@@ -48,6 +49,9 @@ export async function atualizarSessao(req: NextRequest, fabrica: FabricaDeClient
     const destino = new URL("/entrar", req.url);
     destino.searchParams.set("volta", pathname + search);
     return NextResponse.redirect(destino);
+  }
+  if (usuario && pathname === "/entrar") {
+    return NextResponse.redirect(new URL(caminhoDeVolta(req.nextUrl.searchParams.get("volta")), req.url));
   }
   return resposta;
 }

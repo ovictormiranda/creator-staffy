@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { minhasCreators } from "@/lib/auth/usuario";
+import { AreaMinima } from "./_componentes/AreaMinima";
 
-export const metadata: Metadata = { title: "Creator Staffy", robots: { index: false } };
+export const metadata: Metadata = { title: "Estúdio", robots: { index: false, follow: false } };
 
-// Área protegida pelo proxy (sem sessão vai para /entrar). As telas vêm no plano 07.
+async function Conteudo() {
+  return <AreaMinima creators={await minhasCreators()} />;
+}
+
 export default function AppPage() {
   return (
-    <main style={{ padding: "var(--space-6)" }}>
-      <h1 className="h1">Estúdio</h1>
-      <p className="body">Em construção.</p>
-    </main>
+    <Suspense>
+      <Conteudo />
+    </Suspense>
   );
 }

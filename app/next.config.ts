@@ -1,11 +1,11 @@
 import type { NextConfig } from "next";
-import { CABECALHOS } from "./src/lib/cabecalhos";
+import { montarCabecalhos } from "./src/lib/cabecalhos";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
-    return CABECALHOS;
+    return montarCabecalhos(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
   },
   turbopack: {
     rules: {

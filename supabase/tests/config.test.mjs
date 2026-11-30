@@ -1,0 +1,33 @@
+// Confere a configuração do login em config.jsonc e o modelo do e-mail com o código.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import { parse } from "jsonc-parser";
+
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
+const config = parse(readFileSync(join(RAIZ, "config.jsonc"), "utf8"));
+const auth = config.auth;
+
+assert.equal(auth.enable_signup, false, "cadastro aberto deve estar desligado");
+assert.equal(auth.enable_anonymous_sign_ins, false, "login anônimo desligado");
+assert.equal(auth.site_url, "https://mirandalabs.vercel.app");
+assert.ok(auth.additional_redirect_urls.includes("http://localhost:3000"));
+assert.equal(auth.email.enabled, true);
+assert.equal(auth.email.otp_length, 6, "código de 6 dígitos");
+assert.equal(auth.email.otp_expiry, 600, "código vale 10 minutos");
+assert.equal(auth.email.max_frequency, "60s", "no máximo um código por minuto");
+
+const modelo = auth.email.template?.magic_link;
+assert.ok(modelo, "falta o modelo magic_link (é o usado pelo código de login)");
+assert.equal(modelo.subject, "Seu código do Creator Staffy");
+const html = readFileSync(join(RAIZ, "..", modelo.content_path), "utf8");
+assert.match(html, /\{\{ \.Token \}\}/, "o e-mail precisa mostrar o código");
+assert.doesNotMatch(html, /ConfirmationURL/, "o e-mail não deve ter link de login");
+assert.match(html, /vale por 10 minutos/);
+
+const smtp = auth.email.smtp;
+if (smtp) {
+  assert.match(smtp.pass, /^env\(/, "a senha do SMTP deve vir de env(), nunca do arquivo");
+}
+console.log("✓ config.jsonc (login por código)");

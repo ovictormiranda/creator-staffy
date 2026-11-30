@@ -34,6 +34,7 @@
 - Variáveis no Vercel: *Production* com o Supabase de prod e `NEXT_PUBLIC_SITE_URL=https://creatorstaffy.com.br`; *Preview* com o Supabase de staging e sem `NEXT_PUBLIC_SITE_URL`. Nenhuma chave secreta por enquanto.
 - `/api/health` mostra o commit (`versao`) e o ambiente (`ambiente`: production, preview ou local).
 - Domínio `creatorstaffy.com.br` no registro.br, com DNS no Cloudflare (`april` e `seamus.ns.cloudflare.com`). Registros: `@` e `www` em CNAME para o Vercel, nuvem cinza (DNS only); `www` redireciona 308 para a raiz no Vercel. Resend: `resend._domainkey`, `send` e `rsend`, também DNS only; DMARC `p=none`.
+- E-mail de suporte: `suporte@creatorstaffy.com.br` pelo Cloudflare Email Routing (MX `route1-3.mx.cloudflare.net`, SPF da raiz e DKIM `cf2024-1` gerenciados pelo Cloudflare), encaminhado para `byvictormiranda@gmail.com`. Os demais endereços são descartados (catch-all *Drop*).
 - E-mail do login: SMTP do Resend (`acesso@creatorstaffy.com.br`), chave `RESEND_API_KEY` só no `credentials.env`, aplicada com `set -a && source _secrets/credentials.env && set +a && npx supabase config push --remote=<ref>`.
 
 ## Pendências

@@ -3,7 +3,7 @@ import { publicEnv, PUBLIC_ENV_KEYS } from "@/lib/env.public";
 import { serverEnv, SERVER_ENV_KEYS } from "@/lib/env.server";
 
 const servidorCompleto = {
-  SUPABASE_SERVICE_ROLE_KEY: "srv-role-valor",
+  SUPABASE_SECRET_KEY: "srv-role-valor",
   ANTHROPIC_API_KEY: "anthropic-valor",
   R2_ACCOUNT_ID: "conta-valor",
   R2_ACCESS_KEY_ID: "acesso-valor",
@@ -15,7 +15,7 @@ const servidorCompleto = {
 
 const publicoCompleto = {
   NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-valor",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "anon-valor",
   NEXT_PUBLIC_SITE_URL: "https://mirandalabs.vercel.app",
 };
 
@@ -51,5 +51,14 @@ describe("publicEnv", () => {
     expect(() =>
       publicEnv({ ...publicoCompleto, NEXT_PUBLIC_SUPABASE_URL: "nao-e-url" }),
     ).toThrow(EnvError);
+  });
+});
+
+describe("nomes das chaves do Supabase", () => {
+  it("usa publishable e secret, sem os nomes legados", () => {
+    expect(SERVER_ENV_KEYS).toContain("SUPABASE_SECRET_KEY");
+    expect(SERVER_ENV_KEYS).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(PUBLIC_ENV_KEYS).toContain("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+    expect(PUBLIC_ENV_KEYS).not.toContain("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   });
 });

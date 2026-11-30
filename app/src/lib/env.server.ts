@@ -5,7 +5,7 @@ import { EnvError } from "@/lib/env-error";
 const naoVazio = z.string().min(1);
 
 const schema = z.object({
-  SUPABASE_SERVICE_ROLE_KEY: naoVazio,
+  SUPABASE_SECRET_KEY: naoVazio,
   ANTHROPIC_API_KEY: naoVazio,
   R2_ACCOUNT_ID: naoVazio,
   R2_ACCESS_KEY_ID: naoVazio,
@@ -29,4 +29,17 @@ export function serverEnv(source?: Record<string, string | undefined>): ServerEn
   }
   if (!source) cache = result.data;
   return result.data;
+}
+
+/** Valida só as chaves pedidas (cada recurso exige o que usa, sem depender das outras). */
+export function serverEnvParcial<K extends keyof ServerEnv>(
+  chaves: K[],
+  source: Record<string, string | undefined> = process.env,
+): Pick<ServerEnv, K> {
+  const mascara = Object.fromEntries(chaves.map((k) => [k, true])) as Partial<Record<keyof ServerEnv, true>>;
+  const result = schema.pick(mascara).safeParse(source);
+  if (!result.success) {
+    throw new EnvError([...new Set(result.error.issues.map((i) => String(i.path[0])))]);
+  }
+  return result.data as unknown as Pick<ServerEnv, K>;
 }

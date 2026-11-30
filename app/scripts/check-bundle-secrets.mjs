@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const CHAVES = [
-  "SUPABASE_SERVICE_ROLE_KEY",
+  "SUPABASE_SECRET_KEY",
   "ANTHROPIC_API_KEY",
   "R2_ACCOUNT_ID",
   "R2_ACCESS_KEY_ID",

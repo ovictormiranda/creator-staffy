@@ -37,6 +37,9 @@ assert.equal(smtp.pass, "env(RESEND_API_KEY)", "a senha do SMTP deve vir de env(
 assert.equal(smtp.admin_email, "acesso@creatorstaffy.com.br");
 assert.equal(smtp.sender_name, "Creator Staffy");
 assert.equal(auth.rate_limit.email_sent, 30, "limite por hora acima dos 2 do e-mail padrão do Supabase");
+assert.equal(auth.captcha?.enabled, true, "captcha obrigatório no pedido do código");
+assert.equal(auth.captcha.provider, "turnstile");
+assert.equal(auth.captcha.secret, "env(TURNSTILE_SECRET_KEY)", "a chave secreta do captcha vem de env()");
 console.log("✓ config.jsonc (login por código)");
 assert.equal(config.storage.vector.enabled, false, "buckets vetoriais desligados");
 assert.equal(auth.mfa.totp.enroll_enabled, true, "não desligar a verificação em duas etapas do projeto");

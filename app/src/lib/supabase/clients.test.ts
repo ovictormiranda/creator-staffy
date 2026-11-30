@@ -24,6 +24,7 @@ describe("clientes do Supabase", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_teste");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://exemplo.com");
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "1x00000000000000000000AA");
     const { criarClienteNavegador } = await import("@/lib/supabase/browser");
     expect(criarClienteNavegador().auth).toBeDefined();
     const codigo = readFileSync(join(__dirname, "browser.ts"), "utf8");

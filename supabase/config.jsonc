@@ -245,11 +245,13 @@
     },
 
     // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    // Turnstile obrigatório no pedido do código (plano 07a). A chave secreta vem do ambiente no config push:
+    // em staging, a de teste do Cloudflare; em produção, a do widget real.
+    "captcha": {
+      "enabled": true,
+      "provider": "turnstile",
+      "secret": "env(TURNSTILE_SECRET_KEY)"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.

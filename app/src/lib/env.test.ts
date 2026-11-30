@@ -17,6 +17,7 @@ const publicoCompleto = {
   NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "anon-valor",
   NEXT_PUBLIC_SITE_URL: "https://mirandalabs.vercel.app",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
 };
 
 describe("serverEnv", () => {
@@ -45,6 +46,16 @@ describe("publicEnv", () => {
     const chaves = Object.keys(env);
     expect(chaves.filter((k) => (SERVER_ENV_KEYS as readonly string[]).includes(k))).toEqual([]);
     expect(PUBLIC_ENV_KEYS.every((k) => k.startsWith("NEXT_PUBLIC_"))).toBe(true);
+  });
+
+  it("sem a chave do site do Turnstile lança EnvError citando a chave", () => {
+    const { NEXT_PUBLIC_TURNSTILE_SITE_KEY: _fora, ...semChave } = publicoCompleto;
+    expect(() => publicEnv(semChave)).toThrow(/NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
+  });
+
+  it("NEXT_PUBLIC_SITE_URL é opcional (os previews do Vercel não têm)", () => {
+    const { NEXT_PUBLIC_SITE_URL: _fora, ...semSite } = publicoCompleto;
+    expect(publicEnv(semSite).NEXT_PUBLIC_TURNSTILE_SITE_KEY).toBe("1x00000000000000000000AA");
   });
 
   it("URL do Supabase inválida lança EnvError", () => {

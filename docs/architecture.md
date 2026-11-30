@@ -16,7 +16,7 @@ Worker (Python + ffmpeg): etapa 1 no Mac (launchd) · etapa 2 no Modal
 ## Decisões
 - Monorepo simples: `app/` (npm), `worker/` (uv), `supabase/`, `docs/`.
 - Banco acessado por **supabase-js + migrações SQL (Supabase CLI) + tipos gerados**, sem ORM, para o RLS valer em toda leitura. *Desvio do prompt 11 do vibe-coding-toolkit, que sugere Drizzle.*
-- Hospedagem no **Vercel** (projeto `mirandalabs`, time miranda-labs). *Desvio do guia de deploy do curso, que sugere DigitalOcean App Platform.*
+- Hospedagem no **Vercel** (projeto `mirandalabs`, time miranda-labs), no domínio `creatorstaffy.com.br` (DNS no Cloudflare). Site público (`/`, `/contato`, `/privacidade`, `/termos`) estático; `/auth/tiktok/callback` mostra o código do TikTok para o desenvolvimento. *Desvio do guia de deploy do curso, que sugere DigitalOcean App Platform.*
 - Fila de processamento = tabela `jobs` no Postgres (`claim_job()` com `FOR UPDATE SKIP LOCKED`).
 - Worker com pipeline fixo e o Claude (API) só nos pontos de decisão, com JSON validado.
 - Transcrição pelo Whisper dentro do worker (faster-whisper large/small), igual no Mac e na nuvem.

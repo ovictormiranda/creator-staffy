@@ -29,6 +29,13 @@
 - Contas: criadas no painel com "Create new user" + "Auto confirm" (o convite por e-mail mandaria link, não código).
 - Aplicação: o Victor roda o CLI no Mac (o ambiente do agente não alcança o Supabase): `supabase link`, `db push`, `config push`, `gen types`.
 
+## Site e domínio (plano 04)
+- Vercel: projeto `mirandalabs` (time miranda-labs), ligado ao GitHub `ovictormiranda/creator-staffy`. *Root Directory* `app`, Node 22, comandos padrão. A `main` vai para produção; as outras branches viram preview (protegido por login do Vercel).
+- Variáveis no Vercel: *Production* com o Supabase de prod e `NEXT_PUBLIC_SITE_URL=https://creatorstaffy.com.br`; *Preview* com o Supabase de staging e sem `NEXT_PUBLIC_SITE_URL`. Nenhuma chave secreta por enquanto.
+- `/api/health` mostra o commit (`versao`) e o ambiente (`ambiente`: production, preview ou local).
+- Domínio `creatorstaffy.com.br` no registro.br, com DNS no Cloudflare (`april` e `seamus.ns.cloudflare.com`). Registros: `@` e `www` em CNAME para o Vercel, nuvem cinza (DNS only); `www` redireciona 308 para a raiz no Vercel. Resend: `resend._domainkey`, `send` e `rsend`, também DNS only; DMARC `p=none`.
+- E-mail do login: SMTP do Resend (`acesso@creatorstaffy.com.br`), chave `RESEND_API_KEY` só no `credentials.env`, aplicada com `set -a && source _secrets/credentials.env && set +a && npx supabase config push --remote=<ref>`.
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

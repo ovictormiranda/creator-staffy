@@ -49,12 +49,12 @@ describe("publicEnv", () => {
   });
 
   it("sem a chave do site do Turnstile lança EnvError citando a chave", () => {
-    const { NEXT_PUBLIC_TURNSTILE_SITE_KEY: _fora, ...semChave } = publicoCompleto;
+    const semChave: Record<string, string | undefined> = { ...publicoCompleto, NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined };
     expect(() => publicEnv(semChave)).toThrow(/NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
   });
 
   it("NEXT_PUBLIC_SITE_URL é opcional (os previews do Vercel não têm)", () => {
-    const { NEXT_PUBLIC_SITE_URL: _fora, ...semSite } = publicoCompleto;
+    const semSite: Record<string, string | undefined> = { ...publicoCompleto, NEXT_PUBLIC_SITE_URL: undefined };
     expect(publicEnv(semSite).NEXT_PUBLIC_TURNSTILE_SITE_KEY).toBe("1x00000000000000000000AA");
   });
 

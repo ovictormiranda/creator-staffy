@@ -103,7 +103,8 @@ Todas as tabelas de dados da creator têm `creator_id`, `created_at`, `updated_a
 
 **Login.** Código de 6 dígitos por e-mail (OTP do Supabase), não link mágico: no iPad, o app instalado na tela inicial não recebe o link aberto pelo Mail. Sessão longa. Contas: Vanessa (`dona`) e Victor (`operador`).
 
-**Envio do bruto.** Na sessão, ela escolhe o arquivo (pela galeria ou pelo app Arquivos). Upload multipart direto para o R2 (partes de ~64 MB, 3–4 em paralelo, retomável se a conexão cair, barra com `UploadProgress`). Ao concluir, `brutos` registra tamanho e duração e a sessão vai para `gravado`. **Risco nº 1:** o Safari/iOS pode entregar uma cópia recomprimida (H.264 "mais compatível") em vez do HEVC original. Validar antes de tudo (seção 10). Se a galeria recomprimir, a interface orienta a escolher pelo Arquivos e o worker confere o codec/bitrate e avisa se o arquivo não for o original.
+**Envio do bruto.** Na sessão, ela escolhe o arquivo pelo app **Arquivos** ("Escolher arquivo"). Upload multipart direto para o R2 (partes de ~64 MB, 3–4 em paralelo, retomável se a conexão cair, barra com `UploadProgress`). Ao concluir, `brutos` registra tamanho e duração e a sessão vai para `gravado`.
+Resultado do teste do plano 00 (30/11/2026, bruto de 7:44 gravado pelo app do TikTok): pela **Fototeca**, o iOS entrega ao Safari uma cópia recomprimida (H.264 15 Mbps, 886 MB, data de criação = hora da exportação); pelo **Arquivos**, chega o original byte a byte (HEVC 6,7 Mbps, 386 MB, data da gravação). Não há atributo de HTML que desligue isso. Decisão do Victor: o fluxo oficial é "Fotos → Compartilhar → Salvar em Arquivos (pasta Creator Staffy) → Escolher arquivo", com a tela de envio orientando passo a passo (plano 07c). O worker marca como "possivelmente recomprimido" o bruto em H.264 cuja data de criação cai a poucos minutos do envio e avisa antes de processar (plano 08). O envio multipart de 886 MB pelo iPhone funcionou sem erro. Um Atalho do iOS no menu Compartilhar fica como melhoria depois do MVP.
 
 **Vários arquivos por sessão.** Como no protótipo (seleção múltipla, lista com duração e "Tirar"), uma sessão pode ter vários brutos (ex.: um por cenário ou gravação retomada). A ordem é a da seleção, e ela pode reordenar. A sessão fica `gravado` quando todos terminam de subir. O worker transcreve cada arquivo, junta as palavras numa linha do tempo única (com o arquivo de origem e o deslocamento) e corta cada trecho do arquivo certo. Uma troca de arquivo conta como indício de troca de cenário para o `cenario_img.py`. Os testes de referência incluem um caso com mais de um arquivo.
 
@@ -174,7 +175,7 @@ Backups: o plano grátis do Supabase não dá backup baixável → export semana
 
 ## 13. Riscos
 
-1. Safari recomprime o vídeo no upload (mitigação: teste da etapa 1.1, orientação pelo app Arquivos, checagem de codec no worker).
+1. Safari recomprime o vídeo escolhido pela Fototeca (confirmado no plano 00; mitigação: fluxo pelo app Arquivos com orientação na tela e checagem de recompressão no worker).
 2. A transcrição local não caber na meta de 1 hora numa máquina dentro do crédito (mitigação: medir nos testes de referência; paralelizar blocos; Groq como alternativa).
 3. Pontos de decisão do Claude erram em silêncio (mitigação: JSON validado, regra de saída, registros por vídeo e amostragem pelo Victor nas primeiras semanas).
 4. Dados divergentes durante o uso em paralelo (mitigação: virada num dia combinado, importação do delta, artifact sem uso depois).
@@ -187,6 +188,7 @@ Backups: o plano grátis do Supabase não dá backup baixável → export semana
 - Curadoria automática fora desta fase; a Vanessa segue autônoma com o roteiro do app.
 - Supabase como banco (com a estrutura da seção 6) e a stack da seção 5.
 - Whisper rodando dentro do próprio sistema (worker), não numa API externa.
+- Envio do bruto pelo app Arquivos (o caminho pela Fototeca recomprime), com orientação na tela.
 - Meta: até 1 hora do pedido até a revisão, para ~8 min de bruto.
 
 ## 15. Escolhas do Claude (corrigíveis)

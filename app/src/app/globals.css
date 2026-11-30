@@ -30,9 +30,19 @@
 
 }
 
+/* O body tem container-type (cs-frame), que impede o fundo dele de cobrir a tela inteira. */
+html {
+  background: var(--ground);
+}
+
 body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
   font: var(--text-body);
 }
+
+/* Texto corrido das páginas legais: o reset do Tailwind tira marcadores e sublinhados. */
+.cs-legal ul { list-style: disc; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.cs-legal ol { list-style: decimal; }
+.cs-legal a { text-decoration: underline; text-underline-offset: 2px; }

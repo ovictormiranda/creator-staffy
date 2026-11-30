@@ -18,7 +18,7 @@ export function ancora(titulo: string): string {
 /** Moldura de leitura das páginas legais: título, data, sumário e seções com âncora. */
 export function TextoLegal({ titulo, atualizadoEm, secoes }: { titulo: string; atualizadoEm: string; secoes: SecaoLegal[] }) {
   return (
-    <main style={{ display: "grid", gap: "var(--space-6)", paddingTop: "var(--space-6)", maxWidth: 720 }}>
+    <main className="cs-legal" style={{ display: "grid", gap: "var(--space-6)", paddingTop: "var(--space-6)", maxWidth: 720 }}>
       <header style={{ display: "grid", gap: "var(--space-2)" }}>
         <h1 className="h1">{titulo}</h1>
         <p className="body-sm" style={{ color: "var(--text-2)" }}>Atualizado em {atualizadoEm}</p>

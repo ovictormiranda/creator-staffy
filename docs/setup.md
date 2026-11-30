@@ -22,6 +22,13 @@
 - ids gerados com `useId` do React (o contador global do original quebraria a hidratação).
 - Diferenças mantidas de propósito: ver o fim do `DESIGN.md`.
 
+## Supabase (plano 03)
+- Projetos (São Paulo, plano Free): staging `ecmlotgcfqlusciwbpbz`, prod `muovitbutdkvkzlsuzwn`. Chaves publishable/secret no `_secrets/credentials.env` (nunca as legadas anon/service_role).
+- Schema e regras de acesso: `supabase/migrations/`. Configuração do login: `supabase/config.jsonc` (CLI 3.4 usa JSONC) e `supabase/templates/codigo.html`.
+- Testes do banco: `make db-test` (Postgres 17 embutido via npm, com o calço `supabase/tests/shim.sql`, que imita o Supabase de 2026: nenhum privilégio padrão nas tabelas novas).
+- Contas: criadas no painel com "Create new user" + "Auto confirm" (o convite por e-mail mandaria link, não código).
+- Aplicação: o Victor roda o CLI no Mac (o ambiente do agente não alcança o Supabase): `supabase link`, `db push`, `config push`, `gen types`.
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

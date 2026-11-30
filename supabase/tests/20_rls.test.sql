@@ -54,29 +54,31 @@ BEGIN
   erro := testes.falha(format($q$INSERT INTO produtos (creator_id, slug, nome) VALUES (%L, 'x', 'X')$q$, cb));
   ASSERT erro LIKE '%row-level security%', 'gravar em B deveria ser recusado: ' || erro;
   erro := testes.falha(format($q$UPDATE produtos SET creator_id = %L WHERE id = %L$q$, cb, pa));
-  ASSERT erro LIKE '%row-level security%', 'mover para B deveria ser recusado: ' || erro;
+  ASSERT erro LIKE '%row-level security%' OR erro LIKE '%creator_id%', 'mover para B deveria ser recusado: ' || erro;
   UPDATE produtos SET nome = 'invadido' WHERE id = pb;  -- não enxerga, então não altera
 
   -- ninguém apaga de verdade
-  FOREACH t IN ARRAY tabelas LOOP
-    EXECUTE format('DELETE FROM public.%I WHERE creator_id = %L', t, ca);
+  FOREACH t IN ARRAY tabelas || ARRAY['creators','membros'] LOOP
+    erro := testes.falha(format('DELETE FROM public.%I', t));
+    ASSERT erro LIKE '%permission denied%', format('DELETE em %s deveria ser negado: %s', t, erro);
   END LOOP;
-  DELETE FROM creators; DELETE FROM membros;
 
   -- eventos: inclui com o próprio usuário, não altera
   INSERT INTO eventos (creator_id, user_id, tipo) VALUES (ca, dona_a, 'editar');
   erro := testes.falha(format($q$INSERT INTO eventos (creator_id, user_id, tipo) VALUES (%L, %L, 'x')$q$, ca, operador));
   ASSERT erro LIKE '%row-level security%', 'evento em nome de outra pessoa deveria ser recusado';
-  UPDATE eventos SET tipo = 'adulterado' WHERE id = ev;
+  erro := testes.falha(format($q$UPDATE eventos SET tipo = 'adulterado' WHERE id = %L$q$, ev));
+  ASSERT erro LIKE '%permission denied%', 'UPDATE em eventos deveria ser negado';
 
   -- jobs: cria, mas não muda o status
   INSERT INTO jobs (creator_id, sessao_id) VALUES (ca, sa) RETURNING id INTO ja;
-  UPDATE jobs SET status = 'pronto' WHERE id = ja;
+  erro := testes.falha(format($q$UPDATE jobs SET status = 'pronto' WHERE id = %L$q$, ja));
+  ASSERT erro LIKE '%permission denied%', 'dona não deveria alterar job';
 
   -- referências: lê as globais, não as de B, e não grava
   ASSERT (SELECT count(*) FROM referencias) = 1, 'dona de A deveria ver só a referência global';
   erro := testes.falha($q$INSERT INTO referencias (tipo, chave) VALUES ('template', 'x')$q$);
-  ASSERT erro LIKE '%row-level security%', 'dona não grava referências';
+  ASSERT erro LIKE '%permission denied%' OR erro LIKE '%row-level security%', 'dona não grava referências';
 
   ---------------------------------------------------------------- conferência como dono do banco
   PERFORM testes.como_servico();

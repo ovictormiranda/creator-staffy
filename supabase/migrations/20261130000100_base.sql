@@ -43,13 +43,14 @@ CREATE TABLE public.produtos (
   deleted_at timestamptz,
   is_teste boolean NOT NULL DEFAULT false,
   UNIQUE (creator_id, slug),
-  UNIQUE (creator_id, legado_id)
+  UNIQUE (creator_id, legado_id),
+  UNIQUE (creator_id, id)
 );
 
 CREATE TABLE public.amostras (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   creator_id uuid NOT NULL REFERENCES public.creators (id),
-  produto_id uuid NOT NULL REFERENCES public.produtos (id),
+  produto_id uuid NOT NULL,
   status text NOT NULL CHECK (status IN ('tenho', 'pedi', 'quero')),
   dados jsonb NOT NULL DEFAULT '{}',
   legado_id text,
@@ -57,13 +58,14 @@ CREATE TABLE public.amostras (
   updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at timestamptz,
   is_teste boolean NOT NULL DEFAULT false,
-  UNIQUE (creator_id, legado_id)
+  UNIQUE (creator_id, legado_id),
+  FOREIGN KEY (creator_id, produto_id) REFERENCES public.produtos (creator_id, id)
 );
 
 CREATE TABLE public.roteiros (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   creator_id uuid NOT NULL REFERENCES public.creators (id),
-  produto_id uuid REFERENCES public.produtos (id),
+  produto_id uuid,
   origem text,
   -- ganchos, módulos, CTAs, formatos, referências e contexto, no formato do protótipo ({hist, i} por item)
   conteudo jsonb NOT NULL DEFAULT '{}',
@@ -72,7 +74,8 @@ CREATE TABLE public.roteiros (
   updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at timestamptz,
   is_teste boolean NOT NULL DEFAULT false,
-  UNIQUE (creator_id, legado_id)
+  UNIQUE (creator_id, legado_id),
+  FOREIGN KEY (creator_id, produto_id) REFERENCES public.produtos (creator_id, id)
 );
 
 CREATE TABLE public.agenda (
@@ -93,7 +96,7 @@ CREATE TABLE public.agenda (
 CREATE TABLE public.sessoes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   creator_id uuid NOT NULL REFERENCES public.creators (id),
-  produto_id uuid REFERENCES public.produtos (id),
+  produto_id uuid,
   tipo text NOT NULL DEFAULT 'normal' CHECK (tipo IN ('normal', 'unico', 'avulso')),
   status text NOT NULL,
   -- cenários, modo, corpo, nvid, gextra, pedido, beats
@@ -107,13 +110,15 @@ CREATE TABLE public.sessoes (
   updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at timestamptz,
   is_teste boolean NOT NULL DEFAULT false,
-  UNIQUE (creator_id, legado_id)
+  UNIQUE (creator_id, legado_id),
+  UNIQUE (creator_id, id),
+  FOREIGN KEY (creator_id, produto_id) REFERENCES public.produtos (creator_id, id)
 );
 
 CREATE TABLE public.brutos (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   creator_id uuid NOT NULL REFERENCES public.creators (id),
-  sessao_id uuid NOT NULL REFERENCES public.sessoes (id),
+  sessao_id uuid NOT NULL,
   ordem int NOT NULL DEFAULT 1,
   r2_key text,
   nome text,
@@ -124,13 +129,14 @@ CREATE TABLE public.brutos (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at timestamptz,
-  is_teste boolean NOT NULL DEFAULT false
+  is_teste boolean NOT NULL DEFAULT false,
+  FOREIGN KEY (creator_id, sessao_id) REFERENCES public.sessoes (creator_id, id)
 );
 
 CREATE TABLE public.jobs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   creator_id uuid NOT NULL REFERENCES public.creators (id),
-  sessao_id uuid NOT NULL REFERENCES public.sessoes (id),
+  sessao_id uuid NOT NULL,
   status text NOT NULL DEFAULT 'na_fila'
     CHECK (status IN ('na_fila', 'processando', 'pronto', 'precisa_ajuda', 'erro')),
   etapa text,
@@ -143,13 +149,14 @@ CREATE TABLE public.jobs (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at timestamptz,
-  is_teste boolean NOT NULL DEFAULT false
+  is_teste boolean NOT NULL DEFAULT false,
+  FOREIGN KEY (creator_id, sessao_id) REFERENCES public.sessoes (creator_id, id)
 );
 
 CREATE TABLE public.videos (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   creator_id uuid NOT NULL REFERENCES public.creators (id),
-  sessao_id uuid NOT NULL REFERENCES public.sessoes (id),
+  sessao_id uuid NOT NULL,
   n int,
   nome text,
   fala text,
@@ -168,14 +175,16 @@ CREATE TABLE public.videos (
   updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at timestamptz,
   is_teste boolean NOT NULL DEFAULT false,
-  UNIQUE (creator_id, legado_id)
+  UNIQUE (creator_id, legado_id),
+  FOREIGN KEY (creator_id, sessao_id) REFERENCES public.sessoes (creator_id, id)
 );
 
 -- DNA: histórico só de inclusão de cada edição, aprovação e reprovação; e os documentos versionados.
 CREATE TABLE public.eventos (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   creator_id uuid NOT NULL REFERENCES public.creators (id),
-  user_id uuid REFERENCES auth.users (id),
+  -- SET NULL: apagar a conta de alguém mantém o histórico, sem o vínculo com a pessoa
+  user_id uuid REFERENCES auth.users (id) ON DELETE SET NULL,
   tipo text NOT NULL,
   alvo_tipo text,
   alvo_id text,
@@ -227,6 +236,59 @@ BEGIN
                     FOR EACH ROW EXECUTE FUNCTION public.tocar_updated_at()', t);
   END LOOP;
 END $$;
+
+-- creator_id nunca muda: uma linha não passa de uma creator para outra (nem pelo operador de várias).
+CREATE FUNCTION public.manter_creator() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF NEW.creator_id IS DISTINCT FROM OLD.creator_id THEN
+    RAISE EXCEPTION 'creator_id não pode mudar' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+DO $$
+DECLARE t text;
+BEGIN
+  FOR t IN SELECT table_name FROM information_schema.columns
+           WHERE table_schema = 'public' AND column_name = 'creator_id' AND table_name <> 'eventos' LOOP
+    EXECUTE format('CREATE TRIGGER manter_creator BEFORE UPDATE ON public.%I
+                    FOR EACH ROW EXECUTE FUNCTION public.manter_creator()', t);
+  END LOOP;
+END $$;
+
+-- eventos: data sempre do servidor; nada muda nem some (só o user_id vira nulo quando a conta é apagada).
+CREATE FUNCTION public.eventos_data() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  NEW.criado_em := now();
+  RETURN NEW;
+END $$;
+CREATE FUNCTION public.eventos_imutaveis() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.user_id IS NULL
+     AND (to_jsonb(NEW) - 'user_id') = (to_jsonb(OLD) - 'user_id') THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'eventos é só inclusão' USING ERRCODE = 'insufficient_privilege';
+END $$;
+CREATE TRIGGER eventos_data BEFORE INSERT ON public.eventos FOR EACH ROW EXECUTE FUNCTION public.eventos_data();
+CREATE TRIGGER eventos_imutaveis BEFORE UPDATE OR DELETE ON public.eventos
+  FOR EACH ROW EXECUTE FUNCTION public.eventos_imutaveis();
+
+-- jobs criados pelo app nascem sempre na fila; o andamento é só do worker.
+CREATE FUNCTION public.jobs_do_app() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF current_user = 'authenticated' THEN
+    NEW.status := 'na_fila';
+    NEW.etapa := NULL;
+    NEW.tentativas := 0;
+    NEW.log := '[]';
+    NEW.custo_ia_usd := 0;
+    NEW.worker := NULL;
+    NEW.iniciado_em := NULL;
+    NEW.terminado_em := NULL;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER jobs_do_app BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION public.jobs_do_app();
 
 -- Índices de acesso por creator e por sessão
 CREATE INDEX produtos_creator_idx ON public.produtos (creator_id);

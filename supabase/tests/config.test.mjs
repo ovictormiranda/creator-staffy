@@ -18,10 +18,11 @@ assert.equal(auth.email.otp_length, 6, "código de 6 dígitos");
 assert.equal(auth.email.otp_expiry, 600, "código vale 10 minutos");
 assert.equal(auth.email.max_frequency, "60s", "no máximo um código por minuto");
 
+// O modelo próprio só é aceito com SMTP próprio (plano grátis): os dois andam juntos.
 const modelo = auth.email.template?.magic_link;
-assert.ok(modelo, "falta o modelo magic_link (é o usado pelo código de login)");
-assert.equal(modelo.subject, "Seu código do Creator Staffy");
-const html = readFileSync(join(RAIZ, "..", modelo.content_path), "utf8");
+assert.equal(Boolean(modelo), Boolean(auth.email.smtp?.enabled), "modelo do e-mail e SMTP próprio andam juntos");
+if (modelo) assert.equal(modelo.subject, "Seu código do Creator Staffy");
+const html = readFileSync(join(RAIZ, "templates", "codigo.html"), "utf8");
 assert.match(html, /\{\{ \.Token \}\}/, "o e-mail precisa mostrar o código");
 assert.doesNotMatch(html, /ConfirmationURL/, "o e-mail não deve ter link de login");
 assert.match(html, /vale por 10 minutos/);

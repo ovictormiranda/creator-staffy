@@ -284,12 +284,14 @@
       // },
 
       // Login por código: o modelo "magic_link" é o enviado pelo signInWithOtp para quem já tem conta.
-      "template": {
-        "magic_link": {
-          "subject": "Seu código do Creator Staffy",
-          "content_path": "./supabase/templates/codigo.html"
-        }
-      },
+      // No plano grátis, o Supabase só aceita modelo próprio com SMTP próprio. Este bloco e o "smtp"
+      // (Resend) entram juntos na Task 8 do plano 03, quando o domínio creatorstaffy.com.br verificar.
+      // "template": {
+      //   "magic_link": {
+      //     "subject": "Seu código do Creator Staffy",
+      //     "content_path": "./supabase/templates/codigo.html"
+      //   }
+      // },
 
       // Uncomment to customize notification email template
       // "notification": {

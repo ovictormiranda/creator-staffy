@@ -21,9 +21,10 @@ export function interpretarErro(e: ErroDeLogin | null, etapa: EtapaLogin): Resul
   if (!e) return { tipo: "seguir" };
   if (e.name === "AuthRetryableFetchError" || e.status === 0) return erro(SEM_REDE);
   if (e.code && LIMITES.has(e.code)) return erro(MUITAS);
+  // "captcha_failed" vem do Supabase (pedido do código); "captcha", da nossa rota (conferência).
+  if (e.code === "captcha_failed" || e.code === "captcha") return erro("A verificação de segurança falhou. Tente de novo.", true);
   if (etapa === "envio") {
     if (e.code && SEM_CONTA.has(e.code)) return { tipo: "seguir" };
-    if (e.code === "captcha_failed") return erro("A verificação de segurança falhou. Tente de novo.", true);
     return erro("Não deu para enviar agora. Tente de novo em instantes.");
   }
   if (e.code && CODIGO_RUIM.has(e.code)) return erro("Código errado ou vencido. Confira o e-mail ou peça um novo.");

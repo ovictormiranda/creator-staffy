@@ -15,13 +15,14 @@ function deps(sobrescrever: Partial<DepsVerificacao> = {}) {
   const d = {
     verificar: vi.fn<DepsVerificacao["verificar"]>(async () => null),
     permitir: vi.fn<DepsVerificacao["permitir"]>(async () => true),
+    validarCaptcha: vi.fn<DepsVerificacao["validarCaptcha"]>(async () => true),
     ...sobrescrever,
     log: log as unknown as DepsVerificacao["log"],
   };
   return Object.assign(d, { logs: log });
 }
 
-const valido = { email: "vanessa@x.com", codigo: "123456" };
+const valido = { email: "vanessa@x.com", codigo: "123456", captchaToken: "tok" };
 
 it("código certo → 200 ok", async () => {
   const d = deps();
@@ -33,7 +34,7 @@ it("código certo → 200 ok", async () => {
 
 it("normaliza e-mail e código antes de conferir", async () => {
   const d = deps();
-  await tratarVerificacao(pedido({ email: " Vanessa@X.com", codigo: "123 456" }), d);
+  await tratarVerificacao(pedido({ email: " Vanessa@X.com", codigo: "123 456", captchaToken: "tok" }), d);
   expect(d.verificar).toHaveBeenCalledWith("vanessa@x.com", "123456");
 });
 
@@ -56,8 +57,9 @@ it("sem JSON → 415", async () => {
 });
 
 it.each([
-  [{ email: "vanessa", codigo: "123456" }],
-  [{ email: "vanessa@x.com", codigo: "12345" }],
+  [{ email: "vanessa", codigo: "123456", captchaToken: "tok" }],
+  [{ email: "vanessa@x.com", codigo: "12345", captchaToken: "tok" }],
+  [{ email: "vanessa@x.com", codigo: "123456" }],
   ["{não é json"],
 ])("dados inválidos → 400", async (corpo) => {
   const d = deps();
@@ -76,14 +78,40 @@ it("limite por IP (o primeiro do x-forwarded-for) → 429 sem conferir", async (
   expect(d.verificar).not.toHaveBeenCalled();
 });
 
-it("limite por e-mail em hash → 429 sem conferir", async () => {
+it("limite por e-mail (em hash) → 429 sem conferir", async () => {
   const d = deps({ permitir: vi.fn(async (chave: string) => !chave.startsWith("email:")) });
   const r = await tratarVerificacao(pedido(valido), d);
   expect(r.status).toBe(429);
-  const chave = vi.mocked(d.permitir).mock.calls.map((c) => c[0]).find((c) => c.startsWith("email:"))!;
+  const chaves = vi.mocked(d.permitir).mock.calls.map((c) => c[0]);
+  const chave = chaves.find((c) => c.startsWith("email:"))!;
   expect(chave).toMatch(/^email:[0-9a-f]{64}$/);
-  expect(chave).not.toContain("vanessa");
-  expect(vi.mocked(d.permitir).mock.calls.find((c) => c[0] === chave)?.slice(1)).toEqual([5, 600]);
+  expect(chaves.join(" ")).not.toContain("vanessa");
+  expect(vi.mocked(d.permitir).mock.calls.find((c) => c[0] === chave)?.slice(1)).toEqual([30, 600]);
+  expect(d.verificar).not.toHaveBeenCalled();
+});
+
+it("limite estrito é por e-mail e IP juntos: quem erra de outro IP não tranca a creator", async () => {
+  const contagem = new Map<string, number>();
+  const permitir = vi.fn(async (chave: string, limite: number) => {
+    const n = contagem.get(chave) ?? 0;
+    if (n >= limite) return false;
+    contagem.set(chave, n + 1);
+    return true;
+  });
+  const atacante = deps({ permitir, verificar: vi.fn(async () => ({ code: "otp_expired" })) });
+  for (let i = 0; i < 6; i++) await tratarVerificacao(pedido(valido, { "x-forwarded-for": "9.9.9.9" }), atacante);
+  const r = await tratarVerificacao(pedido(valido, { "x-forwarded-for": "200.1.2.3" }), deps({ permitir }));
+  expect(r.status).toBe(200);
+  expect(permitir).toHaveBeenCalledWith(expect.stringMatching(/^emailip:[0-9a-f]{64}:200\.1\.2\.3$/), 5, 600);
+});
+
+it("captcha inválido → 403 sem contar tentativa nem conferir", async () => {
+  const d = deps({ validarCaptcha: vi.fn(async () => false) });
+  const r = await tratarVerificacao(pedido(valido), d);
+  expect(r.status).toBe(403);
+  expect(await r.json()).toEqual({ erro: "captcha" });
+  expect(d.validarCaptcha).toHaveBeenCalledWith("tok", "200.1.2.3");
+  expect(d.permitir).not.toHaveBeenCalled();
   expect(d.verificar).not.toHaveBeenCalled();
 });
 

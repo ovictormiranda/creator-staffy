@@ -51,7 +51,10 @@ export async function atualizarSessao(req: NextRequest, fabrica: FabricaDeClient
     return NextResponse.redirect(destino);
   }
   if (usuario && pathname === "/entrar") {
-    return NextResponse.redirect(new URL(caminhoDeVolta(req.nextUrl.searchParams.get("volta")), req.url));
+    const destino = NextResponse.redirect(new URL(caminhoDeVolta(req.nextUrl.searchParams.get("volta")), req.url));
+    // A sessão pode ter acabado de ser renovada (o token antigo já foi trocado): os cookies novos vão junto.
+    resposta.cookies.getAll().forEach((c) => destino.cookies.set(c));
+    return destino;
   }
   return resposta;
 }

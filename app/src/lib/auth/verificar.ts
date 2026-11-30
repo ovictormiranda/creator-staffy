@@ -8,13 +8,21 @@ export interface DepsVerificacao {
   verificar(email: string, codigo: string): Promise<{ code?: string } | null>;
   /** Registra a tentativa; false = limite atingido. */
   permitir(chave: string, limite: number, janelaSegundos: number): Promise<boolean>;
+  /** Confere o token do Turnstile no Cloudflare (siteverify). */
+  validarCaptcha(token: string, ip: string): Promise<boolean>;
   log: Pick<Logger, "info" | "warn" | "error">;
 }
 
 const JANELA = 600;
 const LIMITE_IP = 20;
-const LIMITE_EMAIL = 5;
-const corpoValido = z.object({ email: esquemaEmail, codigo: esquemaCodigo });
+// Estrito por e-mail + IP (quem erra de outro lugar não tranca a creator); folgado só por e-mail (teto geral).
+const LIMITE_EMAIL_IP = 5;
+const LIMITE_EMAIL = 30;
+const corpoValido = z.object({
+  email: esquemaEmail,
+  codigo: esquemaCodigo,
+  captchaToken: z.string().min(1).max(4096),
+});
 
 const json = (status: number, corpo: unknown) => Response.json(corpo, { status });
 
@@ -42,14 +50,23 @@ export async function tratarVerificacao(req: Request, deps: DepsVerificacao): Pr
   }
 
   try {
-    if (!(await deps.permitir(`ip:${ipDe(req)}`, LIMITE_IP, JANELA))) {
-      deps.log.warn({ evento: "login_limite", por: "ip" });
-      return json(429, { erro: "muitas_tentativas" });
+    const ip = ipDe(req);
+    // Captcha primeiro: robô não gasta os limites (nem os do Supabase, que veem o IP do Vercel).
+    if (!(await deps.validarCaptcha(dados.captchaToken, ip))) {
+      deps.log.warn({ evento: "login_captcha_recusado" });
+      return json(403, { erro: "captcha" });
     }
     const hash = createHash("sha256").update(dados.email).digest("hex");
-    if (!(await deps.permitir(`email:${hash}`, LIMITE_EMAIL, JANELA))) {
-      deps.log.warn({ evento: "login_limite", por: "email" });
-      return json(429, { erro: "muitas_tentativas" });
+    const limites: [string, number, string][] = [
+      [`ip:${ip}`, LIMITE_IP, "ip"],
+      [`emailip:${hash}:${ip}`, LIMITE_EMAIL_IP, "email_ip"],
+      [`email:${hash}`, LIMITE_EMAIL, "email"],
+    ];
+    for (const [chave, limite, por] of limites) {
+      if (!(await deps.permitir(chave, limite, JANELA))) {
+        deps.log.warn({ evento: "login_limite", por });
+        return json(429, { erro: "muitas_tentativas" });
+      }
     }
     const erro = await deps.verificar(dados.email, dados.codigo);
     if (erro) {

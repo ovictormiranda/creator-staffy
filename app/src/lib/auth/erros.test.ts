@@ -49,6 +49,14 @@ describe("na conferência do código", () => {
     expect(interpretarErro({ status: 0 }, "codigo")).toEqual({ tipo: "erro", mensagem: SEM_REDE });
   });
 
+  it("captcha recusado na conferência recarrega o captcha", () => {
+    expect(interpretarErro({ code: "captcha", status: 403 }, "codigo")).toEqual({
+      tipo: "erro",
+      mensagem: "A verificação de segurança falhou. Tente de novo.",
+      recarregarCaptcha: true,
+    });
+  });
+
   it("sem erro segue", () => {
     expect(interpretarErro(null, "codigo")).toEqual({ tipo: "seguir" });
   });

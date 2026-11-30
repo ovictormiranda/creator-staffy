@@ -10,6 +10,7 @@ const servidorCompleto = {
   R2_SECRET_ACCESS_KEY: "segredo-valor",
   R2_BUCKET: "bucket-valor",
   RESEND_API_KEY: "resend-valor",
+  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
   OPERADOR_EMAIL: "operador@example.com",
 };
 

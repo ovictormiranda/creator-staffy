@@ -25,6 +25,12 @@ describe("atualizarSessao", () => {
     expect(r2.headers.get("location")).toBe("https://app.exemplo.com/app");
   });
 
+  it("o redirecionamento de quem está logado leva junto os cookies renovados", async () => {
+    const r = await atualizarSessao(pedido("/entrar"), fabrica({ id: "u1" }, { renovar: true }));
+    expect(r.status).toBe(307);
+    expect(r.cookies.get("sb-token")?.value).toBe("novo");
+  });
+
   it("sem usuário, /entrar abre normal", async () => {
     const r = await atualizarSessao(pedido("/entrar"), fabrica(null));
     expect(r.headers.get("location")).toBeNull();

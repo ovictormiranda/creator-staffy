@@ -64,3 +64,17 @@ it("script que não carrega → onFalha", async () => {
   script?.dispatchEvent(new Event("error"));
   await waitFor(() => expect(onFalha).toHaveBeenCalled());
 });
+
+it("script que não responde em 15 s → onFalha, e um script que falhou é trocado na próxima vez", async () => {
+  vi.useFakeTimers();
+  try {
+    const onFalha = vi.fn();
+    const { unmount } = render(<Turnstile siteKey="k" onToken={vi.fn()} onExpirar={vi.fn()} onFalha={onFalha} />);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(onFalha).toHaveBeenCalled();
+    expect(document.head.querySelector("script[data-turnstile]")).toBeNull();
+    unmount();
+  } finally {
+    vi.useRealTimers();
+  }
+});

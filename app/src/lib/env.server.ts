@@ -12,6 +12,8 @@ const schema = z.object({
   R2_SECRET_ACCESS_KEY: naoVazio,
   R2_BUCKET: naoVazio,
   RESEND_API_KEY: naoVazio,
+  // Segredo do Turnstile para conferir o captcha da conferência do código (o do pedido fica no Supabase).
+  TURNSTILE_SECRET_KEY: naoVazio,
   OPERADOR_EMAIL: z.email(),
 });
 

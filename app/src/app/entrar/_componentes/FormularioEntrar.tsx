@@ -22,17 +22,17 @@ interface Props {
   /** Só para teste; por padrão, o cliente Supabase do navegador. */
   cliente?: ClienteOtp;
   /** Só para teste; por padrão, POST /entrar/verificar. */
-  enviarCodigo?: (email: string, codigo: string) => Promise<Response>;
+  enviarCodigo?: (email: string, codigo: string, captchaToken: string) => Promise<Response>;
 }
 
 const ENVIADO = "Se esse e-mail tiver acesso, enviamos um código de 6 dígitos.";
 const ESPERA = 60;
 
-const enviarCodigoPadrao = (email: string, codigo: string) =>
+const enviarCodigoPadrao = (email: string, codigo: string, captchaToken: string) =>
   fetch("/entrar/verificar", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, codigo }),
+    body: JSON.stringify({ email, codigo, captchaToken }),
   });
 
 /** Login em dois passos: e-mail (com captcha) e código de 6 dígitos. */
@@ -110,13 +110,13 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
       setErroCampo("O código tem 6 dígitos.");
       return;
     }
-    if (travado.current) return;
+    if (travado.current || !token) return;
     travado.current = true;
     setErroCampo(null);
     setErro(null);
     setOcupado(true);
     try {
-      const resposta = await enviarCodigo(emailEnviado, lido.data);
+      const resposta = await enviarCodigo(emailEnviado, lido.data, token);
       if (resposta.ok) {
         window.location.assign(volta);
         return; // continua ocupado até a página trocar
@@ -127,6 +127,9 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
     } catch {
       setErro("Sem conexão. Confira a internet e tente de novo.");
     }
+    // O token do captcha vale para um pedido só.
+    setToken(null);
+    captcha.current?.reiniciar();
     travado.current = false;
     setOcupado(false);
   }
@@ -197,7 +200,7 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
             error={erroCampo ?? undefined}
           />
           {alerta}
-          <Button type="submit" variant="accent" size="auto" block disabled={ocupado}>
+          <Button type="submit" variant="accent" size="auto" block disabled={ocupado || !token}>
             Entrar
           </Button>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>

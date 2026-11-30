@@ -18,7 +18,8 @@ const MUITAS = "Muitas tentativas. Espere alguns minutos e tente de novo.";
 
 function montar(resposta: { error: { code?: string; status?: number } | null } = { error: null }, status = 200) {
   const signInWithOtp = vi.fn(async () => resposta);
-  const enviarCodigo = vi.fn(async () => new Response(JSON.stringify(status === 200 ? { ok: true } : { erro: status === 401 ? "otp_expired" : "muitas_tentativas" }), { status }));
+  const corpos: Record<number, object> = { 200: { ok: true }, 401: { erro: "otp_expired" }, 403: { erro: "captcha" }, 429: { erro: "muitas_tentativas" } };
+  const enviarCodigo = vi.fn(async (_e: string, _c: string, _t: string) => new Response(JSON.stringify(corpos[status]), { status }));
   const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(<FormularioEntrar volta="/app/x" siteKey="k" cliente={{ auth: { signInWithOtp } }} enviarCodigo={enviarCodigo} />);
   return { signInWithOtp, enviarCodigo, usuario };
@@ -29,6 +30,8 @@ async function irParaCodigo(m: ReturnType<typeof montar>) {
   await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
   await m.usuario.click(screen.getByRole("button", { name: "Enviar código" }));
   await screen.findByLabelText("Código");
+  // o captcha é reiniciado depois do pedido; o widget real emite um token novo sozinho
+  await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
 }
 
 const assign = vi.fn();
@@ -92,6 +95,7 @@ it("dois cliques rápidos fazem um pedido só (envio e código)", async () => {
   fireEvent.click(enviar);
   await screen.findByLabelText("Código");
   expect(m.signInWithOtp).toHaveBeenCalledTimes(1);
+  await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
   await m.usuario.type(screen.getByLabelText("Código"), "123456");
   const entrar = screen.getByRole("button", { name: "Entrar" });
   fireEvent.click(entrar);
@@ -108,7 +112,7 @@ it("campo do código aceita colado com espaço e entra na página de volta", asy
   expect(campo.getAttribute("autocomplete")).toBe("one-time-code");
   await m.usuario.type(campo, "123 456");
   await m.usuario.click(screen.getByRole("button", { name: "Entrar" }));
-  expect(m.enviarCodigo).toHaveBeenCalledWith("vanessa@x.com", "123456");
+  expect(m.enviarCodigo).toHaveBeenCalledWith("vanessa@x.com", "123456", "tok");
   await waitFor(() => expect(assign).toHaveBeenCalledWith("/app/x"));
 });
 
@@ -142,6 +146,21 @@ it("reenviar só depois de 60 segundos, com novo captcha", async () => {
   expect(reiniciar).toHaveBeenCalled();
   await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
   await waitFor(() => expect(m.signInWithOtp).toHaveBeenCalledTimes(2));
+});
+
+it("entrar espera o captcha, e captcha recusado na conferência recarrega", async () => {
+  const m = montar({ error: null }, 403);
+  await m.usuario.type(screen.getByLabelText("E-mail"), "vanessa@x.com");
+  await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
+  await m.usuario.click(screen.getByRole("button", { name: "Enviar código" }));
+  await screen.findByLabelText("Código");
+  await m.usuario.type(screen.getByLabelText("Código"), "123456");
+  expect(screen.getByRole("button", { name: "Entrar" })).toBeDisabled();
+  await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
+  reiniciar.mockClear();
+  await m.usuario.click(screen.getByRole("button", { name: "Entrar" }));
+  expect(await screen.findByText("A verificação de segurança falhou. Tente de novo.")).toBeTruthy();
+  expect(reiniciar).toHaveBeenCalled();
 });
 
 it("usar outro e-mail volta ao começo e limpa o código", async () => {

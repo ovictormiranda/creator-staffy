@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
+import { CABECALHOS } from "./src/lib/cabecalhos";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  async headers() {
+    return CABECALHOS;
+  },
   turbopack: {
     rules: {
       "*.css": {

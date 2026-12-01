@@ -11,11 +11,11 @@ it("recusa e-mail inválido ou longo demais", () => {
 });
 
 it("aceita o código com espaço ou traço", () => {
-  expect(esquemaCodigo.parse("123 456")).toBe("123456");
-  expect(esquemaCodigo.parse("123-456")).toBe("123456");
-  expect(esquemaCodigo.parse("123456")).toBe("123456");
+  expect(esquemaCodigo.parse("1234 5678")).toBe("12345678");
+  expect(esquemaCodigo.parse("1234-5678")).toBe("12345678");
+  expect(esquemaCodigo.parse("12345678")).toBe("12345678");
 });
 
-it.each(["12345", "1234567", "abcdef", ""])("recusa o código %s", (v) => {
+it.each(["123456", "1234567", "123456789", "abcdefgh", ""])("recusa o código %s", (v) => {
   expect(esquemaCodigo.safeParse(v).success).toBe(false);
 });

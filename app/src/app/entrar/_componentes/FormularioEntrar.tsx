@@ -25,7 +25,7 @@ interface Props {
   enviarCodigo?: (email: string, codigo: string, captchaToken: string) => Promise<Response>;
 }
 
-const ENVIADO = "Se esse e-mail tiver acesso, enviamos um código de 6 dígitos.";
+const ENVIADO = "Se esse e-mail tiver acesso, enviamos um código de 8 dígitos.";
 const ESPERA = 60;
 
 const enviarCodigoPadrao = (email: string, codigo: string, captchaToken: string) =>
@@ -35,7 +35,7 @@ const enviarCodigoPadrao = (email: string, codigo: string, captchaToken: string)
     body: JSON.stringify({ email, codigo, captchaToken }),
   });
 
-/** Login em dois passos: e-mail (com captcha) e código de 6 dígitos. */
+/** Login em dois passos: e-mail (com captcha) e código de 8 dígitos. */
 export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = enviarCodigoPadrao }: Props) {
   const [etapa, setEtapa] = useState<"email" | "codigo">("email");
   const [email, setEmail] = useState("");
@@ -107,7 +107,7 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
     e.preventDefault();
     const lido = esquemaCodigo.safeParse(codigo);
     if (!lido.success) {
-      setErroCampo("O código tem 6 dígitos.");
+      setErroCampo("O código tem 8 dígitos.");
       return;
     }
     if (travado.current || !token) return;
@@ -194,7 +194,7 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
             label="Código"
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={9}
+            maxLength={12}
             value={codigo}
             onChange={(e) => setCodigo(e.target.value)}
             error={erroCampo ?? undefined}

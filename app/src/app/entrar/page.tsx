@@ -23,7 +23,7 @@ export default function EntrarPage({ searchParams }: { searchParams: Promise<Rec
         <span className="eyebrow">Creator Staffy</span>
         <h1 className="h1">Entrar</h1>
         <p className="body" style={{ color: "var(--text-2)" }}>
-          Digite o seu e-mail. Enviamos um código de 6 dígitos para você entrar.
+          Digite o seu e-mail. Enviamos um código de 8 dígitos para você entrar.
         </p>
       </header>
       <Suspense>

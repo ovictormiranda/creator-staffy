@@ -27,7 +27,7 @@ it("código certo grava a sessão por Set-Cookie do servidor, com validade longa
     new Request("https://creatorstaffy.com.br/entrar/verificar", {
       method: "POST",
       headers: { "content-type": "application/json", origin: "https://creatorstaffy.com.br" },
-      body: JSON.stringify({ email: "vanessa@x.com", codigo: "123456", captchaToken: "tok" }),
+      body: JSON.stringify({ email: "vanessa@x.com", codigo: "12345678", captchaToken: "tok" }),
     }),
   );
   expect(r.status).toBe(200);

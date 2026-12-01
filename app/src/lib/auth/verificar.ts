@@ -31,7 +31,7 @@ function ipDe(req: Request): string {
 }
 
 /**
- * POST /entrar/verificar: confere o código de 6 dígitos no servidor (os cookies da sessão saem por Set-Cookie,
+ * POST /entrar/verificar: confere o código de 8 dígitos no servidor (os cookies da sessão saem por Set-Cookie,
  * sem o limite de 7 dias do Safari para cookies gravados por JavaScript). Só aceita pedidos do próprio site,
  * em JSON, dentro dos limites por IP e por e-mail. Nunca registra e-mail nem código no log.
  */

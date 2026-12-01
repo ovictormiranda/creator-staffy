@@ -15,7 +15,7 @@ assert.equal(auth.site_url, "https://creatorstaffy.com.br", "o domínio próprio
 assert.ok(auth.additional_redirect_urls.includes("https://mirandalabs.vercel.app"), "o endereço antigo continua aceito");
 assert.ok(auth.additional_redirect_urls.includes("http://localhost:3000"));
 assert.equal(auth.email.enabled, true);
-assert.equal(auth.email.otp_length, 6, "código de 6 dígitos");
+assert.equal(auth.email.otp_length, 8, "código de 8 dígitos (decisão do Victor: inviabiliza adivinhar o código chamando o Supabase direto)");
 assert.equal(auth.email.otp_expiry, 600, "código vale 10 minutos");
 assert.equal(auth.email.max_frequency, "60s", "no máximo um código por minuto");
 

@@ -13,7 +13,7 @@ vi.mock("./Turnstile", () => ({
   },
 }));
 
-const ENVIADO = "Se esse e-mail tiver acesso, enviamos um código de 6 dígitos.";
+const ENVIADO = "Se esse e-mail tiver acesso, enviamos um código de 8 dígitos.";
 const MUITAS = "Muitas tentativas. Espere alguns minutos e tente de novo.";
 
 function montar(resposta: { error: { code?: string; status?: number } | null } = { error: null }, status = 200) {
@@ -96,7 +96,7 @@ it("dois cliques rápidos fazem um pedido só (envio e código)", async () => {
   await screen.findByLabelText("Código");
   expect(m.signInWithOtp).toHaveBeenCalledTimes(1);
   await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
-  await m.usuario.type(screen.getByLabelText("Código"), "123456");
+  await m.usuario.type(screen.getByLabelText("Código"), "12345678");
   const entrar = screen.getByRole("button", { name: "Entrar" });
   fireEvent.click(entrar);
   fireEvent.click(entrar);
@@ -110,16 +110,16 @@ it("campo do código aceita colado com espaço e entra na página de volta", asy
   const campo = screen.getByLabelText("Código");
   expect(campo.getAttribute("inputmode")).toBe("numeric");
   expect(campo.getAttribute("autocomplete")).toBe("one-time-code");
-  await m.usuario.type(campo, "123 456");
+  await m.usuario.type(campo, "1234 5678");
   await m.usuario.click(screen.getByRole("button", { name: "Entrar" }));
-  expect(m.enviarCodigo).toHaveBeenCalledWith("vanessa@x.com", "123456", "tok");
+  expect(m.enviarCodigo).toHaveBeenCalledWith("vanessa@x.com", "12345678", "tok");
   await waitFor(() => expect(assign).toHaveBeenCalledWith("/app/x"));
 });
 
 it("código errado e muitas tentativas na conferência", async () => {
   const m = montar({ error: null }, 401);
   await irParaCodigo(m);
-  await m.usuario.type(screen.getByLabelText("Código"), "000000");
+  await m.usuario.type(screen.getByLabelText("Código"), "00000000");
   await m.usuario.click(screen.getByRole("button", { name: "Entrar" }));
   expect(await screen.findByText("Código errado ou vencido. Confira o e-mail ou peça um novo.")).toBeTruthy();
   expect(assign).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ it("código errado e muitas tentativas na conferência", async () => {
 it("429 na conferência mostra muitas tentativas", async () => {
   const m = montar({ error: null }, 429);
   await irParaCodigo(m);
-  await m.usuario.type(screen.getByLabelText("Código"), "000000");
+  await m.usuario.type(screen.getByLabelText("Código"), "00000000");
   await m.usuario.click(screen.getByRole("button", { name: "Entrar" }));
   expect(await screen.findByText(MUITAS)).toBeTruthy();
 });
@@ -154,7 +154,7 @@ it("entrar espera o captcha, e captcha recusado na conferência recarrega", asyn
   await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
   await m.usuario.click(screen.getByRole("button", { name: "Enviar código" }));
   await screen.findByLabelText("Código");
-  await m.usuario.type(screen.getByLabelText("Código"), "123456");
+  await m.usuario.type(screen.getByLabelText("Código"), "12345678");
   expect(screen.getByRole("button", { name: "Entrar" })).toBeDisabled();
   await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
   reiniciar.mockClear();

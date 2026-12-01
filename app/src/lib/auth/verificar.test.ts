@@ -22,20 +22,20 @@ function deps(sobrescrever: Partial<DepsVerificacao> = {}) {
   return Object.assign(d, { logs: log });
 }
 
-const valido = { email: "vanessa@x.com", codigo: "123456", captchaToken: "tok" };
+const valido = { email: "vanessa@x.com", codigo: "12345678", captchaToken: "tok" };
 
 it("código certo → 200 ok", async () => {
   const d = deps();
   const r = await tratarVerificacao(pedido(valido), d);
   expect(r.status).toBe(200);
   expect(await r.json()).toEqual({ ok: true });
-  expect(d.verificar).toHaveBeenCalledWith("vanessa@x.com", "123456");
+  expect(d.verificar).toHaveBeenCalledWith("vanessa@x.com", "12345678");
 });
 
 it("normaliza e-mail e código antes de conferir", async () => {
   const d = deps();
-  await tratarVerificacao(pedido({ email: " Vanessa@X.com", codigo: "123 456", captchaToken: "tok" }), d);
-  expect(d.verificar).toHaveBeenCalledWith("vanessa@x.com", "123456");
+  await tratarVerificacao(pedido({ email: " Vanessa@X.com", codigo: "1234 5678", captchaToken: "tok" }), d);
+  expect(d.verificar).toHaveBeenCalledWith("vanessa@x.com", "12345678");
 });
 
 it.each([
@@ -57,9 +57,9 @@ it("sem JSON → 415", async () => {
 });
 
 it.each([
-  [{ email: "vanessa", codigo: "123456", captchaToken: "tok" }],
-  [{ email: "vanessa@x.com", codigo: "12345", captchaToken: "tok" }],
-  [{ email: "vanessa@x.com", codigo: "123456" }],
+  [{ email: "vanessa", codigo: "12345678", captchaToken: "tok" }],
+  [{ email: "vanessa@x.com", codigo: "1234567", captchaToken: "tok" }],
+  [{ email: "vanessa@x.com", codigo: "12345678" }],
   ["{não é json"],
 ])("dados inválidos → 400", async (corpo) => {
   const d = deps();
@@ -125,7 +125,7 @@ it("código errado → 401 com o código do Supabase", async () => {
 it("falha inesperada → 500, sem e-mail nem código no log", async () => {
   const d = deps({
     verificar: vi.fn(async () => {
-      throw new Error("vanessa@x.com 123456 boom");
+      throw new Error("vanessa@x.com 12345678 boom");
     }),
   });
   const r = await tratarVerificacao(pedido(valido), d);
@@ -134,5 +134,5 @@ it("falha inesperada → 500, sem e-mail nem código no log", async () => {
   const tudo = JSON.stringify([d.logs.info.mock.calls, d.logs.warn.mock.calls, d.logs.error.mock.calls]);
   expect(d.logs.error).toHaveBeenCalled();
   expect(tudo).not.toContain("vanessa");
-  expect(tudo).not.toContain("123456");
+  expect(tudo).not.toContain("12345678");
 });

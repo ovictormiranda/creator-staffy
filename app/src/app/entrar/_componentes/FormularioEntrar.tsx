@@ -48,6 +48,7 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
   const [fimEspera, setFimEspera] = useState(0);
   const [agora, setAgora] = useState(0);
   const [reenviando, setReenviando] = useState(false);
+  const [falhasCaptcha, setFalhasCaptcha] = useState(0);
   const travado = useRef(false);
   const captcha = useRef<TurnstileRef>(null);
 
@@ -136,6 +137,7 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
 
   function aoToken(t: string) {
     setToken(t);
+    setFalhasCaptcha(0);
     if (reenviando) {
       setReenviando(false);
       void pedirCodigo(emailEnviado, t);
@@ -225,8 +227,23 @@ export function FormularioEntrar({ volta, siteKey, cliente, enviarCodigo = envia
         siteKey={siteKey}
         onToken={aoToken}
         onExpirar={() => setToken(null)}
-        onFalha={() => setErro("Não foi possível carregar a verificação. Recarregue a página.")}
+        onFalha={(tipo) => {
+          if (tipo === "script") setErro("Não foi possível carregar a verificação. Recarregue a página.");
+          else setFalhasCaptcha((n) => n + 1);
+        }}
       />
+      {falhasCaptcha > 0 ? (
+        <div style={{ display: "grid", gap: "var(--space-2)", justifyItems: "start" }}>
+          <p className="body-sm" role="alert" style={{ color: "var(--danger)" }}>
+            {falhasCaptcha >= 3
+              ? "A verificação de segurança não passou. Toque em Tentar de novo ou abra em outro navegador, como o Safari."
+              : "A verificação de segurança não passou. Toque em Tentar de novo."}
+          </p>
+          <Button variant="secondary" size="auto" onClick={() => captcha.current?.reiniciar()}>
+            Tentar de novo
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

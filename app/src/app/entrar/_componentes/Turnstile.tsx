@@ -25,7 +25,8 @@ interface Props {
   siteKey: string;
   onToken(token: string): void;
   onExpirar(): void;
-  onFalha(): void;
+  /** "script": o script não carregou (recarregar). "desafio": o Cloudflare recusou a verificação (vale tentar de novo). */
+  onFalha(tipo: "script" | "desafio"): void;
   ref?: Ref<TurnstileRef>;
 }
 
@@ -95,13 +96,17 @@ export function Turnstile({
           sitekey: siteKey,
           callback: (t: string) => avisos.current.onToken(t),
           "expired-callback": () => avisos.current.onExpirar(),
-          "error-callback": () => avisos.current.onFalha(),
+          // Erros do desafio (ex.: 600010) valem nova tentativa; true diz ao Turnstile que tratamos.
+          "error-callback": () => {
+            avisos.current.onFalha("desafio");
+            return true;
+          },
           appearance: "interaction-only",
           language: "pt-br",
         });
       })
       .catch(() => {
-        if (ativo) avisos.current.onFalha();
+        if (ativo) avisos.current.onFalha("script");
       });
     return () => {
       ativo = false;

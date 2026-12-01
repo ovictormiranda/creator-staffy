@@ -4,9 +4,9 @@ import { useImperativeHandle } from "react";
 import { FormularioEntrar } from "./FormularioEntrar";
 
 const reiniciar = vi.fn();
-let falharCaptcha: () => void = () => {};
+let falharCaptcha: (tipo: "script" | "desafio") => void = () => {};
 vi.mock("./Turnstile", () => ({
-  Turnstile: ({ onToken, onFalha, ref }: { onToken(t: string): void; onFalha(): void; ref?: React.Ref<{ reiniciar(): void }> }) => {
+  Turnstile: ({ onToken, onFalha, ref }: { onToken(t: string): void; onFalha(tipo: "script" | "desafio"): void; ref?: React.Ref<{ reiniciar(): void }> }) => {
     useImperativeHandle(ref, () => ({ reiniciar }));
     falharCaptcha = onFalha;
     return <button type="button" onClick={() => onToken("tok")}>captcha</button>;
@@ -82,8 +82,32 @@ it("captcha recusado mostra a mensagem e recarrega o captcha", async () => {
 
 it("captcha que não carrega avisa para recarregar a página", async () => {
   montar();
-  act(() => falharCaptcha());
+  act(() => falharCaptcha("script"));
   expect(await screen.findByText("Não foi possível carregar a verificação. Recarregue a página.")).toBeTruthy();
+});
+
+it("captcha que não passa oferece tentar de novo, e some quando o token chega", async () => {
+  const m = montar();
+  act(() => falharCaptcha("desafio"));
+  expect(await screen.findByText("A verificação de segurança não passou. Toque em Tentar de novo.")).toBeTruthy();
+  reiniciar.mockClear();
+  await m.usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
+  expect(reiniciar).toHaveBeenCalled();
+  await m.usuario.click(screen.getByRole("button", { name: "captcha" }));
+  expect(screen.queryByText(/não passou/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+});
+
+it("depois de 3 falhas do captcha sugere outro navegador", async () => {
+  montar();
+  act(() => {
+    falharCaptcha("desafio");
+    falharCaptcha("desafio");
+    falharCaptcha("desafio");
+  });
+  expect(
+    await screen.findByText("A verificação de segurança não passou. Toque em Tentar de novo ou abra em outro navegador, como o Safari."),
+  ).toBeTruthy();
 });
 
 it("dois cliques rápidos fazem um pedido só (envio e código)", async () => {

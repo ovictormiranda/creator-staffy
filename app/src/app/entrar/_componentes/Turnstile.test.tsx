@@ -2,7 +2,7 @@ import { render, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { Turnstile, type TurnstileRef } from "./Turnstile";
 
-type Opcoes = { sitekey: string; callback(t: string): void; "expired-callback"(): void; "error-callback"(): void };
+type Opcoes = { sitekey: string; callback(t: string): void; "expired-callback"(): void; "error-callback"(codigo?: string): boolean | void };
 
 function instalarTurnstileFalso() {
   const api = {
@@ -40,9 +40,10 @@ it("expira e falha avisam quem usa", async () => {
   render(<Turnstile siteKey="k" onToken={vi.fn()} onExpirar={onExpirar} onFalha={onFalha} />);
   await waitFor(() => expect(api.render).toHaveBeenCalled());
   api.opcoes?.["expired-callback"]();
-  api.opcoes?.["error-callback"]();
+  const tratado = api.opcoes?.["error-callback"]("600010");
   expect(onExpirar).toHaveBeenCalled();
-  expect(onFalha).toHaveBeenCalled();
+  expect(onFalha).toHaveBeenCalledWith("desafio");
+  expect(tratado).toBe(true);
 });
 
 it("reiniciar chama reset, e desmontar chama remove", async () => {
@@ -62,7 +63,7 @@ it("script que não carrega → onFalha", async () => {
   const script = document.head.querySelector<HTMLScriptElement>("script[data-turnstile]");
   expect(script?.src).toBe("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
   script?.dispatchEvent(new Event("error"));
-  await waitFor(() => expect(onFalha).toHaveBeenCalled());
+  await waitFor(() => expect(onFalha).toHaveBeenCalledWith("script"));
 });
 
 it("script que não responde em 15 s → onFalha, e um script que falhou é trocado na próxima vez", async () => {

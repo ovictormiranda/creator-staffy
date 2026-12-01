@@ -99,3 +99,45 @@ it("agenda do SQLite vira documento agenda_antiga, não agenda", async () => {
 it("a fixture continua igual ao formato real (sanidade)", () => {
   expect(Object.keys(nuvemFixture().colecoes).sort()).toEqual(["agenda", "amostras", "posts", "producao", "roteiros", "sessoes"]);
 });
+
+it("edição com campos extras guarda tudo: antes_*/depois_* junto do antes/depois, o resto no depois", async () => {
+  const f = await fontes();
+  const s1 = f.nuvem.sessoes[0] as { edicoes: Record<string, unknown>[] };
+  s1.edicoes.push({ acao: "trocar", kind: "ganchos", slot: 1, antes: "X", depois: "Y", antes_headline: "HX", depois_headline: "HY", ts: 1795485700000 });
+  s1.edicoes.push({ acao: "config", kind: "config", antes: 30, depois: 40, corpo: "inteiro", nvid: 40, ts: 1795485800000 });
+  const p = transformar(f);
+  expect(p.linhas.eventos.find((l) => l.legado_id === "sessao:s1:edicao:2")).toMatchObject({
+    antes: { valor: "X", headline: "HX" },
+    depois: { valor: "Y", headline: "HY" },
+  });
+  expect(p.linhas.eventos.find((l) => l.legado_id === "sessao:s1:edicao:3")).toMatchObject({
+    antes: { valor: 30 },
+    depois: { valor: 40, corpo: "inteiro", nvid: 40 },
+  });
+  // sem extras, antes/depois continuam o valor puro
+  expect(p.linhas.eventos.find((l) => l.legado_id === "sessao:s1:edicao:0")).toMatchObject({ antes: "A", depois: "B" });
+});
+
+it("arquivo .json da pasta de desempenho vira documento do tipo json", async () => {
+  const f = await fontes();
+  f.documentos.push({ caminho: "desempenho/videos.json", conteudo: "[]", sha256: "x" });
+  const p = transformar(f);
+  expect(p.linhas.documentos_legado.find((l) => l.legado_id === "desempenho/videos.json")).toMatchObject({ tipo: "json" });
+});
+
+it("período do GMV desconhecido (\"?\") vira nulo, sem quebrar a importação", async () => {
+  const f = await fontes();
+  f.sqlite.gmv.push({ video_id: null, titulo: "post sem período", periodo_ini: "?", periodo_fim: "?", gmv: 715.53, itens: 1, views_app: null, fonte: "print (período não informado)" });
+  const p = transformar(f);
+  const g = p.linhas.gmv.find((l) => l.titulo === "post sem período")!;
+  expect(g).toMatchObject({ periodo_ini: null, periodo_fim: null, valor: 715.53, fonte: "print (período não informado)" });
+});
+
+it("chave das referências: id no catálogo, @ nos creators e a posição nas outras listas (o h dos vídeos é o gancho)", async () => {
+  const f = await fontes();
+  f.curadoria.videos = [{ h: "mesmo gancho", l: "u1" }, { h: "mesmo gancho", l: "u2" }];
+  const p = transformar(f);
+  expect(p.linhas.referencias.filter((l) => l.tipo === "video").map((l) => l.chave)).toEqual(["0", "1"]);
+  expect(p.linhas.referencias.find((l) => l.tipo === "catalogo")?.chave).toBe("c1");
+  expect(p.linhas.referencias.find((l) => l.tipo === "creator")?.chave).toBe("@a");
+});

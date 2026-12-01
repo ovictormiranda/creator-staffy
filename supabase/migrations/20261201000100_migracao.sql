@@ -93,7 +93,7 @@ CREATE TABLE public.documentos_legado (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   creator_id uuid NOT NULL REFERENCES public.creators (id),
   caminho text NOT NULL,
-  tipo text NOT NULL CHECK (tipo IN ('analise', 'tsv', 'agenda_antiga')),
+  tipo text NOT NULL CHECK (tipo IN ('analise', 'tsv', 'json', 'agenda_antiga')),
   conteudo text NOT NULL,
   sha256 text NOT NULL,
   legado_id text,

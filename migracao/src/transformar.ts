@@ -33,6 +33,8 @@ const CAMPOS_EDICAO = new Set(["acao", "kind", "campo", "slot", "antes", "depois
 const s = (v: unknown) => (v === undefined || v === null || v === "" ? null : String(v));
 const n = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
 const b = (v: unknown) => (v === undefined || v === null ? null : Boolean(Number(v)));
+/** "AAAA-MM-DD" válido ou nulo (o SQLite usa "?" para período desconhecido). */
+const dia = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 const iso = (ms: unknown) => (typeof ms === "number" ? new Date(ms).toISOString() : null);
 const sem = (o: Registro, chaves: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !chaves.includes(k)));
 
@@ -105,16 +107,29 @@ export function transformar(f: Fontes): Plano {
   }
   const eventos = (alvo: "sessao" | "post", id: string, edicoes: unknown) => {
     (Array.isArray(edicoes) ? (edicoes as Registro[]) : []).forEach((e, i) => {
+      // Campos além dos conhecidos: antes_X/depois_X vão junto do antes/depois; o resto vai no depois. Nada se perde.
       const extras = Object.keys(e).filter((k) => !CAMPOS_EDICAO.has(k));
-      if (extras.length) problemas.push(`${alvo} ${id}, edição ${i}: campos não mapeados (${extras.join(", ")})`);
+      let antes: unknown = e.antes ?? null;
+      let depois: unknown = e.depois ?? null;
+      if (extras.length) {
+        const a: Registro = { valor: antes };
+        const d: Registro = { valor: depois };
+        for (const k of extras) {
+          if (k.startsWith("antes_")) a[k.slice(6)] = e[k];
+          else if (k.startsWith("depois_")) d[k.slice(7)] = e[k];
+          else d[k] = e[k];
+        }
+        antes = a;
+        depois = d;
+      }
       const qual = s(e.kind) ?? s(e.campo) ?? "texto";
       L.eventos.push({
         legado_id: `${alvo}:${id}:edicao:${i}`,
         tipo: s(e.acao) ?? "editar",
         alvo_tipo: `${alvo}.${qual}`,
         alvo_id: alvo === "sessao" && e.slot !== undefined ? `${id}#${e.slot}` : id,
-        antes: e.antes ?? null,
-        depois: e.depois ?? null,
+        antes,
+        depois,
         motivo: s(e.motivo),
         criado_em: iso(e.ts),
       });
@@ -171,7 +186,12 @@ export function transformar(f: Fontes): Plano {
       continue;
     }
     const itens: [string, unknown][] = Array.isArray(valor)
-      ? valor.map((v, i) => [s((v as Registro)?.id) ?? s((v as Registro)?.h) ?? String(i), v])
+      ? valor.map((v, i) => {
+          // Identidade: id no catálogo, @ (h) nos creators; nas outras listas, a posição (o h dos vídeos é o gancho).
+          const r = (v ?? {}) as Registro;
+          const id = chave === "catalogo" ? s(r.id) : chave === "creators" ? s(r.h) : null;
+          return [id ?? String(i), v];
+        })
       : Object.entries(valor as Registro);
     for (const [k, v] of itens) L.referencias.push({ legado_id: `${tipo}:${k}`, tipo, chave: k, dados: typeof v === "object" && v !== null ? v : { valor: v } });
   }
@@ -181,6 +201,7 @@ export function transformar(f: Fontes): Plano {
     if (d.caminho === "perfil.md") L.dna_docs.push({ legado_id: "perfil", tipo: "perfil", conteudo: d.conteudo });
     else if (d.caminho === "caderno-de-aprendizados.md") L.dna_docs.push({ legado_id: "caderno", tipo: "caderno", conteudo: d.conteudo });
     else if (/\.md$/.test(d.caminho)) L.documentos_legado.push({ legado_id: d.caminho, caminho: d.caminho, tipo: "analise", conteudo: d.conteudo, sha256: d.sha256 });
+    else if (/\.json$/.test(d.caminho)) L.documentos_legado.push({ legado_id: d.caminho, caminho: d.caminho, tipo: "json", conteudo: d.conteudo, sha256: d.sha256 });
     else if (/\.tsv$/.test(d.caminho)) L.documentos_legado.push({ legado_id: d.caminho, caminho: d.caminho, tipo: "tsv", conteudo: d.conteudo, sha256: d.sha256 });
     else problemas.push(`documento ${d.caminho}: tipo de arquivo sem destino`);
   }
@@ -206,7 +227,7 @@ export function transformar(f: Fontes): Plano {
   for (const g of f.sqlite.gmv) {
     L.gmv.push({
       legado_id: [g.video_id, g.titulo, g.periodo_ini, g.periodo_fim].map((x) => s(x) ?? "").join("|"),
-      tiktok_video_id: s(g.video_id), titulo: s(g.titulo), periodo_ini: s(g.periodo_ini), periodo_fim: s(g.periodo_fim),
+      tiktok_video_id: s(g.video_id), titulo: s(g.titulo), periodo_ini: dia(g.periodo_ini), periodo_fim: dia(g.periodo_fim),
       valor: n(g.gmv), itens: n(g.itens), views_app: n(g.views_app), fonte: s(g.fonte),
     });
   }

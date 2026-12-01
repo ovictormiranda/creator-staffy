@@ -16,6 +16,9 @@ Worker (Python + ffmpeg): etapa 1 no Mac (launchd) · etapa 2 no Modal
 ## Login
 `/entrar`: e-mail + Turnstile → `signInWithOtp` (navegador) → código de 8 dígitos → `POST /entrar/verificar` (servidor: origem, JSON, Zod, Turnstile, limites no Postgres, `verifyOtp`, cookies `Secure`/`SameSite=Lax`). O proxy renova a sessão e manda quem já está logado direto para `/app`; o layout de `/app` confere o usuário no servidor. Detalhes: `superpowers/specs/2026-11-30-07a-login-design.md`.
 
+## Migração
+`migracao/`: backup (cópia + manifesto) → fontes (lê a cópia) → transformar (linhas por tabela, para em caso de dúvida) → sql (um arquivo, transação única, `ON CONFLICT (creator_id, legado_id)`, atualiza só o que mudou, exclusão lógica do que sumiu) → aplicar + relatório. Detalhes: `superpowers/specs/2026-11-30-05-migracao-design.md`.
+
 ## Decisões
 - Monorepo simples: `app/` (npm), `worker/` (uv), `supabase/`, `docs/`.
 - Banco acessado por **supabase-js + migrações SQL (Supabase CLI) + tipos gerados**, sem ORM, para o RLS valer em toda leitura. *Desvio do prompt 11 do vibe-coding-toolkit, que sugere Drizzle.*

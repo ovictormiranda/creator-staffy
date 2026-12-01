@@ -47,6 +47,16 @@
 - Limites da conferência (tabela `privado.tentativas_login`, função `registrar_tentativa_login`): 20 por IP, 5 por e-mail + IP, 30 por e-mail, a cada 10 minutos; e-mail guardado só em hash.
 - Funções do Vercel em `gru1` (São Paulo), ao lado do Supabase (`app/vercel.json`).
 
+## Migração do protótipo (plano 05)
+- Pacote `migracao/` (TypeScript, Node 22). Nada de dado real no git: tudo fica em `dados/` (ignorado).
+- Passos (no Mac, dentro de `migracao/`, depois de `npm ci`):
+  1. `npm run backup -- --creatoros "<pasta creatoros>" --nuvem "<backup da nuvem .json>"` → `dados/backup-<data>/` com `manifesto.json` (sha256 de cada arquivo). Nunca sobrescreve.
+  2. `npm run gerar -- --backup ../dados/backup-<data>` → `dados/migracao/importacao-<rodada>.sql` e `esperado-<rodada>.json`. Para com a lista de problemas se algo não encaixar.
+  3. `npm run ensaio -- --sql … --esperado …` → aplica duas vezes num Postgres local e compara.
+  4. `read -s "MIGRACAO_DB_URL?URL: " && export MIGRACAO_DB_URL && npm run aplicar -- --sql … --esperado …` (URL do *Session pooler* do painel, com a senha; nunca no chat nem em arquivo). Transação única: entra tudo ou nada.
+- A creator precisa existir no ambiente com o handle `vanessalopess009` (no staging foi criada com o Victor como `operador`).
+- **Até a virada, ninguém mexe nos dados dela no app novo.** Na virada: backup novo da nuvem, mesmo fluxo; o que sumiu do protótipo fica com `deleted_at`.
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

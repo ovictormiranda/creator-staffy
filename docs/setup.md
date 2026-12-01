@@ -39,6 +39,14 @@
 - E-mail de suporte: `suporte@creatorstaffy.com.br` pelo Cloudflare Email Routing (MX `route1-3.mx.cloudflare.net`, SPF da raiz e DKIM `cf2024-1` gerenciados pelo Cloudflare), encaminhado para `byvictormiranda@gmail.com`. Os demais endereços são descartados (catch-all *Drop*).
 - E-mail do login: SMTP do Resend (`acesso@creatorstaffy.com.br`), chave `RESEND_API_KEY` só no `credentials.env`, aplicada com `set -a && source _secrets/credentials.env && set +a && npx supabase config push --remote=<ref>`.
 
+## Login (plano 07a)
+- Código de 8 dígitos por e-mail (Supabase OTP, `shouldCreateUser: false`). Pedido do código sai do aparelho com o captcha; a conferência roda em `POST /entrar/verificar` (servidor), que grava a sessão por `Set-Cookie`.
+- Turnstile (Cloudflare): widget `creator-staffy-prod` (modo gerenciado, hostnames `creatorstaffy.com.br` e `mirandalabs.vercel.app`). Chaves de teste do Cloudflare em local, preview e staging (site `1x00000000000000000000AA`, secreta `1x0000000000000000000000000000000AA`). A secreta de prod fica em `_secrets/credentials.env` como `TURNSTILE_SECRET_KEY_PROD`.
+- Variáveis no Vercel (Production / Preview): `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Config), `TURNSTILE_SECRET_KEY` e `SUPABASE_SECRET_KEY` (Secret).
+- Supabase: `auth.captcha` com `secret = env(TURNSTILE_SECRET_KEY)`. Aplicar: staging com `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA npx supabase config push --remote=ecmlotgcfqlusciwbpbz`; prod com `TURNSTILE_SECRET_KEY="$TURNSTILE_SECRET_KEY_PROD" npx supabase config push --remote=muovitbutdkvkzlsuzwn` (com o `credentials.env` carregado).
+- Limites da conferência (tabela `privado.tentativas_login`, função `registrar_tentativa_login`): 20 por IP, 5 por e-mail + IP, 30 por e-mail, a cada 10 minutos; e-mail guardado só em hash.
+- Funções do Vercel em `gru1` (São Paulo), ao lado do Supabase (`app/vercel.json`).
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

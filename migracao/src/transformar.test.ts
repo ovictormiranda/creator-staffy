@@ -53,10 +53,11 @@ it("produto na nuvem e na curadoria: um só, conteúdo da nuvem, curadoria guard
 
 it("edições viram eventos com a data original e o alvo", async () => {
   const p = transformar(await fontes());
-  const e = p.linhas.eventos.find((l) => l.legado_id === "sessao:s1:edicao:1")!;
+  const e = p.linhas.eventos.find((l) => l.alvo_id === "s1#0" && l.depois === "C 😍\nlinha")!;
+  expect(e.legado_id).toMatch(/^sessao:s1:edicao:1795485682737:[0-9a-f]{12}$/);
   expect(e.criado_em).toBe(new Date(1795485682737).toISOString());
   expect(e).toMatchObject({ tipo: "ia", alvo_tipo: "sessao.ganchos", alvo_id: "s1#0", antes: "B", depois: "C 😍\nlinha" });
-  const ep = p.linhas.eventos.find((l) => l.legado_id === "post:s1_01:edicao:0")!;
+  const ep = p.linhas.eventos.find((l) => l.alvo_id === "s1_01" && l.depois === "H1")!;
   expect(ep).toMatchObject({ tipo: "editar", alvo_tipo: "post.headline", alvo_id: "s1_01", antes: "H0", depois: "H1" });
 });
 
@@ -106,16 +107,16 @@ it("edição com campos extras guarda tudo: antes_*/depois_* junto do antes/depo
   s1.edicoes.push({ acao: "trocar", kind: "ganchos", slot: 1, antes: "X", depois: "Y", antes_headline: "HX", depois_headline: "HY", ts: 1795485700000 });
   s1.edicoes.push({ acao: "config", kind: "config", antes: 30, depois: 40, corpo: "inteiro", nvid: 40, ts: 1795485800000 });
   const p = transformar(f);
-  expect(p.linhas.eventos.find((l) => l.legado_id === "sessao:s1:edicao:2")).toMatchObject({
+  expect(p.linhas.eventos.find((l) => l.criado_em === new Date(1795485700000).toISOString())).toMatchObject({
     antes: { valor: "X", headline: "HX" },
     depois: { valor: "Y", headline: "HY" },
   });
-  expect(p.linhas.eventos.find((l) => l.legado_id === "sessao:s1:edicao:3")).toMatchObject({
+  expect(p.linhas.eventos.find((l) => l.criado_em === new Date(1795485800000).toISOString())).toMatchObject({
     antes: { valor: 30 },
     depois: { valor: 40, corpo: "inteiro", nvid: 40 },
   });
   // sem extras, antes/depois continuam o valor puro
-  expect(p.linhas.eventos.find((l) => l.legado_id === "sessao:s1:edicao:0")).toMatchObject({ antes: "A", depois: "B" });
+  expect(p.linhas.eventos.find((l) => l.criado_em === new Date(1795485644659).toISOString())).toMatchObject({ antes: "A", depois: "B" });
 });
 
 it("arquivo .json da pasta de desempenho vira documento do tipo json", async () => {
@@ -140,4 +141,26 @@ it("chave das referências: id no catálogo, @ nos creators e a posição nas ou
   expect(p.linhas.referencias.filter((l) => l.tipo === "video").map((l) => l.chave)).toEqual(["0", "1"]);
   expect(p.linhas.referencias.find((l) => l.tipo === "catalogo")?.chave).toBe("c1");
   expect(p.linhas.referencias.find((l) => l.tipo === "creator")?.chave).toBe("@a");
+});
+
+it("nada da fonte se perde: produto só do SQLite guarda preço e apelido; comentário e resposta guardam as datas de coleta", async () => {
+  const p = transformar(await fontes());
+  const prod = p.linhas.produtos.find((l) => l.legado_id === "111")!;
+  expect((prod.dados as { origem_bruta: Record<string, unknown> }).origem_bruta).toMatchObject({ preco: "R$ 50", apelido: "calça" });
+  expect((p.linhas.comentarios.find((l) => l.legado_id === "c1")!.dados as Record<string, unknown>).coletado_em).toBe("2026-11-25");
+  expect((p.linhas.respostas_roteiro[0].dados as Record<string, unknown>).criado_em).toBe("2026-11-05");
+});
+
+it("coluna nova no SQLite ou campo novo na agenda: para com a lista em vez de descartar", async () => {
+  const f = await fontes();
+  f.sqlite.comentarios[0] = { ...f.sqlite.comentarios[0], coluna_nova: "x" };
+  f.nuvem.agenda[0] = { ...f.nuvem.agenda[0], obs: "y" };
+  expect(() => transformar(f)).toThrow(/comentarios.*coluna_nova/);
+  expect(() => transformar(f)).toThrow(/agenda d_2026-11-24.*obs/);
+});
+
+it("edição sem data (ts) é problema, não vira data de hoje", async () => {
+  const f = await fontes();
+  (f.nuvem.sessoes[0] as { edicoes: Record<string, unknown>[] }).edicoes.push({ acao: "trocar", kind: "ganchos", slot: 0, antes: "x", depois: "y" });
+  expect(() => transformar(f)).toThrow(/edição.*sem data/);
 });

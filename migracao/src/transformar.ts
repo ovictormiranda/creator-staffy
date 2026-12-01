@@ -85,7 +85,11 @@ export function transformar(f: Fontes): Plano {
   for (const [id, linha] of produtos) {
     const fontes = fontesDe.get(id) ?? {};
     const vencedora = Object.keys(fontes)[0];
-    linha.dados = { fontes: Object.fromEntries(Object.entries(fontes).filter(([k]) => k !== vencedora)), origem: vencedora };
+    linha.dados = {
+      origem: vencedora,
+      origem_bruta: fontes[vencedora],
+      fontes: Object.fromEntries(Object.entries(fontes).filter(([k]) => k !== vencedora)),
+    };
     L.produtos.push(linha);
   }
   L.roteiros.push(...roteiros.values());
@@ -95,7 +99,11 @@ export function transformar(f: Fontes): Plano {
     if (!STATUS_AMOSTRA.has(String(a.status))) problemas.push(`amostra ${a.id}: status "${a.status}" fora das regras (tenho, pedi, quero)`);
     L.amostras.push({ legado_id: String(a.id), produto_legado_id: String(a.id), status: a.status, dados: sem(a, ["id", "status"]) });
   }
-  for (const a of f.nuvem.agenda) L.agenda.push({ legado_id: String(a.id), dia: s(a.dia), itens: a.itens ?? [] });
+  for (const a of f.nuvem.agenda) {
+    const extras = Object.keys(a).filter((k) => !["id", "dia", "itens", "atualizado_em"].includes(k));
+    if (extras.length) problemas.push(`agenda ${a.id}: campos não mapeados (${extras.join(", ")})`);
+    L.agenda.push({ legado_id: String(a.id), dia: s(a.dia), itens: a.itens ?? [] });
+  }
 
   // ---------- sessões, produção, vídeos e edições
   const sessoes = new Set(f.nuvem.sessoes.map((x) => String(x.id)));
@@ -105,8 +113,18 @@ export function transformar(f: Fontes): Plano {
     if (!sessoes.has(sid)) problemas.push(`producao ${pr.id}: sessão "${sid}" não existe`);
     producao.set(sid, pr);
   }
+  const chavesEvento = new Set<string>();
   const eventos = (alvo: "sessao" | "post", id: string, edicoes: unknown) => {
     (Array.isArray(edicoes) ? (edicoes as Registro[]) : []).forEach((e, i) => {
+      // Chave estável (data + resumo do conteúdo), não a posição: o protótipo pode aparar a lista entre backups.
+      if (typeof e.ts !== "number") {
+        problemas.push(`${alvo} ${id}, edição ${i}: edição sem data (ts)`);
+        return;
+      }
+      const resumo = createHash("sha256").update(JSON.stringify(sem(e, ["ts"]), Object.keys(e).sort())).digest("hex").slice(0, 12);
+      const legadoId = `${alvo}:${id}:edicao:${e.ts}:${resumo}`;
+      if (chavesEvento.has(legadoId)) return; // a mesma edição repetida na lista entra uma vez
+      chavesEvento.add(legadoId);
       // Campos além dos conhecidos: antes_X/depois_X vão junto do antes/depois; o resto vai no depois. Nada se perde.
       const extras = Object.keys(e).filter((k) => !CAMPOS_EDICAO.has(k));
       let antes: unknown = e.antes ?? null;
@@ -124,7 +142,7 @@ export function transformar(f: Fontes): Plano {
       }
       const qual = s(e.kind) ?? s(e.campo) ?? "texto";
       L.eventos.push({
-        legado_id: `${alvo}:${id}:edicao:${i}`,
+        legado_id: legadoId,
         tipo: s(e.acao) ?? "editar",
         alvo_tipo: `${alvo}.${qual}`,
         alvo_id: alvo === "sessao" && e.slot !== undefined ? `${id}#${e.slot}` : id,
@@ -213,7 +231,19 @@ export function transformar(f: Fontes): Plano {
     });
   }
 
-  // ---------- desempenho (SQLite)
+  // ---------- desempenho (SQLite): coluna que o mapeamento não conhece para a importação
+  const COLUNAS_SQLITE: Record<string, string[]> = {
+    produtos: ["pid", "nome", "apelido", "nicho", "status", "preco", "obs"],
+    videos: ["id", "pid", "criado_em", "duracao_s", "legenda", "hashtags", "views", "curtidas", "comentarios", "compart", "salvos", "transcricao", "gancho", "cta", "tipo_gancho", "formato", "falado", "coletado_em", "fonte"],
+    gmv: ["video_id", "titulo", "periodo_ini", "periodo_fim", "gmv", "itens", "views_app", "fonte"],
+    comentarios: ["cid", "video_id", "autor_hash", "texto", "curtidas", "criado_em", "n_respostas", "ela_respondeu", "tema", "pergunta", "usado_em", "coletado_em"],
+    respostas_roteiro: ["id", "cid", "pid", "tipo", "fala", "criado_em", "status"],
+    agenda: ["dia", "ordem", "pid", "produto", "video_ref", "categoria", "obs"],
+  };
+  for (const [tabela, colunas] of Object.entries(COLUNAS_SQLITE)) {
+    const extras = new Set((f.sqlite[tabela as keyof typeof f.sqlite] ?? []).flatMap((r) => Object.keys(r).filter((k) => !colunas.includes(k))));
+    if (extras.size) problemas.push(`SQLite ${tabela}: colunas não mapeadas (${[...extras].join(", ")})`);
+  }
   for (const v of f.sqlite.videos) {
     const pid = s(v.pid);
     L.desempenho_videos.push({
@@ -236,13 +266,14 @@ export function transformar(f: Fontes): Plano {
       legado_id: String(c.cid), tiktok_video_id: s(c.video_id), autor_hash: s(c.autor_hash), texto: s(c.texto),
       curtidas: n(c.curtidas), publicado_em: dataSaoPaulo(c.criado_em), n_respostas: n(c.n_respostas),
       ela_respondeu: b(c.ela_respondeu), tema: s(c.tema), pergunta: b(c.pergunta), usado_em: s(c.usado_em),
+      dados: { coletado_em: s(c.coletado_em) },
     });
   }
   for (const r of f.sqlite.respostas_roteiro) {
     const pid = s(r.pid);
     L.respostas_roteiro.push({
       legado_id: String(r.id), comentario_legado_id: s(r.cid), produto_legado_id: pid && produtos.has(pid) ? pid : null,
-      tipo: s(r.tipo), fala: s(r.fala), status: s(r.status),
+      tipo: s(r.tipo), fala: s(r.fala), status: s(r.status), dados: { criado_em: s(r.criado_em), pid },
     });
   }
 

@@ -66,7 +66,7 @@ it("textos chegam idênticos e as edições guardam a data original", async () =
   await db.query(sql(await plano()));
   const s = await db.query(`SELECT roteiro FROM sessoes WHERE legado_id = 's1'`);
   expect(s.rows[0].roteiro.ganchos[0].hist[0].texto).toBe("Gancho 'aspas' e $$ cifrão");
-  const e = await db.query(`SELECT criado_em, depois, user_id FROM eventos WHERE legado_id = 'sessao:s1:edicao:1'`);
+  const e = await db.query(`SELECT criado_em, depois, user_id FROM eventos WHERE legado_id LIKE 'sessao:s1:edicao:1795485682737:%'`);
   expect(new Date(e.rows[0].criado_em).getTime()).toBe(1795485682737);
   expect(e.rows[0].depois).toBe("C 😍\nlinha");
   expect(e.rows[0].user_id).toBe("aaaaaaaa-1111-0000-0000-000000000001");
@@ -113,4 +113,34 @@ it("a dona de outra creator não vê nada da Vanessa", async () => {
     expect([t, r.rows[0].n]).toEqual([t, 0]);
   }
   await db.query("ROLLBACK");
+});
+
+it("edições: se o protótipo apara a lista entre backups, a edição nova não se perde", async () => {
+  await criarCreators(db);
+  const f1 = lerFontes((await backupFixture()).pasta);
+  const s1 = f1.nuvem.sessoes[0] as { edicoes: Record<string, unknown>[] };
+  s1.edicoes = [
+    { acao: "trocar", kind: "ganchos", slot: 0, antes: "A0", depois: "A", ts: 1795400000001 },
+    { acao: "trocar", kind: "ganchos", slot: 0, antes: "A", depois: "B", ts: 1795400000002 },
+  ];
+  await db.query(sql(transformar(f1)));
+  const f2 = lerFontes((await backupFixture()).pasta);
+  (f2.nuvem.sessoes[0] as { edicoes: Record<string, unknown>[] }).edicoes = [
+    { acao: "trocar", kind: "ganchos", slot: 0, antes: "A", depois: "B", ts: 1795400000002 },
+    { acao: "trocar", kind: "ganchos", slot: 0, antes: "B", depois: "C novo", ts: 1795400000003 },
+  ];
+  const p2 = transformar(f2);
+  await db.query(sql(p2));
+  const r = await db.query(`SELECT depois FROM eventos WHERE alvo_tipo = 'sessao.ganchos' AND alvo_id = 's1#0' ORDER BY criado_em`);
+  expect(r.rows.map((x) => x.depois)).toEqual(["A", "B", "C novo"]);
+});
+
+it("relatório fecha ok na virada mesmo com versão nova do perfil e edições de um post que sumiu", async () => {
+  const { compararRelatorio, lerRelatorio } = await import("./relatorio.ts");
+  await criarCreators(db);
+  await db.query(sql(await plano()));
+  const p2 = await plano({ semPost: "s1_01", perfil: "# Perfil\nOutro tom." });
+  await db.query(sql(p2));
+  const c = compararRelatorio(p2.esperado, await lerRelatorio(db, "vanessalopess009"));
+  expect(c).toEqual({ ok: true, diferencas: [] });
 });

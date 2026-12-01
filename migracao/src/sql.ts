@@ -48,10 +48,10 @@ const SPECS: Partial<Record<Tabela, Spec>> = {
   },
   comentarios: {
     colunas: [["tiktok_video_id", "text"], ["autor_hash", "text"], ["texto", "text"], ["curtidas", "int"], ["publicado_em", "timestamptz"],
-      ["n_respostas", "int"], ["ela_respondeu", "boolean"], ["tema", "text"], ["pergunta", "boolean"], ["usado_em", "text"]],
+      ["n_respostas", "int"], ["ela_respondeu", "boolean"], ["tema", "text"], ["pergunta", "boolean"], ["usado_em", "text"], ["dados", "jsonb"]],
   },
   respostas_roteiro: {
-    colunas: [["comentario_legado_id", "text"], ["tipo", "text"], ["fala", "text"], ["status", "text"]],
+    colunas: [["comentario_legado_id", "text"], ["tipo", "text"], ["fala", "text"], ["status", "text"], ["dados", "jsonb"]],
     refs: [{ coluna: "produto_id", campo: "produto_legado_id", tabela: "produtos" }],
   },
   documentos_legado: { colunas: [["caminho", "text"], ["tipo", "text"], ["conteudo", "text"], ["sha256", "text"]] },
@@ -98,6 +98,7 @@ export function gerarSql(p: Plano, opcoes: { handle: string; rodada: string }): 
   const partes: string[] = [];
   partes.push(`-- Creator Staffy: importação do protótipo (rodada ${opcoes.rodada}). Gerado por migracao/src/sql.ts. Não editar.
 BEGIN;
+SET LOCAL statement_timeout = '15min';
 CREATE TEMP TABLE _alvo ON COMMIT DROP AS SELECT id AS creator_id FROM public.creators WHERE handle = ${lit(opcoes.handle)};
 DO $migracao$ BEGIN
   IF (SELECT count(*) FROM _alvo) <> 1 THEN RAISE EXCEPTION 'creator % não encontrada', ${lit(opcoes.handle)}; END IF;

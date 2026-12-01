@@ -15,7 +15,9 @@ export function consultaRelatorio(handle: string): string {
   return TABELAS.map((t) => {
     const filtro = t === "referencias" ? "creator_id IS NULL" : `creator_id = ${alvo}`;
     const excluidos = t === "eventos" ? "0" : "count(*) FILTER (WHERE deleted_at IS NOT NULL)";
-    return `SELECT '${t}' AS tabela, count(*)::int AS total, (count(*) - ${excluidos})::int AS ativos, (${excluidos})::int AS excluidos FROM public.${t} WHERE ${filtro}`;
+    // dna_docs guarda versões: "ativos" = quantos documentos (tipos) existem, não quantas versões.
+    const ativos = t === "dna_docs" ? "count(DISTINCT tipo) FILTER (WHERE deleted_at IS NULL)" : `count(*) - ${excluidos}`;
+    return `SELECT '${t}' AS tabela, count(*)::int AS total, (${ativos})::int AS ativos, (${excluidos})::int AS excluidos FROM public.${t} WHERE ${filtro}`;
   }).join("\nUNION ALL\n");
 }
 
@@ -29,7 +31,9 @@ export function compararRelatorio(esperado: Record<Tabela, number>, obtido: { ta
   for (const t of TABELAS) {
     const linha = obtido.find((o) => o.tabela === t);
     if (!linha) diferencas.push(`${t}: não veio no relatório`);
-    else if (linha.ativos !== esperado[t]) diferencas.push(`${t}: esperado ${esperado[t]}, no banco ${linha.ativos}`);
+    // eventos é histórico: edições de itens que sumiram continuam; o banco tem de ter pelo menos as do backup.
+    else if (t === "eventos" ? linha.ativos < esperado[t] : linha.ativos !== esperado[t])
+      diferencas.push(`${t}: esperado ${t === "eventos" ? "pelo menos " : ""}${esperado[t]}, no banco ${linha.ativos}`);
   }
   return { ok: diferencas.length === 0, diferencas };
 }

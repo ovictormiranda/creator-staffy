@@ -55,3 +55,18 @@ jobs:
           cache-dependency-path: supabase/package-lock.json
       - run: npm ci
       - run: npm test
+
+  migracao:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: migracao
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: migracao/package-lock.json
+      - run: npm ci
+      - run: npm run check

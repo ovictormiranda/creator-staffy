@@ -62,11 +62,12 @@ export async function tratarVerificacao(req: Request, deps: DepsVerificacao): Pr
       [`emailip:${hash}:${ip}`, LIMITE_EMAIL_IP, "email_ip"],
       [`email:${hash}`, LIMITE_EMAIL, "email"],
     ];
-    for (const [chave, limite, por] of limites) {
-      if (!(await deps.permitir(chave, limite, JANELA))) {
-        deps.log.warn({ evento: "login_limite", por });
-        return json(429, { erro: "muitas_tentativas" });
-      }
+    // Os três ao mesmo tempo: cada ida ao banco custa uma viagem de rede.
+    const resultados = await Promise.all(limites.map(([chave, limite]) => deps.permitir(chave, limite, JANELA)));
+    const barrado = resultados.findIndex((ok) => !ok);
+    if (barrado >= 0) {
+      deps.log.warn({ evento: "login_limite", por: limites[barrado][2] });
+      return json(429, { erro: "muitas_tentativas" });
     }
     const erro = await deps.verificar(dados.email, dados.codigo);
     if (erro) {

@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export type Papel = "dona" | "mentora" | "operador";
@@ -9,12 +10,17 @@ export interface MinhaCreator {
   papel: Papel;
 }
 
-/** Confere a sessão no servidor (além do proxy). Sem usuário, vai para o login. */
-export async function exigirUsuario(): Promise<{ id: string }> {
+/** Quem está logado, buscado uma vez por pedido (o layout e a página compartilham). */
+const usuarioAtual = cache(async () => {
   const supabase = await criarClienteServidor();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/entrar?volta=/app");
-  return { id: data.user.id };
+  return (await supabase.auth.getUser()).data.user;
+});
+
+/** Confere a sessão no servidor (além do proxy). Sem usuário, vai para o login. */
+export async function exigirUsuario(): Promise<{ id: string; email: string }> {
+  const user = await usuarioAtual();
+  if (!user) redirect("/entrar?volta=/app");
+  return { id: user.id, email: user.email ?? "" };
 }
 
 /** Creators ligadas a quem está logado. O RLS restringe; não há filtro manual. */

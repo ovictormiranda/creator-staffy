@@ -21,9 +21,9 @@ it("sem usuário manda para /entrar com volta /app", async () => {
   await expect(exigirUsuario()).rejects.toThrow("REDIRECT /entrar?volta=/app");
 });
 
-it("com usuário devolve o id", async () => {
-  getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
-  await expect(exigirUsuario()).resolves.toEqual({ id: "u1" });
+it("com usuário devolve o id e o e-mail", async () => {
+  getUser.mockResolvedValue({ data: { user: { id: "u1", email: "victor@x.com" } } });
+  await expect(exigirUsuario()).resolves.toEqual({ id: "u1", email: "victor@x.com" });
 });
 
 it("lista as creators do usuário pelo RLS, sem filtro manual", async () => {

@@ -136,3 +136,17 @@ it("falha inesperada → 500, sem e-mail nem código no log", async () => {
   expect(tudo).not.toContain("vanessa");
   expect(tudo).not.toContain("12345678");
 });
+
+it("os três limites são conferidos ao mesmo tempo (uma ida ao banco em vez de três em fila)", async () => {
+  let soltar: () => void = () => {};
+  const portao = new Promise<void>((r) => (soltar = r));
+  const permitir = vi.fn(async () => {
+    await portao;
+    return true;
+  });
+  const d = deps({ permitir });
+  const resposta = tratarVerificacao(pedido(valido), d);
+  await vi.waitFor(() => expect(permitir).toHaveBeenCalledTimes(3));
+  soltar();
+  expect((await resposta).status).toBe(200);
+});

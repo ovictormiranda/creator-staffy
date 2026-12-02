@@ -55,6 +55,15 @@ Próximos: 07c (teleprompter, envio do bruto, vídeo avulso), 07d, 07e, 07f, 07g
 - **Plano sugerido ao abrir**: o da sessão; numa sessão nova, os padrões do protótipo (`corpo` 12, `nvid` 30), cenários sem escolha até ela tocar (o botão de gravar só libera com cenários escolhidos, como o "Finalizar" do protótipo).
 - **Cronômetro**: preparação conta do início ao "Finalizar", com pausas (`tempos` como no protótipo).
 
-## 6. O que fica para o construtor
+## 6. Respostas às perguntas do revisor (02/12)
+
+- **"Começar a gravar" = finalizar**: um toque só. Roda as validações (se faltar algo, abre o bloco certo com a mensagem), para o cronômetro, marca a sessão como preparada e leva à gravação (07c). Até o 07c existir, mostra "Preparação concluída em mm:ss" com "Voltar e ajustar". Não existe um segundo botão "Iniciar gravação" no 07b2.
+- **"Programar gravação" no card do produto**: abre a ficha de gravação da agenda já com o produto; ao salvar, cria o compromisso e a sessão ligados (`compromissos.sessao_id`). "Preparar" (na ficha, no "Seu dia" e no card) retoma a sessão em preparo daquele compromisso, se já houver; um compromisso tem no máximo uma sessão. Um produto pode ter mais de uma sessão (datas diferentes).
+- **Vídeo único**: o 07b2 só cria a sessão do tipo único com as cenas do formato (e mostra que foi programada). Ajustar as cenas e gravar ficam no 07c.
+- **Conflito ao salvar** (decidido pelo construtor do desenho): as mudanças pendentes ficam na memória da tela; se a conferência de versão falhar, a tela busca a versão nova e reaplica por cima dela as mudanças dela que ainda não foram salvas (por item; no mesmo item, vale a dela, a mais recente), e salva de novo. Os eventos do DNA só são gravados quando o salvamento passa. Ao esconder ou fechar a aba, salva na hora (`fetch` com `keepalive`). Sem cópia local no aparelho.
+- **Edições do operador**: cada evento guarda quem fez (`autor`). O "jeito dela" que entra no pedido da IA usa só as edições da própria creator. O limite de 30 pedidos por hora é por pessoa.
+- **Criar do zero sem IA**: se a IA falhar, demorar mais de ~45 s, bater o limite ou estiver sem chave, a tela de espera troca para "Não consegui criar com a IA agora" com "Montar com o banco do nicho" e "Tentar de novo" (não monta sozinha). O pedido `roteiro` conta 1 no limite.
+
+## 7. O que fica para o construtor
 
 Componentes e rotas exatos (reaproveitar `ScriptItemCard`, `ScriptItemList`, `VersionedField`, `StepBadge`, `Modal`), forma do salvamento (rota ou server action), prompts exatos da IA (a partir dos do protótipo, com JSON validado), textos de espera, layout fino dentro do design system.

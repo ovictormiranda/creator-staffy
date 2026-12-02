@@ -82,6 +82,11 @@
 - Link .ics: Mais → "Criar link"; assinar no iPhone (Ajustes → Calendário → Contas → Adicionar Conta → Outra → Calendário Assinado) ou no Google Agenda (Outras agendas → Do URL). "Trocar link" invalida o anterior.
 - Versículos da frase do dia: Bíblia Portuguesa Mundial (domínio público), lista fixa em `app/src/lib/frase/lista-versiculos.json`.
 
+## Preparação, roteiro e ✨ IA (plano 07b2)
+- Telas: `/app/sessao/<id>` (preparação) e `/app/sessao/nova?compromisso=&inicio=&produto=` (abre ou cria a sessão da gravação; monta o roteiro se o produto não tiver). Entradas: "Preparar"/"Continuar" na ficha da gravação, no "Seu dia" e no card do produto.
+- Banco: `preparar_sessao`, `salvar_sessao` (conferência de versão + eventos), `registrar_pedido_ia` (limite de 30 por hora por pessoa, em `privado.ia_pedidos`); `compromisso_ocorrencias.sessao_id`.
+- IA: usa a `ANTHROPIC_API_KEY` (chave do Console da Anthropic, não a assinatura do Claude.ai). Opcionais no Vercel: `ANTHROPIC_MODEL` (itens e frase, padrão `claude-haiku-4-5`) e `ANTHROPIC_MODEL_ROTEIRO` (roteiro inteiro, padrão `claude-sonnet-4-5`). Defina um limite de gasto mensal no Console (Settings → Limits).
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

@@ -55,7 +55,7 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
       if (await deps.roteiroAtual(produto.id)) return json(200, { ok: true });
       if (!(await deps.registrar(creator.id, "roteiro"))) return json(429, { erro: "limite" });
       const cur = await deps.curadoria(creator.id, produto.nicho);
-      const texto = await deps.chamar(deps.modelos.roteiro, promptRoteiro({ nome: produto.nome, nicho: produto.nicho, refs: [], exemplos: cur.exemplos }), LIMITE_ROTEIRO_MS, 4000);
+      const texto = await deps.chamar(deps.modelos.roteiro, promptRoteiro({ nome: produto.nome, nicho: produto.nicho, refs: [], exemplos: cur.exemplos }), LIMITE_ROTEIRO_MS, 8000);
       const conteudo = juntarRoteiroIa(lerJson(texto), produto, cur);
       if (conteudo.origem !== "ia") return json(502, { erro: "ia" });
       await deps.gravarRoteiro(creator.id, produto.id, "ia", conteudo);
@@ -70,7 +70,7 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
     const kind = KIND[tipo];
     const atuais = kind === "modulos" ? s.modulos.map((m) => m.texto) : s[kind].map((sl) => atual(sl as { hist: { texto: string }[]; i: number }).texto);
     const [cur, edicoes] = await Promise.all([deps.curadoria(creator.id, ctx.roteiro.nicho), deps.edicoesDaDona(creator.id)]);
-    const texto = await deps.chamar(deps.modelos.item, promptItem(tipo, { produto: ctx.roteiro, atuais, exemplos: cur.exemplos, edicoes }), LIMITE_ITEM_MS, 600);
+    const texto = await deps.chamar(deps.modelos.item, promptItem(tipo, { produto: ctx.roteiro, atuais, exemplos: cur.exemplos, edicoes }), LIMITE_ITEM_MS, 1000);
     const lidoIa = (tipo === "gancho" ? itemGancho : itemTexto).safeParse(lerJson(texto));
     if (!lidoIa.success) return json(502, { erro: "ia" });
     deps.log.info({ evento: "ia_item", tipo });

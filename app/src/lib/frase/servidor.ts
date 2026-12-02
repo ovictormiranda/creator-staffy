@@ -23,7 +23,7 @@ function depsReais(): DepsFrase {
     },
     async ia(pedido) {
       const { ANTHROPIC_MODEL } = serverEnvParcial(["ANTHROPIC_MODEL"]);
-      return chamarClaude(ANTHROPIC_MODEL, pedido, TEMPO_LIMITE_MS, 400);
+      return chamarClaude(ANTHROPIC_MODEL, pedido, TEMPO_LIMITE_MS, 600);
     },
     log: childLogger({ rota: "frase" }),
   };

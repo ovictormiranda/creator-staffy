@@ -22,8 +22,8 @@ const schema = z.object({
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: naoVazio,
   AVISOS_SECRET: z.string().min(32),
   // Modelos da IA (opcionais): rápido para a frase do dia e os itens do roteiro; mais forte para o roteiro inteiro.
-  ANTHROPIC_MODEL: z.string().min(1).default("claude-haiku-4-5"),
-  ANTHROPIC_MODEL_ROTEIRO: z.string().min(1).default("claude-sonnet-4-5"),
+  ANTHROPIC_MODEL: z.string().min(1).default("claude-haiku-5-5"),
+  ANTHROPIC_MODEL_ROTEIRO: z.string().min(1).default("claude-sonnet-5-5"),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

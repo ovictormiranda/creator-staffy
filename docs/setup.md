@@ -76,7 +76,7 @@
 ## Estúdio e agenda (plano 07b1)
 - Telas: `/app` (Hoje: frase do dia, seu dia, semana, para revisar, Meus produtos, histórico), `/app/agenda` (dia, semana, mês), `/app/mais` (avisos, link .ics, conta, trocar creator), `/app/videos` (em breve).
 - Banco: `compromissos` (com RRULE), `compromisso_ocorrencias` (status e mudanças por ocorrência), `avisos_push`, `frases_do_dia`; `privado.avisos_enviados` e `privado.agenda_feed` só pelo servidor (`trocar_token_feed`, `token_feed`, `dono_do_feed`, `registrar_aviso`). Treino, estudo, trabalho, casa e outro nascem visíveis só para quem criou.
-- Variáveis no Vercel (Preview → staging, Production → prod): `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY` e `AVISOS_SECRET` (Secret). Gerar: `npx web-push generate-vapid-keys` (um par por ambiente) e `openssl rand -hex 32 | pbcopy`. Opcional: `ANTHROPIC_MODEL` (padrão `claude-haiku-4-5`); a frase do dia usa a `ANTHROPIC_API_KEY` existente.
+- Variáveis no Vercel (Preview → staging, Production → prod): `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY` e `AVISOS_SECRET` (Secret). Gerar: `npx web-push generate-vapid-keys` (um par por ambiente) e `openssl rand -hex 32 | pbcopy`. Opcional: `ANTHROPIC_MODEL` (padrão `claude-haiku-5-5`); a frase do dia usa a `ANTHROPIC_API_KEY` existente.
 - Disparo dos avisos: no Supabase de cada ambiente, Database → Extensions → habilitar `pg_cron` e `pg_net`; depois rodar `supabase/manual/avisos-cron.sql` no SQL Editor com o `AVISOS_SECRET` e a URL do ambiente (`https://creatorstaffy.com.br/api/avisos/disparar` em prod; no staging, o endereço fixo da branch no Vercel). Conferir em `cron.job_run_details`.
 - iPhone: os avisos só chegam com o app adicionado à tela de início (Safari → Compartilhar → Adicionar à Tela de Início, iOS 16.4+) e depois "Ligar avisos neste aparelho" em Mais.
 - Link .ics: Mais → "Criar link"; assinar no iPhone (Ajustes → Calendário → Contas → Adicionar Conta → Outra → Calendário Assinado) ou no Google Agenda (Outras agendas → Do URL). "Trocar link" invalida o anterior.
@@ -85,7 +85,7 @@
 ## Preparação, roteiro e ✨ IA (plano 07b2)
 - Telas: `/app/sessao/<id>` (preparação) e `/app/sessao/nova?compromisso=&inicio=&produto=` (abre ou cria a sessão da gravação; monta o roteiro se o produto não tiver). Entradas: "Preparar"/"Continuar" na ficha da gravação, no "Seu dia" e no card do produto.
 - Banco: `preparar_sessao`, `salvar_sessao` (conferência de versão + eventos), `registrar_pedido_ia` (limite de 30 por hora por pessoa, em `privado.ia_pedidos`); `compromisso_ocorrencias.sessao_id`.
-- IA: usa a `ANTHROPIC_API_KEY` (chave do Console da Anthropic, não a assinatura do Claude.ai). Opcionais no Vercel: `ANTHROPIC_MODEL` (itens e frase, padrão `claude-haiku-4-5`) e `ANTHROPIC_MODEL_ROTEIRO` (roteiro inteiro, padrão `claude-sonnet-4-5`). Defina um limite de gasto mensal no Console (Settings → Limits).
+- IA: usa a `ANTHROPIC_API_KEY` (chave do Console da Anthropic, não a assinatura do Claude.ai). Opcionais no Vercel: `ANTHROPIC_MODEL` (itens e frase, padrão `claude-haiku-5-5`) e `ANTHROPIC_MODEL_ROTEIRO` (roteiro inteiro, padrão `claude-sonnet-5-5`). Defina um limite de gasto mensal no Console (Settings → Limits).
 
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.

@@ -5,13 +5,15 @@ export const MENSAGEM_FALHA = "Não deu para enviar. Confira a internet e tente 
 export const MENSAGEM_CANCELADO = "Envio cancelado.";
 
 type Api = (acao: string, corpo: unknown) => Promise<unknown>;
-type EnviarParte = (url: string, pedaco: Blob, aoProgresso: (bytes: number) => void) => Promise<string>;
+type EnviarParte = (url: string, pedaco: Blob, aoProgresso: (bytes: number) => void, sinal?: AbortSignal) => Promise<string>;
 
 export interface OpcoesEnvio {
   sessaoId: string;
   ordem: number;
   paralelo?: number;
   tentativas?: number;
+  /** Parte sem nenhum progresso por esse tempo (ex.: Safari suspendeu a aba) é abortada e tentada de novo. */
+  semProgressoMs?: number;
   aoProgredir?(enviados: number, total: number): void;
   api?: Api;
   enviarParte?: EnviarParte;
@@ -40,23 +42,31 @@ async function apiPadrao(acao: string, corpo: unknown): Promise<unknown> {
   return dados;
 }
 
-function enviarParteXhr(sinal?: AbortSignal): EnviarParte {
-  return (url, pedaco, aoProgresso) =>
-    new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("PUT", url);
-      xhr.upload.onprogress = (e) => aoProgresso(e.loaded);
-      xhr.onload = () => {
-        const etag = xhr.getResponseHeader("ETag");
-        if (xhr.status >= 200 && xhr.status < 300 && etag) resolve(etag);
-        else reject(new Error(`parte ${xhr.status}`));
-      };
-      xhr.onerror = () => reject(new Error("rede"));
-      xhr.onabort = () => reject(new Error("abortado"));
-      sinal?.addEventListener("abort", () => xhr.abort(), { once: true });
-      xhr.send(pedaco);
-    });
-}
+const enviarParteXhr: EnviarParte = (url, pedaco, aoProgresso, sinal) =>
+  new Promise((resolve, reject) => {
+    if (sinal?.aborted) return reject(new Error("abortado"));
+    const xhr = new XMLHttpRequest();
+    const abortar = () => xhr.abort();
+    const fim = () => sinal?.removeEventListener("abort", abortar);
+    xhr.open("PUT", url);
+    xhr.upload.onprogress = (e) => aoProgresso(e.loaded);
+    xhr.onload = () => {
+      fim();
+      const etag = xhr.getResponseHeader("ETag");
+      if (xhr.status >= 200 && xhr.status < 300 && etag) resolve(etag);
+      else reject(new Error(`parte ${xhr.status}`));
+    };
+    xhr.onerror = () => {
+      fim();
+      reject(new Error("rede"));
+    };
+    xhr.onabort = () => {
+      fim();
+      reject(new Error("abortado"));
+    };
+    sinal?.addEventListener("abort", abortar, { once: true });
+    xhr.send(pedaco);
+  });
 
 const esperarPadrao = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const marcaDe = (sessaoId: string, f: File) => `cs-envio:${sessaoId}:${f.name}:${f.size}:${f.lastModified}`;
@@ -75,7 +85,8 @@ function guardadoPadrao(): OpcoesEnvio["guardado"] {
  */
 export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise<{ brutoId: string }> {
   const api = opcoes.api ?? apiPadrao;
-  const enviarParte = opcoes.enviarParte ?? enviarParteXhr(opcoes.sinal);
+  const enviarParte = opcoes.enviarParte ?? enviarParteXhr;
+  const semProgressoMs = opcoes.semProgressoMs ?? 60_000;
   const esperar = opcoes.esperar ?? esperarPadrao;
   const guardado = opcoes.guardado ?? guardadoPadrao();
   const paralelo = Math.max(1, opcoes.paralelo ?? 4);
@@ -155,10 +166,28 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
       try {
         const { urls } = (await api("assinar", { brutoId: id, partes: [n] })) as { urls: { n: number; url: string }[] };
         andamento.set(n, 0);
-        const etag = await enviarParte(urls[0].url, pedaco(n), (b) => {
-          andamento.set(n, b);
-          avisar();
-        });
+        // Vigia: sem progresso por semProgressoMs, aborta a parte (cai no catch e tenta de novo).
+        const parte = new AbortController();
+        let vigia = setTimeout(() => parte.abort(), semProgressoMs);
+        const cancelarParte = () => parte.abort();
+        opcoes.sinal?.addEventListener("abort", cancelarParte, { once: true });
+        let etag: string;
+        try {
+          etag = await enviarParte(
+            urls[0].url,
+            pedaco(n),
+            (b) => {
+              clearTimeout(vigia);
+              vigia = setTimeout(() => parte.abort(), semProgressoMs);
+              andamento.set(n, b);
+              avisar();
+            },
+            parte.signal,
+          );
+        } finally {
+          clearTimeout(vigia);
+          opcoes.sinal?.removeEventListener("abort", cancelarParte);
+        }
         andamento.delete(n);
         feitas.set(n, etag);
         prontos += pedaco(n).size;

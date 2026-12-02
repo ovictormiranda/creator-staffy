@@ -143,4 +143,38 @@ describe("enviarArquivo", () => {
     await enviarArquivo(f, base({ api, enviarParte: srv.enviarParte, guardado }));
     expect(api.mock.calls.map((c) => c[0])).toContain("iniciar");
   });
+
+  it("parte parada (sem progresso) é abortada e tentada de novo", async () => {
+    const srv = servidorFalso();
+    let primeira = true;
+    const enviarParte = vi.fn(async (url: string, pedaco: Blob, p: (b: number) => void, sinal?: AbortSignal) => {
+      if (url === "u/1" && primeira) {
+        primeira = false;
+        // Safari suspendeu a aba: nada acontece até alguém abortar.
+        return new Promise<string>((_ok, falha) => sinal?.addEventListener("abort", () => falha(new Error("abortado"))));
+      }
+      return srv.enviarParte(url, pedaco, p);
+    });
+    const esperar = vi.fn(async () => {});
+    await enviarArquivo(arquivo(), base({ api: srv.api, enviarParte, esperar, guardado: guardadoFalso(), semProgressoMs: 20 }));
+    expect(enviarParte.mock.calls.filter((c) => c[0] === "u/1")).toHaveLength(2);
+    expect(srv.recebidas.size).toBe(4);
+  });
+
+  it("cancelar aborta a parte que está indo", async () => {
+    const srv = servidorFalso();
+    const controle = new AbortController();
+    let abortada = false;
+    const enviarParte = vi.fn(async (_url: string, _pedaco: Blob, _p: (b: number) => void, sinal?: AbortSignal) => {
+      setTimeout(() => controle.abort(), 5);
+      return new Promise<string>((_ok, falha) =>
+        sinal?.addEventListener("abort", () => {
+          abortada = true;
+          falha(new Error("abortado"));
+        }),
+      );
+    });
+    await expect(enviarArquivo(arquivo(), base({ api: srv.api, enviarParte, guardado: guardadoFalso(), paralelo: 1, sinal: controle.signal }))).rejects.toThrow(/cancelado/i);
+    expect(abortada).toBe(true);
+  });
 });

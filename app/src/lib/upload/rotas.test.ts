@@ -25,9 +25,9 @@ function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<
       : { id: B, creatorId: C, sessaoId: S, chave: `c/${C}/raw/${S}/${B}.mov`, uploadId: "up", tamanho: 2 * TAMANHO_PARTE + 10, status: "enviando", ...opcoes.bruto };
   const r2 = {
     criarEnvio: vi.fn(async () => "up"),
-    assinarParte: vi.fn(async (_c: string, _u: string, n: number) => `https://r2/parte/${n}`),
+    assinarParte: vi.fn(async (...a: [string, string, number]) => `https://r2/parte/${a[2]}`),
     listarPartes: vi.fn(async (): Promise<{ n: number; etag: string; bytes: number }[] | null> => [{ n: 1, etag: '"a"', bytes: TAMANHO_PARTE }]),
-    concluir: vi.fn(async (_c: string, _u: string, _p: { n: number; etag: string }[]) => {}),
+    concluir: vi.fn(async (...a: [string, string, { n: number; etag: string }[]]) => void a),
     cancelar: vi.fn(async () => {}),
     tamanho: vi.fn(async () => (opcoes.tamanhoNoR2 === undefined ? bruto?.tamanho ?? 0 : opcoes.tamanhoNoR2)),
     apagar: vi.fn(async () => {}),

@@ -57,9 +57,14 @@ describe("cliente do R2", () => {
     expect(pedidos[0].url.searchParams.get("uploadId")).toBe("up");
   });
 
-  it("listarPartes devolve [] quando o envio não existe mais", async () => {
+  it("listarPartes devolve null quando o envio não existe mais (cancelado ou já concluído)", async () => {
     const { r2 } = falso(() => new Response("<Error><Code>NoSuchUpload</Code></Error>", { status: 404 }));
-    expect(await r2.listarPartes("k.mov", "up")).toEqual([]);
+    expect(await r2.listarPartes("k.mov", "up")).toBeNull();
+  });
+
+  it("concluir de um envio que não existe mais lança ErroR2 com status 404", async () => {
+    const { r2 } = falso(() => new Response("<Error><Code>NoSuchUpload</Code></Error>", { status: 404 }));
+    await expect(r2.concluir("k.mov", "up", [{ n: 1, etag: '"a"' }])).rejects.toMatchObject({ name: "ErroR2", status: 404 });
   });
 
   it("concluir manda as partes em ordem no XML", async () => {

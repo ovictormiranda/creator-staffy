@@ -26,8 +26,8 @@ function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<
   const r2 = {
     criarEnvio: vi.fn(async () => "up"),
     assinarParte: vi.fn(async (_c: string, _u: string, n: number) => `https://r2/parte/${n}`),
-    listarPartes: vi.fn(async () => [{ n: 1, etag: '"a"', bytes: TAMANHO_PARTE }]),
-    concluir: vi.fn(async () => {}),
+    listarPartes: vi.fn(async (): Promise<{ n: number; etag: string; bytes: number }[] | null> => [{ n: 1, etag: '"a"', bytes: TAMANHO_PARTE }]),
+    concluir: vi.fn(async (_c: string, _u: string, _p: { n: number; etag: string }[]) => {}),
     cancelar: vi.fn(async () => {}),
     tamanho: vi.fn(async () => (opcoes.tamanhoNoR2 === undefined ? bruto?.tamanho ?? 0 : opcoes.tamanhoNoR2)),
     apagar: vi.fn(async () => {}),
@@ -125,6 +125,52 @@ describe("estado", () => {
     const { deps } = montar();
     const r = await tratarUpload("estado", pedido("estado", { brutoId: B }), deps);
     expect(await r.json()).toEqual({ status: "enviando", tamanhoParte: TAMANHO_PARTE, partes: [{ n: 1, etag: '"a"', bytes: TAMANHO_PARTE }] });
+  });
+});
+
+describe("envio que sumiu do R2 (cancelado após 7 dias ou concluído sem registro)", () => {
+  it("estado: objeto completo no R2 com o tamanho certo → marca enviado", async () => {
+    const { deps, r2 } = montar();
+    r2.listarPartes.mockResolvedValueOnce(null);
+    const r = await tratarUpload("estado", pedido("estado", { brutoId: B }), deps);
+    expect(await r.json()).toEqual({ status: "enviado", tamanhoParte: TAMANHO_PARTE, partes: [] });
+    expect(deps.brutos.marcar).toHaveBeenCalledWith(B, "enviado");
+  });
+
+  it("estado: sem objeto → marca falhou (o aparelho recomeça)", async () => {
+    const { deps, r2 } = montar({ tamanhoNoR2: null });
+    r2.listarPartes.mockResolvedValueOnce(null);
+    const r = await tratarUpload("estado", pedido("estado", { brutoId: B }), deps);
+    expect(await r.json()).toEqual({ status: "falhou", tamanhoParte: TAMANHO_PARTE, partes: [] });
+    expect(deps.brutos.marcar).toHaveBeenCalledWith(B, "falhou");
+    expect(r2.apagar).not.toHaveBeenCalled();
+  });
+
+  it("estado: objeto com tamanho errado → falhou e objeto apagado", async () => {
+    const { deps, r2 } = montar({ tamanhoNoR2: 5 });
+    r2.listarPartes.mockResolvedValueOnce(null);
+    const r = await tratarUpload("estado", pedido("estado", { brutoId: B }), deps);
+    expect((await r.json()).status).toBe("falhou");
+    expect(r2.apagar).toHaveBeenCalled();
+  });
+
+  it("concluir: R2 diz que o envio não existe, mas o objeto está completo → enviado", async () => {
+    const { deps, r2 } = montar();
+    r2.concluir.mockRejectedValueOnce(Object.assign(new Error("R2 POST 404"), { name: "ErroR2", status: 404 }));
+    const partes = [1, 2, 3].map((n) => ({ n, etag: `"${n}"` }));
+    const r = await tratarUpload("concluir", pedido("concluir", { brutoId: B, partes }), deps);
+    expect(await r.json()).toEqual({ status: "enviado" });
+    expect(deps.brutos.marcar).toHaveBeenCalledWith(B, "enviado");
+  });
+
+  it("concluir: envio sumiu e não há objeto → 409 envio_perdido e falhou", async () => {
+    const { deps, r2 } = montar({ tamanhoNoR2: null });
+    r2.concluir.mockRejectedValueOnce(Object.assign(new Error("R2 POST 404"), { name: "ErroR2", status: 404 }));
+    const partes = [1, 2, 3].map((n) => ({ n, etag: `"${n}"` }));
+    const r = await tratarUpload("concluir", pedido("concluir", { brutoId: B, partes }), deps);
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ erro: "envio_perdido" });
+    expect(deps.brutos.marcar).toHaveBeenCalledWith(B, "falhou");
   });
 });
 

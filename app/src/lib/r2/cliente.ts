@@ -11,7 +11,8 @@ export interface Parte {
 export interface R2 {
   criarEnvio(chave: string, tipo: string): Promise<string>;
   assinarParte(chave: string, uploadId: string, n: number): Promise<string>;
-  listarPartes(chave: string, uploadId: string): Promise<Parte[]>;
+  /** null quando o envio não existe mais no R2 (cancelado pela regra de 7 dias ou já concluído). */
+  listarPartes(chave: string, uploadId: string): Promise<Parte[] | null>;
   concluir(chave: string, uploadId: string, partes: { n: number; etag: string }[]): Promise<void>;
   cancelar(chave: string, uploadId: string): Promise<void>;
   tamanho(chave: string): Promise<number | null>;
@@ -24,6 +25,16 @@ export interface ConfigR2 {
   chaveId: string;
   segredo: string;
   bucket: string;
+}
+
+export class ErroR2 extends Error {
+  override name = "ErroR2";
+  constructor(
+    readonly metodo: string,
+    readonly status: number,
+  ) {
+    super(`R2 ${metodo} ${status}`);
+  }
 }
 
 export const VALIDADE_PARTE_S = 900;
@@ -51,7 +62,7 @@ export function criarR2(cfg: ConfigR2, buscar: typeof fetch = fetch): R2 {
     const req = await aws.sign(u.toString(), { method: metodo, body: opcoes.corpo, headers: opcoes.cabecalhos });
     const resp = await buscar(req);
     if (resp.status === 404 && opcoes.aceitar404) return resp;
-    if (!resp.ok) throw new Error(`R2 ${metodo} ${resp.status}`);
+    if (!resp.ok) throw new ErroR2(metodo, resp.status);
     return resp;
   }
 
@@ -80,7 +91,7 @@ export function criarR2(cfg: ConfigR2, buscar: typeof fetch = fetch): R2 {
         const params: Record<string, string> = { uploadId };
         if (marcador) params["part-number-marker"] = marcador;
         const resp = await pedir("GET", url(chave, params), { aceitar404: true });
-        if (resp.status === 404) return [];
+        if (resp.status === 404) return null;
         const xml = await resp.text();
         for (const m of xml.matchAll(/<Part>([\s\S]*?)<\/Part>/g)) {
           partes.push({ n: Number(campo(m[1], "PartNumber")), etag: campo(m[1], "ETag") ?? "", bytes: Number(campo(m[1], "Size")) });

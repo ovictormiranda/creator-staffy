@@ -73,8 +73,10 @@ export async function tratarUpload(acao: AcaoUpload, req: Request, deps: DepsUpl
     if (!bruto || !(await deps.sessaoComEscrita(bruto.sessaoId))) return naoEncontrado();
     if (acao === "assinar") return await assinar(bruto, lido.dados as z.infer<typeof esquemas.assinar>, deps);
     if (acao === "estado") {
-      const partes = bruto.status === "enviando" ? await deps.r2.listarPartes(bruto.chave, bruto.uploadId) : [];
-      return json(200, { status: bruto.status, tamanhoParte: TAMANHO_PARTE, partes });
+      if (bruto.status !== "enviando") return json(200, { status: bruto.status, tamanhoParte: TAMANHO_PARTE, partes: [] });
+      const partes = await deps.r2.listarPartes(bruto.chave, bruto.uploadId);
+      if (partes) return json(200, { status: bruto.status, tamanhoParte: TAMANHO_PARTE, partes });
+      return json(200, { status: await resolverEnvioSumido(bruto, deps), tamanhoParte: TAMANHO_PARTE, partes: [] });
     }
     if (acao === "concluir") return await concluir(bruto, lido.dados as z.infer<typeof esquemas.concluir>, deps);
     if (bruto.status === "enviando") {
@@ -122,7 +124,14 @@ async function concluir(bruto: BrutoLido, d: z.infer<typeof esquemas.concluir>, 
   if (d.partes.length !== total || numeros.size !== total || [...numeros].some((n) => n < 1 || n > total)) {
     return json(400, { erro: "dados_invalidos" });
   }
-  await deps.r2.concluir(bruto.chave, bruto.uploadId, d.partes);
+  try {
+    await deps.r2.concluir(bruto.chave, bruto.uploadId, d.partes);
+  } catch (e) {
+    if (!(e instanceof Error && e.name === "ErroR2" && (e as Error & { status?: number }).status === 404)) throw e;
+    // O envio não existe mais no R2: talvez já tenha sido concluído (e a resposta se perdeu), talvez cancelado.
+    const status = await resolverEnvioSumido(bruto, deps);
+    return status === "enviado" ? json(200, { status }) : json(409, { erro: "envio_perdido" });
+  }
   const tamanho = await deps.r2.tamanho(bruto.chave);
   if (tamanho !== bruto.tamanho) {
     await deps.brutos.marcar(bruto.id, "falhou");
@@ -133,4 +142,21 @@ async function concluir(bruto: BrutoLido, d: z.infer<typeof esquemas.concluir>, 
   await deps.brutos.marcar(bruto.id, "enviado");
   deps.log.info({ evento: "upload_concluido", brutoId: bruto.id });
   return json(200, { status: "enviado" });
+}
+
+/**
+ * O R2 não conhece mais o envio em partes. Se o objeto está lá com o tamanho declarado, o envio foi concluído
+ * (marca enviado); senão, o envio se perdeu (marca falhou, apaga o que houver) e o aparelho recomeça do zero.
+ */
+async function resolverEnvioSumido(bruto: BrutoLido, deps: DepsUpload): Promise<"enviado" | "falhou"> {
+  const tamanho = await deps.r2.tamanho(bruto.chave);
+  if (tamanho === bruto.tamanho) {
+    await deps.brutos.marcar(bruto.id, "enviado");
+    deps.log.info({ evento: "upload_recuperado", brutoId: bruto.id });
+    return "enviado";
+  }
+  await deps.brutos.marcar(bruto.id, "falhou");
+  if (tamanho !== null) await deps.r2.apagar(bruto.chave);
+  deps.log.warn({ evento: "upload_perdido", brutoId: bruto.id });
+  return "falhou";
 }

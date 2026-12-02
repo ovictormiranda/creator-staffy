@@ -22,7 +22,7 @@ async function Conteudo() {
           <h2 className="h3">Creator em uso</h2>
           <form action={trocarCreator} style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginTop: "var(--space-3)" }}>
             {lista.map((c) => (
-              <button key={c.id} name="creator" value={c.id} className="cs-btn cs-btn-secondary" aria-pressed={c.id === atual?.id}>
+              <button key={c.id} name="creator" value={c.id} className={`cs-btn cs-btn-secondary ${c.id === atual?.id ? "app-opcao-atual" : ""}`} aria-pressed={c.id === atual?.id}>
                 {c.handle ? `${c.nome} (@${c.handle.replace(/^@/, "")})` : c.nome}
               </button>
             ))}

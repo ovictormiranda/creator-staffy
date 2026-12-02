@@ -50,11 +50,13 @@ export function AgendaVista(p: Props) {
               { value: "mes", label: "Mês" },
             ]}
           />
-          <IconButton icon="chevronLeft" label="Anterior" size="auto" onClick={() => ir(p.visao, p.anterior)} />
-          <Button size="auto" onClick={() => ir(p.visao, p.hoje)}>
-            Hoje
-          </Button>
-          <IconButton icon="chevronRight" label="Próximo" size="auto" onClick={() => ir(p.visao, p.proximo)} />
+          <div className="ag-navegar">
+            <IconButton icon="chevronLeft" label="Anterior" size="auto" onClick={() => ir(p.visao, p.anterior)} />
+            <Button size="auto" onClick={() => ir(p.visao, p.hoje)}>
+              Hoje
+            </Button>
+            <IconButton icon="chevronRight" label="Próximo" size="auto" onClick={() => ir(p.visao, p.proximo)} />
+          </div>
           {p.podeEditar ? (
             <Button size="auto" variant="accent" icon="plus" onClick={() => criar(p.dia, "09:00")}>
               Compromisso

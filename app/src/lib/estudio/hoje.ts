@@ -77,7 +77,7 @@ export function montarProdutos(produtos: ProdutoHoje[], amostras: { produtoId: s
       };
     })
     .filter((x) => x.entra);
-  return cards.sort((a, b) => b.ultima.localeCompare(a.ultima) || a.card.nome.localeCompare(b.card.nome, "pt-BR")).map((x) => x.card);
+  return cards.sort((a, b) => Number(!!b.card.fotoVideoId) - Number(!!a.card.fotoVideoId) || b.ultima.localeCompare(a.ultima) || a.card.nome.localeCompare(b.card.nome, "pt-BR")).map((x) => x.card);
 }
 
 export function montarHistorico(sessoes: SessaoHoje[], videos: VideoHoje[], nomes: Map<string, string>, filtro: FiltroHistorico, verTestes: boolean): LinhaHistorico[] {

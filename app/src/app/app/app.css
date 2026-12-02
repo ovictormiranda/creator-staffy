@@ -6,7 +6,8 @@
 @container cs (min-width: 720px) {
   .app-casca-conteudo { padding: var(--space-6) var(--space-6) var(--space-7); }
 }
-.app-pagina { display: grid; gap: var(--space-5); max-width: 1120px; margin: 0 auto; }
+.app-pagina { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); max-width: 1120px; margin: 0 auto; }
+.app-pagina > * { min-width: 0; }
 
 /* ============ Tela Hoje ============ */
 .hoje-cabecalho { display: grid; gap: var(--space-2); }
@@ -16,7 +17,7 @@
   justify-self: start; max-width: 100%; border: 0; background: none; padding: 0; text-align: left; cursor: pointer;
   font: 400 15px/22px var(--font-sans); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.hoje-frase:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .hoje-frase:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
 .hoje-frase:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
 .hoje-botoes { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .hoje-grade { display: grid; gap: var(--space-4); }
@@ -65,6 +66,7 @@
 .ag-topo { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .ag-topo .h1 { margin: 0; }
 .ag-controles { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.ag-navegar { display: flex; gap: var(--space-2); align-items: center; flex-wrap: nowrap; }
 .ag-legenda { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .ag-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 .ag-gravacao { background: var(--ink); color: var(--paper); }
@@ -112,3 +114,5 @@
 .ficha-dia { min-width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 500 13px var(--font-sans); cursor: pointer; }
 .ficha-dia[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .ficha-acoes { display: flex; justify-content: space-between; gap: var(--space-2); }
+
+.app-opcao-atual { background: var(--ink); color: var(--paper); border-color: var(--ink); }

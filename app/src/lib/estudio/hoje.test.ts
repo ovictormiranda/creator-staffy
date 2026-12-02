@@ -31,6 +31,15 @@ describe("montarProdutos", () => {
     const [c] = montarProdutos([prod("a", { dados: { foto_video_id: "sumiu" } })], [], [ses("s1", "a", "2026-11-24T10:00:00Z"), ses("sT", "a", "2026-11-28T10:00:00Z", { teste: true })], videos);
     expect(c).toEqual({ id: "a", nome: "Produto a", fotoVideoId: "v2", sessoes: 1, videos: 3, aprovados: 2, postados: 1 });
   });
+  it("produtos com foto vêm antes dos sem vídeo (a fileira não abre com cards vazios)", () => {
+    const cards = montarProdutos(
+      [prod("a"), prod("b")],
+      [],
+      [ses("s1", "a", "2026-11-24T10:00:00Z"), ses("s2", "b", "2026-11-30T10:00:00Z", { status: "preparando" })],
+      [vid("v1", "s1")],
+    );
+    expect(cards.map((c) => c.id)).toEqual(["a", "b"]);
+  });
   it("usa a foto escolhida quando ela ainda existe; apelido no lugar do nome", () => {
     const [c] = montarProdutos([prod("a", { dados: { foto_video_id: "v1", apelido: "Vestido azul" } })], [], [ses("s1", "a", "2026-11-24T10:00:00Z")], [vid("v1", "s1"), vid("v2", "s1", { criadoEm: "2026-12-01T00:00:00Z" })]);
     expect([c.fotoVideoId, c.nome]).toEqual(["v1", "Vestido azul"]);

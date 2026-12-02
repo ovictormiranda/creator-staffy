@@ -14,6 +14,7 @@ const CHAVES = [
   "R2_BUCKET",
   "RESEND_API_KEY",
   "TURNSTILE_SECRET_KEY",
+  "CRON_SECRET",
   ...(process.env.CHECK_BUNDLE_EXTRA_KEYS?.split(",").filter(Boolean) ?? []),
 ];
 const sentinelas = Object.fromEntries(CHAVES.map((k) => [k, `sentinela-nao-vazar-${k}`]));

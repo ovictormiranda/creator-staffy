@@ -12,6 +12,7 @@ const servidorCompleto = {
   RESEND_API_KEY: "resend-valor",
   TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
   OPERADOR_EMAIL: "operador@example.com",
+  CRON_SECRET: "c".repeat(64),
 };
 
 const publicoCompleto = {

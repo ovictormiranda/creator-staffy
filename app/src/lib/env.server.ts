@@ -15,6 +15,8 @@ const schema = z.object({
   // Segredo do Turnstile para conferir o captcha da conferência do código (o do pedido fica no Supabase).
   TURNSTILE_SECRET_KEY: naoVazio,
   OPERADOR_EMAIL: z.email(),
+  // Vercel Cron manda "Authorization: Bearer <CRON_SECRET>" para as rotinas em /api/cron.
+  CRON_SECRET: z.string().min(32),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

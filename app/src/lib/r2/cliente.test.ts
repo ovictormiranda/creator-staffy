@@ -1,0 +1,104 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { criarR2 } from "./cliente";
+
+const CFG = { contaId: "conta", chaveId: "AKID", segredo: "segredo", bucket: "creatorstaffy-staging" };
+const BASE = "https://conta.r2.cloudflarestorage.com/creatorstaffy-staging";
+
+function falso(respostas: (req: Request) => Response) {
+  const pedidos: { metodo: string; url: URL; corpo: string; cabecalhos: Headers }[] = [];
+  const buscar = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
+    const req = entrada instanceof Request ? entrada : new Request(entrada, init);
+    pedidos.push({ metodo: req.method, url: new URL(req.url), corpo: req.body ? await req.clone().text() : "", cabecalhos: req.headers });
+    return respostas(req);
+  }) as typeof fetch;
+  return { r2: criarR2(CFG, buscar), pedidos };
+}
+
+describe("cliente do R2", () => {
+  it("criarEnvio faz POST ?uploads assinado e devolve o UploadId", async () => {
+    const { r2, pedidos } = falso(() => new Response("<InitiateMultipartUploadResult><UploadId>up-123</UploadId></InitiateMultipartUploadResult>"));
+    expect(await r2.criarEnvio("c/a/raw/s/b.mov", "video/quicktime")).toBe("up-123");
+    expect(pedidos[0].metodo).toBe("POST");
+    expect(`${pedidos[0].url.origin}${pedidos[0].url.pathname}`).toBe(`${BASE}/c/a/raw/s/b.mov`);
+    expect(pedidos[0].url.searchParams.has("uploads")).toBe(true);
+    expect(pedidos[0].cabecalhos.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 Credential=AKID\/\d{8}\/auto\/s3\/aws4_request/);
+    expect(pedidos[0].cabecalhos.get("content-type")).toBe("video/quicktime");
+  });
+
+  it("assinarParte devolve URL pré-assinada por 900 s, sem chamar a rede", async () => {
+    const { r2, pedidos } = falso(() => new Response(""));
+    const url = new URL(await r2.assinarParte("c/a/raw/s/b.mov", "up/1", 3));
+    expect(pedidos).toHaveLength(0);
+    expect(url.searchParams.get("partNumber")).toBe("3");
+    expect(url.searchParams.get("uploadId")).toBe("up/1");
+    expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
+    expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
+    expect(url.searchParams.get("X-Amz-Credential")).not.toContain("segredo");
+  });
+
+  it("listarPartes lê as partes e segue a paginação", async () => {
+    const { r2, pedidos } = falso((req) => {
+      const marcador = new URL(req.url).searchParams.get("part-number-marker");
+      return new Response(
+        marcador === "2"
+          ? `<ListPartsResult><IsTruncated>false</IsTruncated><Part><PartNumber>3</PartNumber><ETag>"c"</ETag><Size>5</Size></Part></ListPartsResult>`
+          : `<ListPartsResult><IsTruncated>true</IsTruncated><NextPartNumberMarker>2</NextPartNumberMarker>` +
+              `<Part><PartNumber>1</PartNumber><LastModified>x</LastModified><ETag>&quot;a&quot;</ETag><Size>10</Size></Part>` +
+              `<Part><PartNumber>2</PartNumber><ETag>"b"</ETag><Size>10</Size></Part></ListPartsResult>`,
+      );
+    });
+    expect(await r2.listarPartes("k.mov", "up")).toEqual([
+      { n: 1, etag: '"a"', bytes: 10 },
+      { n: 2, etag: '"b"', bytes: 10 },
+      { n: 3, etag: '"c"', bytes: 5 },
+    ]);
+    expect(pedidos).toHaveLength(2);
+    expect(pedidos[0].url.searchParams.get("uploadId")).toBe("up");
+  });
+
+  it("listarPartes devolve [] quando o envio não existe mais", async () => {
+    const { r2 } = falso(() => new Response("<Error><Code>NoSuchUpload</Code></Error>", { status: 404 }));
+    expect(await r2.listarPartes("k.mov", "up")).toEqual([]);
+  });
+
+  it("concluir manda as partes em ordem no XML", async () => {
+    const { r2, pedidos } = falso(() => new Response("<CompleteMultipartUploadResult></CompleteMultipartUploadResult>"));
+    await r2.concluir("k.mov", "up", [{ n: 2, etag: '"b"' }, { n: 1, etag: '"a"' }]);
+    expect(pedidos[0].metodo).toBe("POST");
+    expect(pedidos[0].url.searchParams.get("uploadId")).toBe("up");
+    expect(pedidos[0].corpo).toBe(
+      `<CompleteMultipartUpload><Part><PartNumber>1</PartNumber><ETag>"a"</ETag></Part><Part><PartNumber>2</PartNumber><ETag>"b"</ETag></Part></CompleteMultipartUpload>`,
+    );
+  });
+
+  it("concluir falha quando o R2 responde 200 com erro no corpo", async () => {
+    const { r2 } = falso(() => new Response("<Error><Code>InvalidPart</Code></Error>"));
+    await expect(r2.concluir("k.mov", "up", [{ n: 1, etag: '"a"' }])).rejects.toThrow();
+  });
+
+  it("tamanho devolve bytes ou null em 404; apagar e cancelar toleram 404", async () => {
+    const { r2, pedidos } = falso((req) =>
+      req.url.includes("existe") ? new Response(null, { headers: { "content-length": "1234" } }) : new Response(null, { status: 404 }),
+    );
+    expect(await r2.tamanho("existe.mp4")).toBe(1234);
+    expect(await r2.tamanho("nao.mp4")).toBeNull();
+    await r2.apagar("nao.mp4");
+    await r2.cancelar("nao.mov", "up");
+    expect(pedidos.map((p) => p.metodo)).toEqual(["HEAD", "HEAD", "DELETE", "DELETE"]);
+  });
+
+  it("erro de rede vira exceção sem expor o segredo", async () => {
+    const { r2 } = falso(() => new Response("x", { status: 500 }));
+    await expect(r2.apagar("k.mp4")).rejects.toThrow(/R2 DELETE 500/);
+  });
+
+  it("assinarLeitura dura 3600 s e, para baixar, pede o nome no Content-Disposition", async () => {
+    const { r2 } = falso(() => new Response(""));
+    const ver = new URL(await r2.assinarLeitura("c/a/final/s/v.mp4"));
+    expect(ver.searchParams.get("X-Amz-Expires")).toBe("3600");
+    expect(ver.searchParams.has("response-content-disposition")).toBe(false);
+    const baixar = new URL(await r2.assinarLeitura("c/a/final/s/v.mp4", { baixarComo: 'attachment; filename="a b.mp4"' }));
+    expect(baixar.searchParams.get("response-content-disposition")).toBe('attachment; filename="a b.mp4"');
+  });
+});

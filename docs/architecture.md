@@ -22,6 +22,9 @@ Worker (Python + ffmpeg): etapa 1 no Mac (launchd) · etapa 2 no Modal
 ## Arquivos (R2)
 Envio: aparelho → `/api/upload/iniciar` (sessão, papel, tipo e tamanho conferidos; chave gerada no servidor; bruto criado pela chave secret) → partes de 64 MiB direto ao R2 por links de 15 min (4 ao mesmo tempo, retomada pelo `estado`) → `/api/upload/concluir` confere o tamanho no R2 (diferente = `falhou` e objeto apagado). Leitura: `/api/media/*` lê com o RLS (de outra creator = 404) e redireciona para link de 1 hora. Lixeira: `na_lixeira_em` no vídeo, bruto ou sessão; a rotina diária apaga do R2 só depois de 30 dias na lixeira (`arquivos_para_apagar`, `marcar_arquivo_apagado`, só `service_role`). Detalhes: `superpowers/specs/2026-12-01-06-r2-design.md`.
 
+## Estúdio e agenda
+Compromissos guardam uma regra de repetição (subconjunto de RRULE) e as exceções por ocorrência; a tela expande no fuso de São Paulo (`lib/agenda/recorrencia.ts`) e junta as gravações antigas do protótipo sem duplicar (`periodo.ts`). Visibilidade por tipo no RLS. Avisos: `pg_cron` (Supabase) chama `/api/avisos/disparar` a cada minuto; cada aviso é registrado antes de sair (`registrar_aviso`) e vai por Web Push só para quem criou. Feed .ics por token, só de ida. Frase do dia por creator e dia (IA para frases sem autor e aplicações; versículos de lista fixa). Detalhes: `superpowers/specs/2026-12-02-07b1-estudio-agenda-design.md`.
+
 ## Decisões
 - Monorepo simples: `app/` (npm), `worker/` (uv), `supabase/`, `docs/`.
 - Banco acessado por **supabase-js + migrações SQL (Supabase CLI) + tipos gerados**, sem ORM, para o RLS valer em toda leitura. *Desvio do prompt 11 do vibe-coding-toolkit, que sugere Drizzle.*

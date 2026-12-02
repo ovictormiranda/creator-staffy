@@ -73,6 +73,15 @@
 - Cópia dos vídeos do protótipo (no Mac, em `migracao/`): carregar as `R2_*` do ambiente e `MIGRACAO_DB_URL` só no terminal (`read -s "VAR?…: " && export VAR`), depois `npm run midia -- --editados "<creatoros>/videos-edited"` (opcional `--mapa mapa.json`, sessão do protótipo → pasta, para casos ambíguos). Usa a versão cheia de cada vídeo (a da pasta `app/` só se faltar a cheia), envia só o que falta e grava as chaves numa transação. Pode rodar de novo sem duplicar.
 - Tipos do banco: `app/src/lib/supabase/database.types.ts` recebeu à mão as colunas do plano 06; regerar com `npx supabase gen types typescript --project-id ecmlotgcfqlusciwbpbz > app/src/lib/supabase/database.types.ts` quando der.
 
+## Estúdio e agenda (plano 07b1)
+- Telas: `/app` (Hoje: frase do dia, seu dia, semana, para revisar, Meus produtos, histórico), `/app/agenda` (dia, semana, mês), `/app/mais` (avisos, link .ics, conta, trocar creator), `/app/videos` (em breve).
+- Banco: `compromissos` (com RRULE), `compromisso_ocorrencias` (status e mudanças por ocorrência), `avisos_push`, `frases_do_dia`; `privado.avisos_enviados` e `privado.agenda_feed` só pelo servidor (`trocar_token_feed`, `token_feed`, `dono_do_feed`, `registrar_aviso`). Treino, estudo, trabalho, casa e outro nascem visíveis só para quem criou.
+- Variáveis no Vercel (Preview → staging, Production → prod): `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY` e `AVISOS_SECRET` (Secret). Gerar: `npx web-push generate-vapid-keys` (um par por ambiente) e `openssl rand -hex 32 | pbcopy`. Opcional: `ANTHROPIC_MODEL` (padrão `claude-haiku-4-5`); a frase do dia usa a `ANTHROPIC_API_KEY` existente.
+- Disparo dos avisos: no Supabase de cada ambiente, Database → Extensions → habilitar `pg_cron` e `pg_net`; depois rodar `supabase/manual/avisos-cron.sql` no SQL Editor com o `AVISOS_SECRET` e a URL do ambiente (`https://creatorstaffy.com.br/api/avisos/disparar` em prod; no staging, o endereço fixo da branch no Vercel). Conferir em `cron.job_run_details`.
+- iPhone: os avisos só chegam com o app adicionado à tela de início (Safari → Compartilhar → Adicionar à Tela de Início, iOS 16.4+) e depois "Ligar avisos neste aparelho" em Mais.
+- Link .ics: Mais → "Criar link"; assinar no iPhone (Ajustes → Calendário → Contas → Adicionar Conta → Outra → Calendário Assinado) ou no Google Agenda (Outras agendas → Do URL). "Trocar link" invalida o anterior.
+- Versículos da frase do dia: Bíblia Portuguesa Mundial (domínio público), lista fixa em `app/src/lib/frase/lista-versiculos.json`.
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

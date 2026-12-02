@@ -41,6 +41,20 @@ describe("montarPeriodo", () => {
     expect(it_.map((x) => x.feita)).toEqual([true, true]);
   });
 
+  it("sessão da gravação: na série simples vem da série; na semanal, de cada ocorrência", () => {
+    const simples = serie({ sessaoId: "S1" });
+    const semanal = serie({ id: "w", rrule: "FREQ=WEEKLY;BYDAY=WE", inicio: paraUtc("2026-12-02", "15:00"), fim: paraUtc("2026-12-02", "16:00") });
+    const it_ = montarPeriodo({
+      series: [simples, semanal], excecoes: [{ serieId: "w", inicioOriginal: paraUtc("2026-12-09", "15:00"), sessaoId: "W2" }], legado: [], produtos: base.produtos,
+      sessoes: [{ id: "W2", legadoId: null, status: "gravado" }], de: "2026-12-01", ate: "2026-12-10",
+    });
+    expect(it_.map((x) => [x.serieId, x.dia, x.sessaoId, x.feita])).toEqual([
+      ["s1", "2026-12-02", "S1", false],
+      ["w", "2026-12-02", null, false],
+      ["w", "2026-12-09", "W2", true],
+    ]);
+  });
+
   it("ordem: sem horário primeiro, depois pelo início; cancelada não conta como programada", () => {
     const live = serie({ id: "l", tipo: "live", titulo: "Live", produtoId: null, inicio: paraUtc("2026-12-02", "20:00"), fim: paraUtc("2026-12-02", "21:00") });
     const g = serie();

@@ -1,0 +1,80 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ItemJson } from "@/lib/agenda/json";
+import { paraUtc } from "@/lib/agenda/tempo";
+
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace }), usePathname: () => "/app" }));
+vi.mock("@/lib/agenda/cliente", () => ({ chamarAgenda: vi.fn(async () => ({ ok: true })) }));
+
+import { FichaCompromisso } from "../../_componentes/FichaCompromisso";
+import { Preparando } from "./Preparando";
+
+const P = "66666666-6666-4666-8666-666666666666";
+const G = "55555555-5555-4555-8555-555555555555";
+const ini = paraUtc("2026-12-02", "14:00").toISOString();
+const gravacao = (extra: Partial<ItemJson> = {}): ItemJson => ({
+  chave: "g", dia: "2026-12-02", tipo: "gravacao", titulo: "Gravar vestido", inicio: ini, fim: paraUtc("2026-12-02", "15:00").toISOString(), diaInteiro: false,
+  status: null, movida: false, visibilidade: "equipe", avisoMin: null, produtoId: P, origem: "compromisso", serieId: G, inicioOriginal: ini, recorrente: false,
+  feita: false, sessaoId: null, rrule: null, observacao: null, serieInicio: ini, serieFim: paraUtc("2026-12-02", "15:00").toISOString(), ...extra,
+});
+const resp = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status });
+
+describe("Preparar e Continuar na ficha da gravação", () => {
+  const base = { produtos: [{ id: P, nome: "Vestido" }], aoFechar: vi.fn(), agora: paraUtc("2026-12-02", "09:00") };
+  it("sem sessão: Preparar leva para a sessão nova com a gravação e a ocorrência", () => {
+    render(<FichaCompromisso aberto item={gravacao()} {...base} />);
+    const link = screen.getByRole("link", { name: "Preparar" });
+    expect(link).toHaveAttribute("href", `/app/sessao/nova?compromisso=${G}&inicio=${encodeURIComponent(ini)}&produto=${P}`);
+  });
+  it("com sessão: Continuar a preparação", () => {
+    render(<FichaCompromisso aberto item={gravacao({ sessaoId: "S1" })} {...base} />);
+    expect(screen.getByRole("link", { name: "Continuar a preparação" })).toHaveAttribute("href", "/app/sessao/S1");
+  });
+  it("mentora: só vê a preparação que já existe", () => {
+    render(<FichaCompromisso aberto item={gravacao()} {...base} podeEditar={false} />);
+    expect(screen.queryByRole("link", { name: "Preparar" })).toBeNull();
+  });
+  it("Produto novo cria e já seleciona", async () => {
+    const f = vi.fn(async () => resp(200, { id: "novo" }));
+    vi.stubGlobal("fetch", f);
+    render(<FichaCompromisso aberto novo={{ tipo: "gravacao", dia: "2026-12-02" }} {...base} />);
+    await userEvent.click(screen.getByRole("button", { name: "Produto novo" }));
+    await userEvent.type(screen.getByLabelText("Nome do produto"), "Vestido midi canelado");
+    await userEvent.click(screen.getByRole("button", { name: "Beleza" }));
+    await userEvent.click(screen.getByRole("button", { name: /Vestido/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Criar produto" }));
+    expect(f).toHaveBeenCalledWith("/api/produtos/novo", expect.objectContaining({ body: JSON.stringify({ nome: "Vestido midi canelado", nicho: "Beleza", parecidoId: P }) }));
+    expect(await screen.findByRole("combobox", { name: "Produto" })).toHaveValue("novo");
+  });
+});
+
+describe("Preparando (produto sem roteiro)", () => {
+  beforeEach(() => replace.mockClear());
+  it("com roteiro: abre a sessão", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => resp(200, { id: "S9" })));
+    render(<Preparando compromissoId={G} inicio={ini} produtoId={P} produtoNome="Vestido" />);
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/sessao/S9"));
+  });
+  it("sem roteiro e a IA falha: oferece o banco e tentar de novo; o banco monta e abre", async () => {
+    const chamadas: string[] = [];
+    let criar = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        chamadas.push(`${url} ${init.body}`);
+        if (url === "/api/sessao/criar") return ++criar === 1 ? resp(409, { erro: "sem_roteiro" }) : resp(200, { id: "S2" });
+        if (url === "/api/roteiro/montar") return String(init.body).includes("parecido") ? resp(409, { erro: "sem_parecido" }) : resp(200, { ok: true });
+        if (url === "/api/ia/roteiro") return resp(502, { erro: "ia" });
+        return resp(500, {});
+      }),
+    );
+    render(<Preparando compromissoId={G} inicio={ini} produtoId={P} produtoNome="Vestido" />);
+    expect(await screen.findByText("Não consegui criar com a IA agora.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Montar com o banco do nicho" }));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/sessao/S2"));
+    expect(chamadas.some((c) => c.startsWith("/api/roteiro/montar") && c.includes('"de":"banco"'))).toBe(true);
+  });
+});

@@ -80,7 +80,7 @@ export function AgendaVista(p: Props) {
       ) : (
         <VisaoDia dia={p.dia} itens={p.itens} agora={agora} aoAbrir={abrir} aoCriar={criar} />
       )}
-      {ficha ? <FichaCompromisso key={ficha.item?.chave ?? "novo"} aberto item={ficha.item} novo={ficha.novo} produtos={p.produtos} agora={agora} aoFechar={() => setFicha(null)} /> : null}
+      {ficha ? <FichaCompromisso key={ficha.item?.chave ?? "novo"} aberto item={ficha.item} novo={ficha.novo} produtos={p.produtos} agora={agora} aoFechar={() => setFicha(null)} podeEditar={p.podeEditar} /> : null}
     </>
   );
 }

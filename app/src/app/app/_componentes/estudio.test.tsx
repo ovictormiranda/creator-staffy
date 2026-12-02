@@ -16,7 +16,7 @@ import { VisaoSemana } from "../agenda/_componentes/VisaoSemana";
 const item = (extra: Partial<ItemJson> = {}): ItemJson => ({
   chave: "s1:1:o", dia: "2026-12-01", tipo: "live", titulo: "Live", inicio: paraUtc("2026-12-01", "20:00").toISOString(), fim: paraUtc("2026-12-01", "21:00").toISOString(),
   diaInteiro: false, status: null, movida: false, visibilidade: "equipe", avisoMin: null, produtoId: null, origem: "compromisso", serieId: "s1",
-  inicioOriginal: paraUtc("2026-12-01", "20:00").toISOString(), recorrente: true, feita: false, rrule: "FREQ=WEEKLY;BYDAY=TU", observacao: null,
+  inicioOriginal: paraUtc("2026-12-01", "20:00").toISOString(), recorrente: true, feita: false, sessaoId: null, rrule: "FREQ=WEEKLY;BYDAY=TU", observacao: null,
   serieInicio: paraUtc("2026-11-24", "20:00").toISOString(), serieFim: paraUtc("2026-11-24", "21:00").toISOString(), ...extra,
 });
 

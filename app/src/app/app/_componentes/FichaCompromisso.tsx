@@ -8,6 +8,7 @@ import type { ItemJson } from "@/lib/agenda/json";
 import { escreverRegra, lerRegra, type DiaRegra, type Regra } from "@/lib/agenda/recorrencia";
 import { TIPOS, visibilidadePadrao, type TipoCompromisso } from "@/lib/agenda/rotas";
 import { diaDaSemana, paraUtc, partesLocais, somarDias } from "@/lib/agenda/tempo";
+import { CampoProduto, LinkPreparacao } from "./CampoProduto";
 import { ROTULO_TIPO, SEMANA_CURTA } from "./rotulos";
 
 type Repetir = "nao" | "dia" | "semana" | "mes" | "personalizar";
@@ -35,6 +36,8 @@ interface Props {
   produtos: { id: string; nome: string }[];
   agora: Date;
   aoFechar(): void;
+  /** Mentora: só vê a preparação que já existe. */
+  podeEditar?: boolean;
 }
 interface Form {
   tipo: TipoCompromisso;
@@ -120,7 +123,8 @@ function regra(f: Form): string | null {
 }
 
 /** Ficha única para gravação, live e rotina: criar, editar, apagar e marcar o que aconteceu. */
-export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar }: Props) {
+export function FichaCompromisso({ aberto, item, novo, produtos: produtosIniciais, agora, aoFechar, podeEditar = true }: Props) {
+  const [produtos, setProdutos] = useState(produtosIniciais);
   const router = useRouter();
   const [f, setF] = useState<Form>(() => inicial(item, novo));
   const [pergunta, setPergunta] = useState<"editar" | "apagar" | null>(null);
@@ -220,6 +224,7 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
             void salvar();
           }}
         >
+          {item ? <LinkPreparacao item={item} podeEditar={podeEditar} /> : null}
           {passou ? (
             <div className="ficha-status">
               <span className="label">Como foi?</span>
@@ -265,7 +270,7 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
             options={TIPOS.map((t) => ({ value: t, label: ROTULO_TIPO[t] }))}
           />
           {f.tipo === "gravacao" ? (
-            <Select label="Produto" placeholder="Escolha o produto" value={f.produtoId} onChange={(e) => mudar("produtoId", e.target.value)} options={produtos.map((p) => ({ value: p.id, label: p.nome }))} />
+            <CampoProduto produtos={produtos} valor={f.produtoId} aoMudar={(id) => mudar("produtoId", id)} aoCriar={(p) => setProdutos((x) => [...x, p])} />
           ) : null}
           <TextField label="Título" optional={f.tipo === "gravacao"} value={f.titulo} maxLength={120} onChange={(e) => mudar("titulo", e.target.value)} />
           <div className="ficha-linha">

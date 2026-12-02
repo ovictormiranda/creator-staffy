@@ -91,3 +91,7 @@
 .prep-formato { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .prep-formato p { margin: 0; }
 .prep-formato summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+
+/* abrir a preparação e produto novo */
+.prep-espera { display: grid; gap: var(--space-3); justify-items: start; padding: var(--space-6) 0; }
+.prep-espera p { margin: 0; }

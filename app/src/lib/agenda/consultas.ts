@@ -52,7 +52,7 @@ export async function carregarItens(creatorId: string, de: string, ate: string):
   if (series.length) {
     const o = await supabase
       .from("compromisso_ocorrencias")
-      .select("compromisso_id, inicio_original, novo_inicio, novo_fim, status")
+      .select("compromisso_id, inicio_original, novo_inicio, novo_fim, status, sessao_id")
       .in("compromisso_id", series.map((x) => x.id));
     if (o.error) throw new Error("não deu para ler a agenda");
     excecoes = (o.data ?? []).map((x) => ({
@@ -61,6 +61,7 @@ export async function carregarItens(creatorId: string, de: string, ate: string):
       novoInicio: x.novo_inicio ? new Date(x.novo_inicio) : undefined,
       novoFim: x.novo_fim ? new Date(x.novo_fim) : undefined,
       status: (x.status as StatusOcorrencia | null) ?? undefined,
+      sessaoId: x.sessao_id,
     }));
   }
   const itens = montarPeriodo({

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button, Card, Chip, Modal } from "@/design-system";
 import type { ItemJson } from "@/lib/agenda/json";
 import type { CardProduto } from "@/lib/estudio/hoje";
+import { linkPreparacao } from "@/lib/preparacao/links";
 import { FichaCompromisso, type NovoCompromisso } from "./FichaCompromisso";
 import { classeTipo, hora, SEMANA_CURTA } from "./rotulos";
 import { useAgora } from "./useAgora";
@@ -78,6 +79,14 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
                       </span>
                       <span className="hoje-ev-st">{agoraNele ? "agora" : i.status ?? (i.avisoMin !== null ? "aviso" : "")}</span>
                     </button>
+                    {(() => {
+                      const l = linkPreparacao(i, podeEditar);
+                      return l ? (
+                        <Link className="hoje-ev-preparar" href={l.href}>
+                          {l.rotulo === "Preparar" ? "Preparar" : "Continuar"}
+                        </Link>
+                      ) : null;
+                    })()}
                   </li>
                 );
               })}
@@ -175,7 +184,7 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
         ) : null}
       </Modal>
 
-      {ficha ? <FichaCompromisso key={ficha.item?.chave ?? "novo"} aberto item={ficha.item} novo={ficha.novo} produtos={opcoes} agora={agora} aoFechar={() => setFicha(null)} /> : null}
+      {ficha ? <FichaCompromisso key={ficha.item?.chave ?? "novo"} aberto item={ficha.item} novo={ficha.novo} produtos={opcoes} agora={agora} aoFechar={() => setFicha(null)} podeEditar={podeEditar} /> : null}
     </>
   );
 }

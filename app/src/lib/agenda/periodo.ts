@@ -23,6 +23,8 @@ export interface ExcecaoAgenda {
   novoInicio?: Date;
   novoFim?: Date;
   status?: StatusOcorrencia;
+  /** Sessão preparada para esta ocorrência (gravação que se repete). */
+  sessaoId?: string | null;
 }
 export interface ItemAgenda {
   chave: string;
@@ -42,6 +44,8 @@ export interface ItemAgenda {
   inicioOriginal?: Date;
   recorrente: boolean;
   feita: boolean;
+  /** Sessão de preparação ligada a este item (da série, da ocorrência ou do protótipo). */
+  sessaoId: string | null;
 }
 
 export function montarPeriodo(a: {
@@ -60,6 +64,7 @@ export function montarPeriodo(a: {
   for (const s of a.series) {
     const exc = a.excecoes.filter((e) => e.serieId === s.id);
     for (const o of expandir(s, exc, de, ate)) {
+      const sessaoId = s.rrule ? (exc.find((e) => e.inicioOriginal.getTime() === o.inicioOriginal.getTime())?.sessaoId ?? null) : s.sessaoId;
       itens.push({
         chave: `${s.id}:${o.inicioOriginal.getTime()}:${o.movida ? "m" : "o"}`,
         dia: partesLocais(o.inicio).dia,
@@ -77,7 +82,8 @@ export function montarPeriodo(a: {
         serieId: s.id,
         inicioOriginal: o.inicioOriginal,
         recorrente: !!s.rrule,
-        feita: s.tipo === "gravacao" && (o.status === "aconteceu" || (!!s.sessaoId && sessaoFeita(statusSessao.get(s.sessaoId)))),
+        feita: s.tipo === "gravacao" && (o.status === "aconteceu" || (!!sessaoId && sessaoFeita(statusSessao.get(sessaoId)))),
+        sessaoId,
       });
     }
   }
@@ -102,6 +108,7 @@ export function montarPeriodo(a: {
       origem: "legado",
       recorrente: false,
       feita: l.sessaoIds.some((id) => sessaoFeita(statusSessao.get(id))),
+      sessaoId: l.sessaoIds.at(-1) ?? null,
     });
   }
   return itens.sort((x, y) => x.dia.localeCompare(y.dia) || (x.inicio ? 1 : 0) - (y.inicio ? 1 : 0) || (x.inicio?.getTime() ?? 0) - (y.inicio?.getTime() ?? 0));

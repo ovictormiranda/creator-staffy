@@ -124,7 +124,7 @@ describe("estado", () => {
   it("lista as partes já recebidas pelo R2", async () => {
     const { deps } = montar();
     const r = await tratarUpload("estado", pedido("estado", { brutoId: B }), deps);
-    expect(await r.json()).toEqual({ status: "enviando", partes: [{ n: 1, etag: '"a"', bytes: TAMANHO_PARTE }] });
+    expect(await r.json()).toEqual({ status: "enviando", tamanhoParte: TAMANHO_PARTE, partes: [{ n: 1, etag: '"a"', bytes: TAMANHO_PARTE }] });
   });
 });
 

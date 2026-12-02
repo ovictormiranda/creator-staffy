@@ -74,7 +74,7 @@ export async function tratarUpload(acao: AcaoUpload, req: Request, deps: DepsUpl
     if (acao === "assinar") return await assinar(bruto, lido.dados as z.infer<typeof esquemas.assinar>, deps);
     if (acao === "estado") {
       const partes = bruto.status === "enviando" ? await deps.r2.listarPartes(bruto.chave, bruto.uploadId) : [];
-      return json(200, { status: bruto.status, partes });
+      return json(200, { status: bruto.status, tamanhoParte: TAMANHO_PARTE, partes });
     }
     if (acao === "concluir") return await concluir(bruto, lido.dados as z.infer<typeof esquemas.concluir>, deps);
     if (bruto.status === "enviando") {

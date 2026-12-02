@@ -8,6 +8,7 @@ import type { Sessao } from "@/lib/preparacao/tipos";
 const enviar = vi.fn();
 vi.mock("@/lib/upload/enviador", () => ({ enviarArquivo: (...a: unknown[]) => enviar(...a), MENSAGEM_FALHA: "Não deu para enviar. Confira a internet e tente de novo." }));
 
+import { envios } from "@/lib/preparacao/envios";
 import { Preparacao } from "./Preparacao";
 
 const S = "44444444-4444-4444-8444-444444444444";
@@ -32,6 +33,7 @@ beforeEach(() => {
   respostaMandar = resp(200, { jobId: "j1" });
   fetchMock.mockClear();
   enviar.mockReset();
+  envios.limpar();
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -100,6 +102,21 @@ describe("enviar o bruto", () => {
     expect(screen.getByText("Deixe o app aberto até terminar.")).toBeInTheDocument();
     await act(async () => terminar());
     await vi.waitFor(() => expect(soltar).toHaveBeenCalled());
+  });
+
+  it("sair da tela no meio do envio e voltar mostra o andamento, sem começar outro envio", async () => {
+    enviar.mockImplementation((_f: File, o: { aoProgredir?(a: number, b: number): void }) => {
+      o.aoProgredir?.(4, 10);
+      return new Promise(() => {});
+    });
+    const { unmount } = montar(sessao());
+    await userEvent.upload(screen.getByLabelText("Escolher no app Arquivos"), [arquivo("A.MOV", 10)]);
+    expect(await screen.findByText(/Enviando 40%/)).toBeInTheDocument();
+    unmount();
+    montar(sessao());
+    expect(await screen.findByText(/Enviando 40%/)).toBeInTheDocument();
+    await userEvent.upload(screen.getByLabelText("Escolher no app Arquivos"), [arquivo("A.MOV", 10)]);
+    expect(enviar).toHaveBeenCalledTimes(1);
   });
 
   it("mentora não escolhe nem manda", async () => {

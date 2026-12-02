@@ -69,7 +69,7 @@ const enviarParteXhr: EnviarParte = (url, pedaco, aoProgresso, sinal) =>
   });
 
 const esperarPadrao = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const marcaDe = (sessaoId: string, f: File) => `cs-envio:${sessaoId}:${f.name}:${f.size}:${f.lastModified}`;
+export const marcaDe = (sessaoId: string, f: Pick<File, "name" | "size" | "lastModified">) => `cs-envio:${sessaoId}:${f.name}:${f.size}:${f.lastModified}`;
 
 function guardadoPadrao(): OpcoesEnvio["guardado"] {
   try {

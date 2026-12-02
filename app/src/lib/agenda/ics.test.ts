@@ -50,6 +50,27 @@ describe("gerarIcs", () => {
     expect(l).toContain("DTSTART;TZID=America/Sao_Paulo:20261216T190000");
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
   });
+  it("ocorrência movida e depois cancelada sai com STATUS:CANCELLED", () => {
+    const serie = s({ rrule: "FREQ=WEEKLY" });
+    const novo = paraUtc("2026-12-09", "19:00");
+    const ics = gerarIcs([serie], [
+      { serieId: "s1", inicioOriginal: paraUtc("2026-12-08", "20:00"), status: "adiado", novoInicio: novo, novoFim: paraUtc("2026-12-09", "20:00") },
+      { serieId: "s1", inicioOriginal: novo, status: "cancelado" },
+    ], "A", AGORA);
+    const override = ics.split("BEGIN:VEVENT")[2];
+    expect(override).toContain("RECURRENCE-ID;TZID=America/Sao_Paulo:20261208T200000");
+    expect(override).toContain("STATUS:CANCELLED");
+    expect(ics).not.toContain("EXDATE;TZID=America/Sao_Paulo:20261209T190000");
+  });
+  it("compromisso único adiado e depois cancelado também sai cancelado", () => {
+    const novo = paraUtc("2026-12-03", "20:00");
+    const l = linhas(gerarIcs([s()], [
+      { serieId: "s1", inicioOriginal: paraUtc("2026-12-01", "20:00"), status: "adiado", novoInicio: novo, novoFim: paraUtc("2026-12-03", "21:00") },
+      { serieId: "s1", inicioOriginal: novo, status: "cancelado" },
+    ], "A", AGORA));
+    expect(l).toContain("DTSTART;TZID=America/Sao_Paulo:20261203T200000");
+    expect(l).toContain("STATUS:CANCELLED");
+  });
   it("dia inteiro usa VALUE=DATE", () => {
     const l = linhas(gerarIcs([s({ diaInteiro: true, inicio: paraUtc("2026-12-05", "00:00"), fim: paraUtc("2026-12-06", "00:00") })], [], "A", AGORA));
     expect(l).toContain("DTSTART;VALUE=DATE:20261205");

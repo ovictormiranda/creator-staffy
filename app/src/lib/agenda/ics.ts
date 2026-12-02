@@ -86,13 +86,20 @@ export function gerarIcs(series: SerieIcs[], excecoes: ExcecaoIcs[], nome: strin
     if (!s.rrule) {
       const e = exc.find((x) => x.inicioOriginal.getTime() === s.inicio.getTime());
       const movida = e?.novoInicio && e.novoFim;
-      evento(s, movida ? e.novoInicio! : s.inicio, movida ? e.novoFim! : s.fim, e?.status === "cancelado" ? ["STATUS:CANCELLED"] : []);
+      const naNova = movida ? exc.find((x) => !x.novoInicio && x.inicioOriginal.getTime() === e.novoInicio!.getTime())?.status : undefined;
+      const cancelado = e?.status === "cancelado" || naNova === "cancelado";
+      evento(s, movida ? e.novoInicio! : s.inicio, movida ? e.novoFim! : s.fim, cancelado ? ["STATUS:CANCELLED"] : []);
       continue;
     }
-    const canceladas = exc.filter((e) => e.status === "cancelado" && !e.novoInicio).map((e) => quando("EXDATE", e.inicioOriginal, s.diaInteiro));
+    const novasDatas = new Set(exc.filter((e) => e.novoInicio).map((e) => e.novoInicio!.getTime()));
+    const statusDaNova = (d: Date) => exc.find((e) => !e.novoInicio && e.inicioOriginal.getTime() === d.getTime())?.status;
+    const canceladas = exc
+      .filter((e) => e.status === "cancelado" && !e.novoInicio && !novasDatas.has(e.inicioOriginal.getTime()))
+      .map((e) => quando("EXDATE", e.inicioOriginal, s.diaInteiro));
     evento(s, s.inicio, s.fim, [`RRULE:${regraIcs(s.rrule, s.diaInteiro)}`, ...canceladas]);
     for (const e of exc.filter((x) => x.novoInicio && x.novoFim)) {
-      evento(s, e.novoInicio!, e.novoFim!, [quando("RECURRENCE-ID", e.inicioOriginal, s.diaInteiro)]);
+      const cancelada = e.status === "cancelado" || (e.status === "adiado" && statusDaNova(e.novoInicio!) === "cancelado");
+      evento(s, e.novoInicio!, e.novoFim!, [quando("RECURRENCE-ID", e.inicioOriginal, s.diaInteiro), ...(cancelada ? ["STATUS:CANCELLED"] : [])]);
     }
   }
   l.push("END:VCALENDAR");

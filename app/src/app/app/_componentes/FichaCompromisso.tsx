@@ -128,7 +128,7 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
   const passou = editando && !!item?.fim && new Date(item.fim) <= agora;
 
   function dados(escopo: Escopo) {
-    const dia = escopo === "todas" && item?.serieInicio ? partesLocais(new Date(item.serieInicio)).dia : f.dia;
+    const dia = escopo === "todas" && recorrente && item?.serieInicio ? partesLocais(new Date(item.serieInicio)).dia : f.dia;
     const inicio = f.diaInteiro ? paraUtc(dia, "00:00") : paraUtc(dia, f.horaIni);
     const fim = f.diaInteiro ? paraUtc(somarDias(dia, 1), "00:00") : paraUtc(dia, f.horaFim);
     return {
@@ -169,7 +169,8 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
     setPergunta(null);
     return enviar("apagar", { id: item!.serieId, escopo: escopo ?? "todas", inicioOriginal: item!.inicioOriginal });
   };
-  const marcar = (status: "aconteceu" | "cancelado" | null) => enviar("marcar", { id: item!.serieId, inicioOriginal: item!.inicioOriginal, status });
+  // A nova data de uma ocorrência adiada guarda o próprio status com a chave da nova data (a original fica "adiado").
+  const marcar = (status: "aconteceu" | "cancelado" | null) => enviar("marcar", { id: item!.serieId, inicioOriginal: item!.movida ? item!.inicio : item!.inicioOriginal, status });
   const adiar = () => {
     const dur = new Date(item!.fim!).getTime() - new Date(item!.inicio!).getTime();
     const ini = paraUtc(novaData.dia, novaData.hora);
@@ -205,7 +206,9 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
           {passou ? (
             <div className="ficha-status">
               <span className="label">Como foi?</span>
-              {item!.status && item!.status !== "adiado" ? (
+              {item!.status === "adiado" && !item!.movida ? (
+                <p className="body-sm">Adiado para outra data.</p>
+              ) : item!.status && item!.status !== "adiado" ? (
                 <p className="body-sm">
                   Marcado como {item!.status}.{" "}
                   <Button size="sm" variant="ghost" type="button" onClick={() => marcar(null)}>

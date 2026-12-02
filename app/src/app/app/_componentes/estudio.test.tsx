@@ -66,6 +66,28 @@ describe("FichaCompromisso", () => {
     const corpo = (chamar.mock.calls[0] as unknown[])[1] as { dados: { inicio: string } };
     expect(corpo.dados.inicio).toBe(paraUtc("2026-11-24", "20:00").toISOString());
   });
+  it("compromisso único: mudar o dia vale (não usa o início da série)", async () => {
+    chamar.mockClear();
+    const unico = item({ recorrente: false, rrule: null, serieInicio: paraUtc("2026-12-01", "20:00").toISOString() });
+    render(<FichaCompromisso aberto item={unico} agora={new Date("2026-11-30T12:00:00Z")} {...base} />);
+    const dia = screen.getByLabelText("Dia");
+    await userEvent.clear(dia);
+    await userEvent.type(dia, "2026-12-04");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    const corpo = (chamar.mock.calls[0] as unknown[])[1] as { dados: { inicio: string } };
+    expect(corpo.dados.inicio).toBe(paraUtc("2026-12-04", "20:00").toISOString());
+  });
+  it("ocorrência movida: marcar usa a nova data como chave; a original adiada não mostra os botões", async () => {
+    chamar.mockClear();
+    const movida = item({ movida: true, inicio: paraUtc("2026-12-02", "19:00").toISOString(), fim: paraUtc("2026-12-02", "20:00").toISOString() });
+    const { unmount } = render(<FichaCompromisso aberto item={movida} agora={new Date("2026-12-03T12:00:00Z")} {...base} />);
+    await userEvent.click(screen.getByRole("button", { name: "Aconteceu" }));
+    expect(chamar).toHaveBeenCalledWith("marcar", { id: "s1", inicioOriginal: movida.inicio, status: "aconteceu" });
+    unmount();
+    render(<FichaCompromisso aberto item={item({ status: "adiado" })} agora={new Date("2026-12-03T12:00:00Z")} {...base} />);
+    expect(screen.queryByRole("button", { name: "Aconteceu" })).toBeNull();
+    expect(screen.getByText(/adiado/i)).toBeInTheDocument();
+  });
   it("Aconteceu / Adiei / Cancelei só depois do horário", () => {
     const { rerender } = render(<FichaCompromisso aberto item={item()} agora={new Date("2026-12-01T12:00:00Z")} {...base} />);
     expect(screen.queryByRole("button", { name: "Aconteceu" })).toBeNull();

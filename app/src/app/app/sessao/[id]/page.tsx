@@ -38,20 +38,22 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     .maybeSingle();
   if (!linha || linha.creator_id !== creator.id) notFound();
   const sessao = juntar(linha);
-  if (sessao.tipo === "unico") return <Aviso titulo="Vídeo único programado" texto="Ajustar as cenas e gravar chegam na próxima versão." />;
-  if (!linha.produto_id) return <Aviso titulo="Sessão sem produto" texto="Esta sessão não tem um produto ligado, então não tem roteiro para preparar." />;
   const [rot, { data: produto }] = await Promise.all([
-    roteiroAtual(linha.produto_id),
-    supabase.from("produtos").select("nome, dados, curadoria_profunda").eq("id", linha.produto_id).maybeSingle(),
+    linha.produto_id ? roteiroAtual(linha.produto_id) : Promise.resolve(null),
+    linha.produto_id ? supabase.from("produtos").select("nome, dados, curadoria_profunda").eq("id", linha.produto_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  if (!rot) return <Aviso titulo="Produto sem roteiro" texto="Este produto ainda não tem roteiro. Prepare a gravação pela agenda para montar um." />;
-  const cur = await curadoria(creator.id, rot.conteudo.nicho);
+  // avulso não precisa de roteiro: só envia o vídeo
+  if (!rot && sessao.tipo !== "avulso") {
+    return <Aviso titulo="Produto sem roteiro" texto="Este produto ainda não tem roteiro. Prepare a gravação pela agenda para montar um." />;
+  }
+  const roteiro = rot?.conteudo ?? { nome: String(sessao.produto_nome ?? "Vídeo avulso"), nicho: "Moda", contexto: [], ganchos: [], ganchos_alt: [], modulos: [], ctas: [], ctas_alt: [] };
+  const cur = rot ? await curadoria(creator.id, roteiro.nicho) : { exemplos: [], modulosBase: [], templates: [], ctax: [], formatos: {} };
   const foto = (produto?.dados as { foto_video_id?: unknown } | null)?.foto_video_id;
   return (
     <Preparacao
       inicial={{ sessao, updatedAt: linha.updated_at }}
-      ctx={{ roteiro: rot.conteudo, curadoria: cur }}
-      produto={{ nome: String(sessao.produto_nome || produto?.nome || rot.conteudo.nome), fotoUrl: typeof foto === "string" ? `/api/media/capa/${foto}` : null, curadoria: !!produto?.curadoria_profunda }}
+      ctx={{ roteiro, curadoria: cur }}
+      produto={{ nome: String(sessao.produto_nome || produto?.nome || roteiro.nome), fotoUrl: typeof foto === "string" ? `/api/media/capa/${foto}` : null, curadoria: !!produto?.curadoria_profunda }}
       podeEditar={creator.papel !== "mentora"}
     />
   );

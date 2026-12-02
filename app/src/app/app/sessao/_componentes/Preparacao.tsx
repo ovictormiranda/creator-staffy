@@ -7,6 +7,7 @@ import { validarFinal } from "@/lib/preparacao/regras";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { useSalvamento, type EstadoSalvamento } from "@/lib/preparacao/useSalvamento";
 import { Blocos } from "./Blocos";
+import { CenasUnico } from "./CenasUnico";
 import { ComoGravar } from "./ComoGravar";
 import { Cronometro } from "./Cronometro";
 import { EnvioBruto } from "./EnvioBruto";
@@ -121,6 +122,8 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
         />
       ) : st !== "preparando" ? (
         <Mandado sessao={sessao} podeEditar={podeEditar} aoAdicionar={() => setAdicionando(true)} />
+      ) : sessao.tipo === "unico" ? (
+        <CenasUnico sessao={sessao} ctx={ctx} podeEditar={podeEditar} despachar={despachar} />
       ) : (
         <>
           <PainelPlano

@@ -52,6 +52,9 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
           <Button size="auto" variant="accent" icon="plus" onClick={() => setFicha({ novo: { tipo: "treino", dia: hoje } })}>
             Compromisso
           </Button>
+          <Link className="cs-btn cs-btn-secondary cs-btn-auto" href="/app/avulso">
+            Enviar vídeo avulso
+          </Link>
         </div>
       ) : null}
 

@@ -105,3 +105,11 @@ describe("card do produto pela etapa", () => {
     expect(await screen.findByRole("link", { name: "Continuar a gravação" })).toHaveAttribute("href", "/app/sessao/S8");
   });
 });
+
+describe("envios pendentes no Estúdio", () => {
+  it("mostra o avulso esperando o vídeo com Enviar", () => {
+    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} revisar={0} produtos={[]} capasPorProduto={{}} podeEditar pendentes={[{ id: "A1", titulo: "Vídeo avulso" }]} />);
+    expect(screen.getByText("Vídeo avulso")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Enviar o vídeo de Vídeo avulso" })).toHaveAttribute("href", "/app/sessao/A1");
+  });
+});

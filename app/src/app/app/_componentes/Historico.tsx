@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Card, Chip, Modal, SegmentedControl, Switch } from "@/design-system";
 import { montarHistorico, type FiltroHistorico, type LinhaHistorico, type SessaoHoje, type VideoHoje } from "@/lib/estudio/hoje";
@@ -65,7 +66,9 @@ export function Historico({ sessoes, videos, nomes }: { sessoes: SessaoHoje[]; v
             <p className="body-sm" style={{ color: "var(--text-2)" }}>
               {aberta.videos} vídeos · {aberta.aprovados} aprovados · {aberta.postados} postados
             </p>
-            <p className="caption">A tela completa da sessão chega nas próximas partes.</p>
+            <Link className="cs-btn cs-btn-secondary cs-btn-auto" href={`/app/sessao/${aberta.sessaoId}`}>
+              Abrir a sessão
+            </Link>
           </div>
         ) : null}
       </Modal>

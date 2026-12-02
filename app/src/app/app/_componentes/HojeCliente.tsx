@@ -21,11 +21,13 @@ interface Props {
   podeEditar: boolean;
   /** Produto → sessão em preparo. */
   emPreparo?: Record<string, { id: string; status: string }>;
+  /** Sessões esperando o bruto (inclui vídeo avulso). */
+  pendentes?: { id: string; titulo: string }[];
 }
 
 type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
 
-export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produtos, capasPorProduto, podeEditar, emPreparo = {} }: Props) {
+export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produtos, capasPorProduto, podeEditar, emPreparo = {}, pendentes = [] }: Props) {
   const agora = useAgora(agoraIso);
   const [ficha, setFicha] = useState<Ficha>(null);
   const [produto, setProduto] = useState<CardProduto | null>(null);
@@ -58,6 +60,21 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
         </div>
       ) : null}
 
+      {pendentes.length ? (
+        <section className="hoje-pendentes" aria-label="Envios pendentes">
+          <h2 className="h3">Falta enviar</h2>
+          <ul>
+            {pendentes.map((p) => (
+              <li key={p.id}>
+                <span className="body">{p.titulo}</span>
+                <Link className="cs-btn cs-btn-primary cs-btn-sm" href={`/app/sessao/${p.id}`} aria-label={`Enviar o vídeo de ${p.titulo}`}>
+                  Enviar
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="hoje-grade">
         <Card tone="ink" className="hoje-dia">
           <h2 className="h3">Seu dia</h2>

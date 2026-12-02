@@ -115,3 +115,10 @@ export function emPreparo(sessoes: SessaoHoje[]): Record<string, { id: string; s
   }
   return Object.fromEntries(Object.entries(r).map(([p, x]) => [p, { id: x.id, status: x.status }]));
 }
+
+/** Sessões esperando o bruto (normais e avulsas), para voltar ao envio pelo Estúdio. */
+export function enviosPendentes(sessoes: SessaoHoje[], nomes: Map<string, string>): { id: string; titulo: string }[] {
+  return sessoes
+    .filter((s) => s.status === "bruto" && !s.teste && !s.naLixeira)
+    .map((s) => ({ id: s.id, titulo: (s.produtoId && nomes.get(s.produtoId)) || (s.tipo === "avulso" ? "Vídeo avulso" : "Sessão") }));
+}

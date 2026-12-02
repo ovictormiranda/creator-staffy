@@ -142,3 +142,7 @@
 .fila-brutos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .fila-brutos li { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .fila-vazia { color: var(--text-2); margin: var(--space-2) 0 0; }
+.hoje-pendentes { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--paper); }
+.hoje-pendentes .h3 { margin: 0; }
+.hoje-pendentes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.hoje-pendentes li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }

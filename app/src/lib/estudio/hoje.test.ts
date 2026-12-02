@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { emPreparo, montarHistorico, montarProdutos, paraRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
+import { emPreparo, enviosPendentes, montarHistorico, montarProdutos, paraRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
 
 const prod = (id: string, extra = {}) => ({ id, nome: `Produto ${id}`, dados: {}, ...extra });
 const ses = (id: string, produtoId: string | null, criada: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({
@@ -94,5 +94,18 @@ describe("emPreparo", () => {
         s("f", "p5", "preparando", "2026-12-02", { naLixeira: true }),
       ]),
     ).toEqual({ p1: { id: "b", status: "pronto" } });
+  });
+});
+
+describe("enviosPendentes", () => {
+  it("sessões esperando o bruto (avulso também), sem teste nem lixeira", () => {
+    const s = (id: string, status: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({ id, produtoId: null, status, criadaEm: "2026-12-02", teste: false, naLixeira: false, tipo: "avulso", ...extra });
+    const nomes = new Map([["p", "Blusa"]]);
+    expect(
+      enviosPendentes([s("a", "bruto"), s("b", "bruto", { tipo: "normal", produtoId: "p" }), s("c", "gravado"), s("d", "bruto", { teste: true }), s("e", "bruto", { naLixeira: true })], nomes),
+    ).toEqual([
+      { id: "a", titulo: "Vídeo avulso" },
+      { id: "b", titulo: "Blusa" },
+    ]);
   });
 });

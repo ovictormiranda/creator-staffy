@@ -44,6 +44,11 @@ describe("Historico", () => {
     expect(screen.queryByText("Blusa")).toBeNull();
     expect(screen.getByText("Vestido")).toBeInTheDocument();
   });
+  it("abrir uma sessão do histórico leva à tela dela", async () => {
+    render(<Historico sessoes={sessoes} videos={videos} nomes={{ a: "Vestido", b: "Blusa" }} />);
+    await userEvent.click(screen.getByText("Blusa"));
+    expect(screen.getByRole("link", { name: "Abrir a sessão" })).toHaveAttribute("href", "/app/sessao/s2");
+  });
 });
 
 describe("FichaCompromisso", () => {

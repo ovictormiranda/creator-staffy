@@ -1,10 +1,12 @@
-// Comandos da migração: backup, gerar, ensaio (Postgres embutido) e aplicar (staging/prod pelo MIGRACAO_DB_URL).
+// Comandos da migração: backup, gerar, ensaio (Postgres embutido), aplicar (staging/prod pelo MIGRACAO_DB_URL)
+// e midia (vídeos e capas do protótipo para o R2).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { carimbo, fazerBackup } from "./backup.ts";
 import { lerFontes } from "./fontes.ts";
+import { copiarMidia, destinoR2 } from "./midia.ts";
 import { compararRelatorio, lerRelatorio, type LinhaRelatorio } from "./relatorio.ts";
 import { gerarSql } from "./sql.ts";
 import { ErroDeImportacao, type Tabela, transformar } from "./transformar.ts";
@@ -52,18 +54,50 @@ export async function ensaio(opcoes: { sql: string; esperado: string }): Promise
   }
 }
 
-/** Aplica no banco do MIGRACAO_DB_URL (nunca impresso) e compara com o esperado. */
-export async function aplicar(opcoes: { sql: string; esperado: string }, env: Record<string, string | undefined> = process.env): Promise<boolean> {
+/** Conecta no banco do MIGRACAO_DB_URL (nunca impresso). */
+async function conectar(env: Record<string, string | undefined>): Promise<pg.Client> {
   const url = env.MIGRACAO_DB_URL;
   if (!url) throw new Error("defina MIGRACAO_DB_URL (string de conexão Session pooler) só neste terminal");
   const ca = env.MIGRACAO_DB_CA;
   if (!ca) console.warn("aviso: sem MIGRACAO_DB_CA, a conexão é cifrada mas o certificado do servidor não é conferido");
   const db = new pg.Client({ connectionString: url.replace(/[?&]sslmode=[^&]*/g, ""), ssl: ca ? { ca: readFileSync(ca, "utf8") } : { rejectUnauthorized: false } });
   await db.connect();
+  return db;
+}
+
+/** Aplica no banco do MIGRACAO_DB_URL e compara com o esperado. */
+export async function aplicar(opcoes: { sql: string; esperado: string }, env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  const db = await conectar(env);
   try {
     const esperado = JSON.parse(readFileSync(opcoes.esperado, "utf8")) as Record<Tabela, number>;
     await db.query(readFileSync(opcoes.sql, "utf8"));
     return imprimir("relatório", await lerRelatorio(db, HANDLE), esperado);
+  } finally {
+    await db.end();
+  }
+}
+
+/** Copia os vídeos e capas do protótipo para o bucket do R2_BUCKET e grava as chaves no banco. */
+export async function midia(opcoes: { editados: string; mapa?: string }, env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  const r2 = destinoR2(env);
+  const db = await conectar(env);
+  try {
+    const mapa = opcoes.mapa ? (JSON.parse(readFileSync(opcoes.mapa, "utf8")) as Record<string, string>) : undefined;
+    const r = await copiarMidia({
+      db,
+      r2,
+      pastaEditados: opcoes.editados,
+      handle: HANDLE,
+      mapa,
+      aoProgredir: (feitos, total) => process.stdout.write(`\r${feitos}/${total}`),
+    });
+    console.log("");
+    if (r.problemas.length) {
+      console.log(`nada foi enviado; resolva antes:\n- ${r.problemas.join("\n- ")}`);
+      return false;
+    }
+    console.log(`vídeos enviados: ${r.enviados}; já estavam no R2: ${r.jaExistiam}; capas enviadas: ${r.capas}`);
+    return true;
   } finally {
     await db.end();
   }
@@ -90,8 +124,10 @@ async function principal() {
       process.exitCode = (await ensaio({ sql: a.sql, esperado: a.esperado })) ? 0 : 1;
     } else if (comando === "aplicar") {
       process.exitCode = (await aplicar({ sql: a.sql, esperado: a.esperado })) ? 0 : 1;
+    } else if (comando === "midia") {
+      process.exitCode = (await midia({ editados: a.editados, mapa: a.mapa })) ? 0 : 1;
     } else {
-      console.log("uso: backup | gerar | ensaio | aplicar (veja docs/setup.md)");
+      console.log("uso: backup | gerar | ensaio | aplicar | midia (veja docs/setup.md)");
       process.exitCode = 2;
     }
   } catch (e) {

@@ -12,9 +12,11 @@
     "backup": "tsx src/cli.ts backup",
     "gerar": "tsx src/cli.ts gerar",
     "ensaio": "tsx src/cli.ts ensaio",
-    "aplicar": "tsx src/cli.ts aplicar"
+    "aplicar": "tsx src/cli.ts aplicar",
+    "midia": "tsx src/cli.ts midia"
   },
   "dependencies": {
+    "aws4fetch": "1.0.20",
     "pg": "8.23.1"
   },
   "devDependencies": {

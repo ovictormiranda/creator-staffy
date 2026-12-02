@@ -60,6 +60,12 @@ const somarHora = (h: string, min: number) => {
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 };
 
+const minutosDe = (h: string) => {
+  const [a, b] = h.split(":").map(Number);
+  return a * 60 + b;
+};
+const HORA = /^\d{2}:\d{2}$/;
+
 function inicial(item?: ItemJson | null, novo?: NovoCompromisso | null): Form {
   if (item && item.inicio && item.fim) {
     const ini = partesLocais(new Date(item.inicio));
@@ -158,7 +164,17 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
     aoFechar();
   }
 
+  const fimAntes = !f.diaInteiro && HORA.test(f.horaIni) && HORA.test(f.horaFim) && minutosDe(f.horaFim) <= minutosDe(f.horaIni);
+  const avisoPassou = f.aviso && HORA.test(f.horaIni) && paraUtc(f.dia, f.diaInteiro ? "00:00" : f.horaIni).getTime() - Number(f.minutos) * 60_000 < agora.getTime();
+  const mudarInicio = (v: string) =>
+    setF((x) => {
+      if (!HORA.test(v)) return { ...x, horaIni: v };
+      const duracao = HORA.test(x.horaFim) && HORA.test(x.horaIni) ? Math.max(15, minutosDe(x.horaFim) - minutosDe(x.horaIni)) : 60;
+      return { ...x, horaIni: v, horaFim: somarHora(v, duracao) };
+    });
+
   const salvar = (escopo?: Escopo) => {
+    if (fimAntes) return setErro("O fim precisa ser depois do início.");
     if (!editando) return enviar("criar", dados("todas"));
     if (recorrente && !escopo) return setPergunta("editar");
     setPergunta(null);
@@ -198,6 +214,7 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
       ) : (
         <form
           className="ficha"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void salvar();
@@ -255,8 +272,15 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
             <DatePicker label="Dia" value={f.dia} onChange={(e) => mudar("dia", e.target.value)} />
             {f.diaInteiro ? null : (
               <>
-                <TextField label="Começa" type="time" value={f.horaIni} onChange={(e) => mudar("horaIni", e.target.value)} />
-                <TextField label="Termina" type="time" value={f.horaFim} onChange={(e) => mudar("horaFim", e.target.value)} />
+                <TextField label="Começa" type="time" value={f.horaIni} onChange={(e) => mudarInicio(e.target.value)} />
+                <TextField
+                  label="Termina"
+                  type="time"
+                  min={HORA.test(f.horaIni) ? somarHora(f.horaIni, 1) : undefined}
+                  value={f.horaFim}
+                  error={fimAntes ? "Depois do início" : undefined}
+                  onChange={(e) => mudar("horaFim", e.target.value)}
+                />
               </>
             )}
           </div>
@@ -297,6 +321,7 @@ export function FichaCompromisso({ aberto, item, novo, produtos, agora, aoFechar
           <Switch label="Mostrar para a equipe" help="Desligado, só você vê." checked={f.equipe} onChange={(e) => mudar("equipe", e.target.checked)} />
           <Switch label="Me avisar" help="No celular, com o app na tela de início." checked={f.aviso} onChange={(e) => mudar("aviso", e.target.checked)} />
           {f.aviso ? <Select label="Quanto tempo antes" value={f.minutos} onChange={(e) => mudar("minutos", e.target.value)} options={AVISOS} /> : null}
+          {avisoPassou ? <p className="caption" style={{ margin: 0 }}>Esse horário já passou: o aviso não vai chegar.</p> : null}
           <TextArea label="Observação" optional rows={2} maxLength={500} value={f.observacao} onChange={(e) => mudar("observacao", e.target.value)} />
           {erro ? (
             <p className="body-sm" role="alert" style={{ color: "var(--danger)" }}>

@@ -56,6 +56,26 @@ describe("FichaCompromisso", () => {
     await userEvent.click(aviso);
     expect(screen.getByRole("combobox", { name: /Quanto tempo antes/ })).toHaveValue("15");
   });
+  it("mudar o início leva o fim junto (mantém a duração); fim antes do início não salva", async () => {
+    chamar.mockClear();
+    render(<FichaCompromisso aberto novo={{ tipo: "treino", dia: "2026-12-02", hora: "09:00" }} agora={new Date("2026-12-02T09:00:00Z")} {...base} />);
+    const ini = screen.getByLabelText("Começa");
+    await userEvent.clear(ini);
+    await userEvent.type(ini, "16:00");
+    expect(screen.getByLabelText("Termina")).toHaveValue("17:00");
+    expect(screen.getByLabelText("Termina")).toHaveAttribute("min", "16:01");
+    const fim = screen.getByLabelText("Termina");
+    await userEvent.clear(fim);
+    await userEvent.type(fim, "15:50");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(chamar).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("O fim precisa ser depois do início.");
+  });
+  it("avisa quando o horário do aviso já passou", async () => {
+    render(<FichaCompromisso aberto novo={{ tipo: "live", dia: "2026-12-02", hora: "09:00" }} agora={paraUtc("2026-12-02", "16:44")} {...base} />);
+    await userEvent.click(screen.getByRole("switch", { name: /Me avisar/ }));
+    expect(screen.getByText("Esse horário já passou: o aviso não vai chegar.")).toBeInTheDocument();
+  });
   it("editar uma série pergunta o alcance antes de salvar", async () => {
     chamar.mockClear();
     render(<FichaCompromisso aberto item={item()} agora={new Date("2026-11-30T12:00:00Z")} {...base} />);

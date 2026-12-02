@@ -1,0 +1,96 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+import { curadoriaExemplo, roteiroExemplo } from "./__dourado__/fixtures";
+import { parecidos, slugUnico, tratarMontar, tratarProdutoNovo, type DepsMontagem } from "./montagem";
+
+const ORIGEM = "https://creatorstaffy.com.br";
+const C = "11111111-1111-4111-8111-111111111111";
+const P = "66666666-6666-4666-8666-666666666666";
+const Q = "77777777-7777-4777-8777-777777777777";
+const pedido = (rota: string, corpo: unknown) =>
+  new Request(`${ORIGEM}/api/${rota}`, { method: "POST", headers: { origin: ORIGEM, "content-type": "application/json" }, body: JSON.stringify(corpo) });
+
+function montar(o: { papel?: string; temRoteiro?: boolean; parecido?: string | null; curadoria?: boolean } = {}) {
+  const c = curadoriaExemplo();
+  c.templates = Array.from({ length: 16 }, (_, i) => ({ tipo: "T", texto: `{O} ${i}`, nichos: "M" }));
+  if (o.curadoria === false) {
+    c.templates = [];
+    c.ctax = [];
+  }
+  const deps: DepsMontagem = {
+    usuario: async () => ({ id: "u" }),
+    creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
+    produto: vi.fn(async (id: string) => (id === P ? { id: P, nome: "Blusa", nicho: "Moda", parecidoId: o.parecido === undefined ? Q : o.parecido } : null)),
+    roteiroAtual: vi.fn(async (id: string) => (id === Q || (id === P && o.temRoteiro) ? roteiroExemplo() : null)),
+    curadoria: vi.fn(async () => c),
+    gravarRoteiro: vi.fn(async () => {}),
+    slugs: vi.fn(async () => new Set(["blusa-canelada"])),
+    criarProduto: vi.fn(async () => "novo-id"),
+    log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  };
+  return deps;
+}
+
+describe("montar roteiro", () => {
+  it("parecido: copia o roteiro do produto parecido", async () => {
+    const d = montar();
+    const r = await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "parecido" }), d);
+    expect(r.status).toBe(200);
+    expect(d.gravarRoteiro).toHaveBeenCalledWith(C, P, "similar", expect.objectContaining({ nome: "Blusa", origem: "similar" }));
+  });
+  it("parecido sem produto parecido → 409", async () => {
+    expect((await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "parecido" }), montar({ parecido: null }))).status).toBe(409);
+  });
+  it("banco: monta do nicho", async () => {
+    const d = montar();
+    expect((await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "banco" }), d)).status).toBe(200);
+    expect(d.gravarRoteiro).toHaveBeenCalledWith(C, P, "banco", expect.objectContaining({ origem: "banco" }));
+  });
+  it("banco sem curadoria → 409 sem_curadoria", async () => {
+    const r = await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "banco" }), montar({ curadoria: false }));
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ erro: "sem_curadoria" });
+  });
+  it("já tem roteiro: não grava de novo", async () => {
+    const d = montar({ temRoteiro: true });
+    expect((await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "banco" }), d)).status).toBe(200);
+    expect(d.gravarRoteiro).not.toHaveBeenCalled();
+  });
+  it("mentora → 403; produto que não aparece → 404", async () => {
+    expect((await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "banco" }), montar({ papel: "mentora" }))).status).toBe(403);
+    expect((await tratarMontar(pedido("roteiro/montar", { produtoId: Q, de: "banco" }), montar())).status).toBe(404);
+  });
+});
+
+describe("produto novo", () => {
+  it("cria com slug único e guarda o parecido", async () => {
+    const d = montar();
+    const r = await tratarProdutoNovo(pedido("produtos/novo", { nome: "  Blusa   canelada ", nicho: "Moda", parecidoId: Q }), d);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ id: "novo-id" });
+    expect(d.criarProduto).toHaveBeenCalledWith(C, { slug: "blusa-canelada-2", nome: "Blusa canelada", nicho: "Moda", parecidoId: Q });
+  });
+  it("nome curto ou nicho fora da lista → 400; mentora → 403", async () => {
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "ab", nicho: "Moda" }), montar())).status).toBe(400);
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Casa" }), montar())).status).toBe(400);
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Moda" }), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+});
+
+describe("parecidos e slug", () => {
+  it("ordena pelo nome mais parecido", () => {
+    const c = [
+      { id: "1", nome: "Calça jeans", nicho: "Moda", temRoteiro: true },
+      { id: "2", nome: "Vestido canelado longo", nicho: "Moda", temRoteiro: true },
+      { id: "3", nome: "Blusa básica", nicho: "Moda", temRoteiro: false },
+    ];
+    const r = parecidos("Vestido midi canelado", c);
+    expect(r.map((x) => x.id)).toEqual(["2", "3", "1"]);
+    expect(r[0].parecido).toBe(true);
+    expect(r[1].parecido).toBe(false);
+  });
+  it("slug sem acento e com sufixo quando repete", () => {
+    expect(slugUnico("Calça Jeans Média", new Set())).toBe("calca-jeans-media");
+    expect(slugUnico("Calça Jeans Média", new Set(["calca-jeans-media", "calca-jeans-media-2"]))).toBe("calca-jeans-media-3");
+  });
+});

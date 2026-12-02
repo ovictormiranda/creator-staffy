@@ -4,6 +4,7 @@ import { creatorAtual } from "@/lib/estudio/servidor";
 import type { Json } from "@/lib/supabase/database.types";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { curadoria, roteiroAtual } from "./consultas";
+import type { DepsMontagem } from "./montagem";
 import type { DepsSessao, LinhaConflito } from "./rotas";
 
 /** Tudo com o cliente de quem está logado: o RLS e as funções do banco decidem o acesso. */
@@ -57,5 +58,46 @@ export function depsSessaoReais(): DepsSessao {
       return r.ok ? { ok: true, updatedAt: String(r.updated_at) } : { ok: false, sessao: r.sessao as LinhaConflito };
     },
     log: childLogger({ rota: "api/sessao" }),
+  };
+}
+
+/** Montar roteiro e criar produto, com o cliente de quem está logado. */
+export function depsMontagemReais(): DepsMontagem {
+  const base = depsSessaoReais();
+  return {
+    usuario: base.usuario,
+    creatorAtual: base.creatorAtual,
+    async produto(id) {
+      const supabase = await criarClienteServidor();
+      const { data } = await supabase.from("produtos").select("id, nome, nicho, dados").eq("id", id).is("deleted_at", null).maybeSingle();
+      if (!data) return null;
+      const dados = (data.dados ?? {}) as { parecido_id?: unknown };
+      return { id: data.id, nome: data.nome, nicho: data.nicho ?? "Moda", parecidoId: typeof dados.parecido_id === "string" ? dados.parecido_id : null };
+    },
+    roteiroAtual: base.roteiroAtual,
+    curadoria,
+    async gravarRoteiro(creatorId, produtoId, origem, conteudo) {
+      const supabase = await criarClienteServidor();
+      const { error } = await supabase.from("roteiros").insert({ creator_id: creatorId, produto_id: produtoId, origem, conteudo: conteudo as unknown as Json });
+      if (error) throw new Error("não deu para gravar o roteiro");
+    },
+    async slugs(creatorId) {
+      const supabase = await criarClienteServidor();
+      const { data } = await supabase.from("produtos").select("slug").eq("creator_id", creatorId);
+      return new Set((data ?? []).map((p) => p.slug));
+    },
+    async criarProduto(creatorId, p) {
+      const supabase = await criarClienteServidor();
+      const { data, error } = await supabase
+        .from("produtos")
+        .insert({ creator_id: creatorId, slug: p.slug, nome: p.nome, nicho: p.nicho, dados: (p.parecidoId ? { parecido_id: p.parecidoId } : {}) as Json })
+        .select("id")
+        .single();
+      if (error || !data) throw new Error("não deu para criar o produto");
+      const { error: e2 } = await supabase.from("amostras").insert({ creator_id: creatorId, produto_id: data.id, status: "tenho" });
+      if (e2) throw new Error("não deu para marcar o produto");
+      return data.id;
+    },
+    log: childLogger({ rota: "api/roteiro" }),
   };
 }

@@ -17,3 +17,70 @@ describe("normalizarRoteiro", () => {
     expect(normalizarRoteiro({ ganchos: [], modulos: [], ctas: [] }, { nome: "x", nicho: "Moda" })).toBeNull();
   });
 });
+
+import { copiarRoteiro, juntarRoteiroIa, roteiroDoBanco } from "./roteiro";
+import { curadoriaExemplo } from "./__dourado__/fixtures";
+import type { Curadoria } from "./tipos";
+
+function curadoriaComTemplates(): Curadoria {
+  const c = curadoriaExemplo();
+  c.templates = Array.from({ length: 20 }, (_, i) => ({ tipo: "T", texto: `Olha {o} número ${i}. {O} é ótimo.`, headline: `h${i}`, acao: "a", ref: "@r", link: "l", nichos: i < 18 ? "MB" : "F" }));
+  c.ctax = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"];
+  return c;
+}
+
+describe("roteiroDoBanco", () => {
+  it("troca {o}/{O}, 16 ganchos e o resto nos alternativos; CTAs 6 + resto; tamanhos obrigatório", () => {
+    const r = roteiroDoBanco({ nome: "Blusa", nicho: "Moda" }, curadoriaComTemplates(), "essa blusa");
+    expect(r.ganchos).toHaveLength(16);
+    expect(r.ganchos_alt).toHaveLength(2);
+    expect(r.ganchos[0]).toMatchObject({ texto: "Olha essa blusa número 0. Essa blusa é ótimo.", origem: "banco" });
+    expect(r.ctas).toEqual(["c1", "c2", "c3", "c4", "c5", "c6"]);
+    expect(r.ctas_alt).toEqual(["c7", "c8"]);
+    expect(r.modulos.find((m) => m.obrig)?.texto).toMatch(/obrigatório/);
+    expect(r.origem).toBe("banco");
+  });
+  it("sem substantivo usa 'esse achadinho'", () => {
+    expect(roteiroDoBanco({ nome: "B", nicho: "Moda" }, curadoriaComTemplates()).ganchos[0].texto).toBe("Olha esse achadinho número 0. Esse achadinho é ótimo.");
+  });
+});
+
+describe("juntarRoteiroIa", () => {
+  const produto = { nome: "Blusa canelada", nicho: "Moda" };
+  it("3 ganchos válidos completam até 16 com o banco; itens sem texto saem", () => {
+    const r = juntarRoteiroIa(
+      { nome: "Blusa", substantivo: "essa blusa", contexto: ["dica"], ganchos: [{ tipo: "A", texto: "g1" }, { texto: "g2" }, { texto: "g3" }, { headline: "sem texto" }], modulos: ["Tecido: \"x\""], ctas: ["cta ia"] },
+      produto,
+      curadoriaComTemplates(),
+    );
+    expect(r.ganchos).toHaveLength(16);
+    expect(r.ganchos.slice(0, 3).map((g) => g.texto)).toEqual(["g1", "g2", "g3"]);
+    expect(r.ganchos[0]).toMatchObject({ origem: "ia", tipo: "A" });
+    expect(r.ganchos[3].texto).toContain("essa blusa");
+    expect(r.modulos.length).toBeGreaterThan(0);
+    expect(r.ctas).toEqual(["cta ia"]);
+    expect(r.contexto[0]).toBe("dica");
+    expect(r.apelido).toBe("Blusa");
+    expect(r.origem).toBe("ia");
+  });
+  it("com 10 módulos da IA usa os dela e põe o de tamanhos (fora de Beleza)", () => {
+    const r = juntarRoteiroIa({ ganchos: [{ texto: "g" }], modulos: Array.from({ length: 9 }, (_, i) => `M${i}: "x"`), ctas: ["c"] }, produto, curadoriaComTemplates());
+    expect(r.modulos).toHaveLength(10);
+    expect(r.modulos.at(-1)).toMatchObject({ obrig: true });
+  });
+  it("lixo devolve o banco", () => {
+    const r = juntarRoteiroIa("oi", produto, curadoriaComTemplates());
+    expect(r.origem).toBe("banco");
+    expect(r.ganchos).toEqual(roteiroDoBanco(produto, curadoriaComTemplates()).ganchos);
+  });
+});
+
+describe("copiarRoteiro", () => {
+  it("copia com o nome novo e origem similar", () => {
+    const de = roteiroExemplo();
+    const r = copiarRoteiro(de, "Vestido");
+    expect(r).toMatchObject({ nome: "Vestido", origem: "similar", ganchos: de.ganchos });
+    r.ganchos[0].texto = "mudou";
+    expect(de.ganchos[0].texto).not.toBe("mudou");
+  });
+});

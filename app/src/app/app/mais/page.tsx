@@ -4,13 +4,16 @@ import { Card } from "@/design-system";
 import { exigirUsuario, minhasCreators } from "@/lib/auth/usuario";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { BotaoSair } from "../_componentes/BotaoSair";
+import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { Avisos } from "./_componentes/Avisos";
+import { LinkAgenda } from "./_componentes/LinkAgenda";
 import { trocarCreator } from "./acoes";
 
 export const metadata: Metadata = { title: "Mais", robots: { index: false, follow: false } };
 
 async function Conteudo() {
   const [usuario, lista, atual] = await Promise.all([exigirUsuario(), minhasCreators(), creatorAtual()]);
+  const token = atual ? (await criarClienteAdmin().rpc("token_feed", { p_user: usuario.id, p_creator: atual.id })).data ?? null : null;
   return (
     <main className="app-pagina">
       <h1 className="h1">Mais</h1>
@@ -27,6 +30,7 @@ async function Conteudo() {
         </Card>
       ) : null}
       <Avisos />
+      {atual ? <LinkAgenda tokenInicial={token} /> : null}
       <Card>
         <h2 className="h3">Conta</h2>
         <p className="body-sm" style={{ color: "var(--text-2)", margin: "var(--space-2) 0 var(--space-3)" }}>

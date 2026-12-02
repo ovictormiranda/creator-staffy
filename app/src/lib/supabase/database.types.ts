@@ -929,6 +929,10 @@ export type Database = {
         Args: { p_compromisso: string; p_inicio: string }
         Returns: boolean
       }
+      token_feed: {
+        Args: { p_creator: string; p_user: string }
+        Returns: string | null
+      }
       trocar_token_feed: {
         Args: { p_creator: string; p_user: string }
         Returns: string

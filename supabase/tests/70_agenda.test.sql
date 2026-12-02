@@ -84,9 +84,12 @@ BEGIN
   SELECT creator_id INTO c FROM membros WHERE user_id = u;
   ASSERT NOT has_function_privilege('authenticated', 'public.trocar_token_feed(uuid, uuid)', 'EXECUTE'), 'authenticated troca token';
   ASSERT NOT has_function_privilege('authenticated', 'public.registrar_aviso(uuid, timestamptz)', 'EXECUTE'), 'authenticated registra aviso';
+  ASSERT NOT has_function_privilege('authenticated', 'public.token_feed(uuid, uuid)', 'EXECUTE'), 'authenticated lê token';
+  ASSERT token_feed(u, c) IS NULL, 'sem token ainda';
   t1 := trocar_token_feed(u, c);
   ASSERT length(t1) >= 40, 'token curto';
   SELECT * INTO r FROM dono_do_feed(t1); ASSERT r.user_id = u AND r.creator_id = c, 'feed não achou o dono';
+  ASSERT token_feed(u, c) = t1, 'token_feed deveria devolver o token atual';
   t2 := trocar_token_feed(u, c);
   ASSERT t1 <> t2, 'token deveria mudar';
   SELECT * INTO r FROM dono_do_feed(t1); ASSERT r.user_id IS NULL, 'token antigo ainda vale';

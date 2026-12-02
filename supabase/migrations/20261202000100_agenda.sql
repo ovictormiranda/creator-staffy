@@ -165,6 +165,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
    WHERE f.token = p_token
 $$;
 
+CREATE FUNCTION public.token_feed(p_user uuid, p_creator uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT f.token FROM privado.agenda_feed f WHERE f.user_id = p_user AND f.creator_id = p_creator
+$$;
+
 -- true só para quem registrou primeiro: o aviso sai uma vez, mesmo com dois disparos ao mesmo tempo.
 CREATE FUNCTION public.registrar_aviso(p_compromisso uuid, p_inicio timestamptz) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
@@ -174,7 +179,7 @@ BEGIN
   RETURN FOUND;
 END $$;
 
-REVOKE ALL ON FUNCTION public.trocar_token_feed(uuid, uuid), public.dono_do_feed(text), public.registrar_aviso(uuid, timestamptz)
+REVOKE ALL ON FUNCTION public.trocar_token_feed(uuid, uuid), public.token_feed(uuid, uuid), public.dono_do_feed(text), public.registrar_aviso(uuid, timestamptz)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.trocar_token_feed(uuid, uuid), public.dono_do_feed(text), public.registrar_aviso(uuid, timestamptz)
+GRANT EXECUTE ON FUNCTION public.trocar_token_feed(uuid, uuid), public.token_feed(uuid, uuid), public.dono_do_feed(text), public.registrar_aviso(uuid, timestamptz)
   TO service_role;

@@ -928,6 +928,14 @@ export type Database = {
         Args: { p_id: string; p_base: string; p_status: string; p_config: Json; p_roteiro: Json; p_tempos: Json; p_eventos: Json }
         Returns: Json
       }
+      mandar_para_edicao: {
+        Args: { p_sessao: string }
+        Returns: string
+      }
+      marcar_editado: {
+        Args: { p_job: string }
+        Returns: undefined
+      }
       registrar_pedido_ia: {
         Args: { p_creator: string; p_tipo: string }
         Returns: boolean

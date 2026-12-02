@@ -1,0 +1,90 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+import { curadoriaExemplo, roteiroExemplo } from "./__dourado__/fixtures";
+import { tratarSessao, type DepsSessao } from "./rotas";
+
+const ORIGEM = "https://creatorstaffy.com.br";
+const C = "11111111-1111-4111-8111-111111111111";
+const P = "66666666-6666-4666-8666-666666666666";
+const P2 = "77777777-7777-4777-8777-777777777777";
+const G = "55555555-5555-4555-8555-555555555555";
+const S = "44444444-4444-4444-8444-444444444444";
+const pedido = (acao: string, corpo: unknown, extra: Record<string, string> = {}) =>
+  new Request(`${ORIGEM}/api/sessao/${acao}`, { method: "POST", headers: { origin: ORIGEM, "content-type": "application/json", ...extra }, body: JSON.stringify(corpo) });
+
+function montar(o: { papel?: string; roteiro?: boolean; salvar?: Awaited<ReturnType<DepsSessao["salvar"]>> } = {}) {
+  const deps: DepsSessao = {
+    usuario: async () => ({ id: "u" }),
+    creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
+    produtoDoCompromisso: vi.fn(async () => P2),
+    roteiroAtual: vi.fn(async () => (o.roteiro === false ? null : roteiroExemplo())),
+    curadoria: vi.fn(async () => curadoriaExemplo()),
+    preparar: vi.fn(async () => S),
+    salvar: vi.fn(async () => o.salvar ?? { ok: true as const, updatedAt: "2026-12-03T10:00:00.123456+00:00" }),
+    log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  };
+  return deps;
+}
+const salvarCorpo = (extra: Record<string, unknown> = {}) => ({
+  id: S, base: "2026-12-03T09:00:00.000001+00:00", status: "preparando", config: { cen: 2 }, roteiro: { ganchos: [] }, tempos: { prep_ini: 1 },
+  eventos: [{ tipo: "editar", alvo_tipo: "sessao.ganchos", alvo_id: `${S}#0`, antes: "a", depois: "b" }], ...extra,
+});
+
+describe("criar", () => {
+  it("gravação da agenda: usa o produto da gravação e monta a sessão nova", async () => {
+    const d = montar();
+    const r = await tratarSessao("criar", pedido("criar", { compromissoId: G, inicioOriginal: "2026-12-05T12:00:00Z", produtoId: P }), d);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ id: S });
+    expect(d.roteiroAtual).toHaveBeenCalledWith(P2);
+    expect(d.preparar).toHaveBeenCalledWith(
+      expect.objectContaining({ compromissoId: G, inicioOriginal: "2026-12-05T12:00:00.000Z", produtoId: P2, tipo: "normal", roteiro: expect.objectContaining({ mod_sel: expect.any(Array) }), config: expect.objectContaining({ nvid: 30, corpo: "12", cen: null }) }),
+    );
+  });
+  it("produto sem roteiro → 409 sem_roteiro", async () => {
+    const r = await tratarSessao("criar", pedido("criar", { produtoId: P }), montar({ roteiro: false }));
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ erro: "sem_roteiro" });
+  });
+  it("vídeo único com formato do produto", async () => {
+    const d = montar();
+    expect((await tratarSessao("criar", pedido("criar", { produtoId: P, tipo: "unico", formato: "tryon" }), d)).status).toBe(200);
+    expect(d.preparar).toHaveBeenCalledWith(expect.objectContaining({ compromissoId: null, tipo: "unico", config: expect.objectContaining({ tipo: "unico", formato: "tryon" }) }));
+    expect((await tratarSessao("criar", pedido("criar", { produtoId: P, tipo: "unico", formato: "xx" }), d)).status).toBe(400);
+  });
+  it("mentora → 403", async () => {
+    expect((await tratarSessao("criar", pedido("criar", { produtoId: P }), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+  it("gravação que não aparece para quem pediu → 404", async () => {
+    const d = montar();
+    vi.mocked(d.produtoDoCompromisso).mockResolvedValueOnce(null);
+    expect((await tratarSessao("criar", pedido("criar", { compromissoId: G, produtoId: P }), d)).status).toBe(404);
+  });
+});
+
+describe("salvar", () => {
+  it("repassa e devolve a versão nova", async () => {
+    const d = montar();
+    const r = await tratarSessao("salvar", pedido("salvar", salvarCorpo()), d);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ updated_at: "2026-12-03T10:00:00.123456+00:00" });
+    expect(d.salvar).toHaveBeenCalledWith(expect.objectContaining({ id: S, base: "2026-12-03T09:00:00.000001+00:00", status: "preparando" }));
+  });
+  it("versão diferente → 409 com a sessão atual", async () => {
+    const atual = { id: S, status: "preparando", config: {}, roteiro: {}, tempos: {}, updated_at: "x" };
+    const r = await tratarSessao("salvar", pedido("salvar", salvarCorpo()), montar({ salvar: { ok: false, sessao: atual } }));
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ sessao: atual });
+  });
+  it("corpo inválido → 400; status fora da preparação → 400; grande demais → 413", async () => {
+    const d = montar();
+    expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo({ config: "x" })), d)).status).toBe(400);
+    expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo({ status: "gravando" })), d)).status).toBe(400);
+    expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo({ eventos: [{ tipo: "apagar" }] })), d)).status).toBe(400);
+    expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo(), { "content-length": String(300 * 1024) }), d)).status).toBe(413);
+    expect(d.salvar).not.toHaveBeenCalled();
+  });
+  it("mentora → 403", async () => {
+    expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo()), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+});

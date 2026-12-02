@@ -1,0 +1,113 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { curadoriaExemplo, roteiroExemplo } from "./__dourado__/fixtures";
+import { aplicar } from "./acoes";
+import { novaSessao, separar } from "./sessao";
+import type { Sessao } from "./tipos";
+import { useSalvamento } from "./useSalvamento";
+
+const ctx = { roteiro: roteiroExemplo(), curadoria: curadoriaExemplo() };
+const S = "44444444-4444-4444-8444-444444444444";
+const base = (): Sessao => ({ ...novaSessao(roteiroExemplo(), 1000), id: S, tipo: "normal", produto_id: "p" }) as Sessao;
+const V0 = "2026-12-03T10:00:00.000001+00:00";
+const resposta = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
+const corpoDe = (f: ReturnType<typeof vi.fn>, n: number) => JSON.parse((f.mock.calls[n][1] as RequestInit).body as string);
+
+let fetchMock: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  vi.useFakeTimers();
+  fetchMock = vi.fn(async () => resposta(200, { updated_at: "v1" }));
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("useSalvamento", () => {
+  it("3 ações em 500 ms viram 1 salvamento, 1 s depois da última, com os eventos", async () => {
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => {
+      result.current.despachar({ t: "trocar", kind: "ganchos", k: 0 });
+    });
+    await act(async () => vi.advanceTimersByTime(250));
+    act(() => {
+      result.current.despachar({ t: "trocar", kind: "ctas", k: 0 });
+      result.current.despachar({ t: "plano", cen: 2 });
+    });
+    await act(async () => vi.advanceTimersByTime(900));
+    expect(fetchMock).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(200));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const corpo = corpoDe(fetchMock, 0);
+    expect(corpo).toMatchObject({ id: S, base: V0, status: "preparando", config: expect.objectContaining({ cen: 2 }) });
+    expect(corpo.eventos.map((e: { tipo: string }) => e.tipo)).toEqual(["trocar", "trocar", "plano"]);
+    expect(result.current.estado).toBe("salvo");
+    expect(result.current.sessao.cen).toBe(2);
+  });
+
+  it("conflito: pega a versão do outro aparelho, reaplica as mudanças dela e salva de novo", async () => {
+    const doOutro = aplicar(base(), { t: "trocar", kind: "ctas", k: 1 }, ctx).sessao;
+    const linhaOutro = { id: S, ...separar(doOutro), updated_at: "v-outro" };
+    fetchMock.mockResolvedValueOnce(resposta(409, { sessao: linhaOutro })).mockResolvedValueOnce(resposta(200, { updated_at: "v2" }));
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => {
+      result.current.despachar({ t: "editar", kind: "ganchos", k: 0, valores: { texto: "Meu gancho" } });
+    });
+    await act(async () => vi.advanceTimersByTime(1100));
+    await act(async () => vi.advanceTimersByTime(10));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const segundo = corpoDe(fetchMock, 1);
+    expect(segundo.base).toBe("v-outro");
+    expect(segundo.roteiro.ganchos[0].hist.at(-1).texto).toBe("Meu gancho");
+    expect(segundo.roteiro.ctas[1].i).toBe(1);
+    expect(segundo.eventos).toHaveLength(1);
+    expect(result.current.sessao.ganchos[0].hist.at(-1)?.texto).toBe("Meu gancho");
+    expect(result.current.sessao.ctas[1].i).toBe(1);
+    expect(result.current.estado).toBe("atualizado");
+  });
+
+  it("ação durante um salvamento espera a próxima rodada, com a base nova", async () => {
+    let soltar: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (soltar = r)));
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => void result.current.despachar({ t: "plano", cen: 3 }));
+    await act(async () => vi.advanceTimersByTime(1100));
+    act(() => void result.current.despachar({ t: "trocar", kind: "ganchos", k: 1 }));
+    await act(async () => soltar(resposta(200, { updated_at: "v1" })));
+    await act(async () => vi.advanceTimersByTime(1100));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const segundo = corpoDe(fetchMock, 1);
+    expect(segundo.base).toBe("v1");
+    expect(segundo.eventos.map((e: { tipo: string }) => e.tipo)).toEqual(["trocar"]);
+  });
+
+  it("ao esconder a aba salva na hora com keepalive", async () => {
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => void result.current.despachar({ t: "plano", cen: 2 }));
+    await act(async () => window.dispatchEvent(new Event("pagehide")));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0][1] as RequestInit).keepalive).toBe(true);
+  });
+
+  it("mentora: nada muda e nada é salvo", async () => {
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: false }));
+    act(() => void result.current.despachar({ t: "plano", cen: 2 }));
+    await act(async () => vi.advanceTimersByTime(2000));
+    await act(async () => window.dispatchEvent(new Event("pagehide")));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.current.sessao.cen).toBeNull();
+  });
+
+  it("falha de rede: mostra erro e tenta de novo sem perder a mudança", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("rede"));
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => void result.current.despachar({ t: "plano", cen: 2 }));
+    await act(async () => vi.advanceTimersByTime(1100));
+    expect(result.current.estado).toBe("erro");
+    await act(async () => vi.advanceTimersByTime(5100));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(corpoDe(fetchMock, 1).config.cen).toBe(2);
+    expect(result.current.estado).toBe("salvo");
+  });
+});

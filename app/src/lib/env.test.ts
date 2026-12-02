@@ -13,6 +13,9 @@ const servidorCompleto = {
   TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
   OPERADOR_EMAIL: "operador@example.com",
   CRON_SECRET: "c".repeat(64),
+  VAPID_PRIVATE_KEY: "vapid-privada",
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: "vapid-publica",
+  AVISOS_SECRET: "a".repeat(64),
 };
 
 const publicoCompleto = {

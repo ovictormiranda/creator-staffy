@@ -4,6 +4,7 @@ import { Card } from "@/design-system";
 import { exigirUsuario, minhasCreators } from "@/lib/auth/usuario";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { BotaoSair } from "../_componentes/BotaoSair";
+import { Avisos } from "./_componentes/Avisos";
 import { trocarCreator } from "./acoes";
 
 export const metadata: Metadata = { title: "Mais", robots: { index: false, follow: false } };
@@ -25,6 +26,7 @@ async function Conteudo() {
           </form>
         </Card>
       ) : null}
+      <Avisos />
       <Card>
         <h2 className="h3">Conta</h2>
         <p className="body-sm" style={{ color: "var(--text-2)", margin: "var(--space-2) 0 var(--space-3)" }}>

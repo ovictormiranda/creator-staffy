@@ -17,6 +17,10 @@ const schema = z.object({
   OPERADOR_EMAIL: z.email(),
   // Vercel Cron manda "Authorization: Bearer <CRON_SECRET>" para as rotinas em /api/cron.
   CRON_SECRET: z.string().min(32),
+  // Avisos push (Web Push): chave privada VAPID e segredo que o pg_cron manda como Bearer.
+  VAPID_PRIVATE_KEY: naoVazio,
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: naoVazio,
+  AVISOS_SECRET: z.string().min(32),
   // Modelo da frase do dia (opcional).
   ANTHROPIC_MODEL: z.string().min(1).default("claude-haiku-4-5"),
 });

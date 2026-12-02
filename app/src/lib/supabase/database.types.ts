@@ -84,6 +84,7 @@ export type Database = {
           novo_inicio: string | null
           novo_fim: string | null
           status: string | null
+          sessao_id: string | null
           marcado_em: string | null
           created_at: string
           updated_at: string
@@ -96,6 +97,7 @@ export type Database = {
           novo_inicio?: string | null
           novo_fim?: string | null
           status?: string | null
+          sessao_id?: string | null
           marcado_em?: string | null
           created_at?: string
           updated_at?: string
@@ -108,6 +110,7 @@ export type Database = {
           novo_inicio?: string | null
           novo_fim?: string | null
           status?: string | null
+          sessao_id?: string | null
           marcado_em?: string | null
           created_at?: string
           updated_at?: string
@@ -917,6 +920,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      preparar_sessao: {
+        Args: { p_compromisso: string | null; p_inicio_original: string | null; p_produto: string; p_tipo: string; p_config: Json; p_roteiro: Json; p_tempos: Json }
+        Returns: string
+      }
+      salvar_sessao: {
+        Args: { p_id: string; p_base: string; p_status: string; p_config: Json; p_roteiro: Json; p_tempos: Json; p_eventos: Json }
+        Returns: Json
+      }
+      registrar_pedido_ia: {
+        Args: { p_creator: string; p_tipo: string }
+        Returns: boolean
+      }
       arquivos_para_apagar: {
         Args: { p_antes: string }
         Returns: { chaves: string[]; id: string; tabela: string }[]

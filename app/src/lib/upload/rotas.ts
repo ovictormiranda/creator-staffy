@@ -24,8 +24,8 @@ export interface BrutoLido {
 
 export interface DepsUpload {
   usuario(): Promise<{ id: string } | null>;
-  /** Sessão em que quem está logado pode escrever (dona ou operador), ou null. */
-  sessaoComEscrita(sessaoId: string): Promise<{ creatorId: string } | null>;
+  /** Sessão em que quem está logado pode escrever (dona ou operador), com a etapa e se há pedido de edição na fila; ou null. */
+  sessaoComEscrita(sessaoId: string): Promise<{ creatorId: string; status?: string; pedidoNaFila?: boolean } | null>;
   brutos: {
     criar(b: { id: string; creatorId: string; sessaoId: string; nome: string; tamanho: number; chave: string; uploadId: string; ordem: number }): Promise<void>;
     ler(id: string): Promise<BrutoLido | null>;
@@ -98,6 +98,8 @@ async function iniciar(d: z.infer<typeof esquemas.iniciar>, deps: DepsUpload): P
   }
   const sessao = await deps.sessaoComEscrita(d.sessaoId);
   if (!sessao) return naoEncontrado();
+  // 07c1: arquivo novo só com a sessão esperando o bruto, ou já mandada com o pedido ainda na fila
+  if (!(sessao.status === "bruto" || (sessao.status === "gravado" && sessao.pedidoNaFila))) return json(409, { erro: "etapa" });
   const brutoId = deps.novoId();
   const chave = chaveBruto(sessao.creatorId, d.sessaoId, brutoId, d.nome);
   const tipo = d.tipo.toLowerCase() || (ext === "mov" ? "video/quicktime" : "video/mp4");

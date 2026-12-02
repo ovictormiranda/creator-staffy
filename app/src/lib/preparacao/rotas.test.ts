@@ -12,7 +12,7 @@ const S = "44444444-4444-4444-8444-444444444444";
 const pedido = (acao: string, corpo: unknown, extra: Record<string, string> = {}) =>
   new Request(`${ORIGEM}/api/sessao/${acao}`, { method: "POST", headers: { origin: ORIGEM, "content-type": "application/json", ...extra }, body: JSON.stringify(corpo) });
 
-function montar(o: { papel?: string; roteiro?: boolean; salvar?: Awaited<ReturnType<DepsSessao["salvar"]>> } = {}) {
+function montar(o: { papel?: string; roteiro?: boolean; mandar?: boolean; salvar?: Awaited<ReturnType<DepsSessao["salvar"]>> } = {}) {
   const deps: DepsSessao = {
     usuario: async () => ({ id: "u" }),
     creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
@@ -21,6 +21,11 @@ function montar(o: { papel?: string; roteiro?: boolean; salvar?: Awaited<ReturnT
     curadoria: vi.fn(async () => curadoriaExemplo()),
     preparar: vi.fn(async () => S),
     salvar: vi.fn(async () => o.salvar ?? { ok: true as const, updatedAt: "2026-12-03T10:00:00.123456+00:00" }),
+    mandar: vi.fn(async () => (o.mandar === false ? null : "job-1")),
+    editado: vi.fn(async () => {}),
+    nomeDoProduto: vi.fn(async (id: string) => (id === P ? "Blusa" : null)),
+    criarAvulso: vi.fn(async () => S),
+    ler: vi.fn(async (id: string) => (id === S ? { id: S, status: "gravando", config: {}, roteiro: {}, tempos: {}, updated_at: "v9" } : null)),
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
   return deps;
@@ -86,5 +91,46 @@ describe("salvar", () => {
   });
   it("mentora → 403", async () => {
     expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo()), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+});
+
+describe("mandar, editado, avulso e ler (07c1)", () => {
+  const J = "88888888-8888-4888-8888-888888888888";
+  it("mandar devolve o pedido; sem bruto pronto → 409 sem_bruto; mentora → 403", async () => {
+    const r = await tratarSessao("mandar", pedido("mandar", { id: S }), montar());
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ jobId: "job-1" });
+    const sem = await tratarSessao("mandar", pedido("mandar", { id: S }), montar({ mandar: false }));
+    expect(sem.status).toBe(409);
+    expect(await sem.json()).toEqual({ erro: "sem_bruto" });
+    expect((await tratarSessao("mandar", pedido("mandar", { id: S }), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+  it("editado repassa o pedido; mentora → 403", async () => {
+    const d = montar();
+    expect((await tratarSessao("editado", pedido("editado", { jobId: J }), d)).status).toBe(200);
+    expect(d.editado).toHaveBeenCalledWith(J);
+    expect((await tratarSessao("editado", pedido("editado", { jobId: J }), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+  const pedidoAvulso = { o_que: { cortes: true, audio: true, textos: true, curto: false }, obs: "deixar mais dinâmico" };
+  it("avulso sem produto e sem nome → 400; com nome cria com o pedido", async () => {
+    const d = montar();
+    expect((await tratarSessao("avulso", pedido("avulso", { pedido: pedidoAvulso }), d)).status).toBe(400);
+    const r = await tratarSessao("avulso", pedido("avulso", { nome: "Biquíni listrado", pedido: pedidoAvulso }), d);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ id: S });
+    expect(d.criarAvulso).toHaveBeenCalledWith(C, { produtoId: null, produtoNome: "Biquíni listrado", pedido: pedidoAvulso });
+  });
+  it("avulso com produto usa o nome do produto; produto que não aparece → 404; mentora → 403", async () => {
+    const d = montar();
+    await tratarSessao("avulso", pedido("avulso", { produtoId: P, pedido: pedidoAvulso }), d);
+    expect(d.criarAvulso).toHaveBeenCalledWith(C, { produtoId: P, produtoNome: "Blusa · avulso", pedido: pedidoAvulso });
+    expect((await tratarSessao("avulso", pedido("avulso", { produtoId: P2, pedido: pedidoAvulso }), d)).status).toBe(404);
+    expect((await tratarSessao("avulso", pedido("avulso", { nome: "Biquíni", pedido: pedidoAvulso }), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+  it("ler devolve a versão atual (mentora também lê)", async () => {
+    const r = await tratarSessao("ler", pedido("ler", { id: S }), montar({ papel: "mentora" }));
+    expect(r.status).toBe(200);
+    expect((await r.json()).sessao.updated_at).toBe("v9");
+    expect((await tratarSessao("ler", pedido("ler", { id: P }), montar())).status).toBe(404);
   });
 });

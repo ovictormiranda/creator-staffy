@@ -18,7 +18,7 @@ function pedido(acao: string, corpo: unknown) {
   });
 }
 
-function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<BrutoLido> | null; tamanhoNoR2?: number | null } = {}) {
+function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<BrutoLido> | null; tamanhoNoR2?: number | null; status?: string; pedidoNaFila?: boolean } = {}) {
   const bruto: BrutoLido | null =
     opcoes.bruto === null
       ? null
@@ -36,7 +36,7 @@ function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const deps: DepsUpload = {
     usuario: async () => (opcoes.usuario === false ? null : { id: U }),
-    sessaoComEscrita: vi.fn(async (id: string) => (opcoes.escrita === false || id !== S ? null : { creatorId: C })),
+    sessaoComEscrita: vi.fn(async (id: string) => (opcoes.escrita === false || id !== S ? null : { creatorId: C, status: opcoes.status ?? "bruto", pedidoNaFila: opcoes.pedidoNaFila ?? false })),
     brutos: { criar: vi.fn(async () => {}), ler: vi.fn(async () => bruto), marcar: vi.fn(async () => {}) },
     r2,
     novoId: () => B,
@@ -48,6 +48,13 @@ function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<
 const iniciar = (extra: Record<string, unknown> = {}) => ({ sessaoId: S, nome: "IMG_0001.MOV", tamanho: 2 * GB, tipo: "video/quicktime", ordem: 1, ...extra });
 
 describe("iniciar", () => {
+  it("só aceita sessão com o bruto, ou já mandada com o pedido na fila (07c1)", async () => {
+    expect((await tratarUpload("iniciar", pedido("iniciar", iniciar()), montar({ status: "preparando" }).deps)).status).toBe(409);
+    expect((await tratarUpload("iniciar", pedido("iniciar", iniciar()), montar({ status: "gravado" }).deps)).status).toBe(409);
+    expect((await tratarUpload("iniciar", pedido("iniciar", iniciar()), montar({ status: "gravado", pedidoNaFila: true }).deps)).status).toBe(200);
+    expect((await tratarUpload("iniciar", pedido("iniciar", iniciar()), montar({ status: "bruto" }).deps)).status).toBe(200);
+  });
+
   it("cria o envio e o bruto, com a chave gerada no servidor", async () => {
     const { deps, r2 } = montar();
     const r = await tratarUpload("iniciar", pedido("iniciar", iniciar()), deps);

@@ -24,14 +24,16 @@ export function depsUploadReais(): DepsUpload {
       const supabase = await criarClienteServidor();
       const { data } = await supabase
         .from("sessoes")
-        .select("creator_id")
+        .select("creator_id, status")
         .eq("id", sessaoId)
         .is("deleted_at", null)
         .is("na_lixeira_em", null)
         .maybeSingle();
       if (!data) return null;
       const papel = await papelNaCreator(data.creator_id);
-      return papel === "dona" || papel === "operador" ? { creatorId: data.creator_id } : null;
+      if (papel !== "dona" && papel !== "operador") return null;
+      const { count } = await supabase.from("jobs").select("id", { count: "exact", head: true }).eq("sessao_id", sessaoId).eq("status", "na_fila").is("deleted_at", null);
+      return { creatorId: data.creator_id, status: data.status, pedidoNaFila: (count ?? 0) > 0 };
     },
     brutos: {
       async criar(b) {

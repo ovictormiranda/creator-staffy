@@ -57,6 +57,48 @@ export function depsSessaoReais(): DepsSessao {
       const r = data as unknown as { ok: boolean; updated_at?: string; sessao?: LinhaConflito };
       return r.ok ? { ok: true, updatedAt: String(r.updated_at) } : { ok: false, sessao: r.sessao as LinhaConflito };
     },
+    async mandar(sessaoId) {
+      const supabase = await criarClienteServidor();
+      const { data, error } = await supabase.rpc("mandar_para_edicao", { p_sessao: sessaoId });
+      if (error) {
+        if (error.code === "23514") return null;
+        throw new Error("não deu para mandar para edição");
+      }
+      return data;
+    },
+    async editado(jobId) {
+      const supabase = await criarClienteServidor();
+      const { error } = await supabase.rpc("marcar_editado", { p_job: jobId });
+      if (error) throw new Error("não deu para marcar como editado");
+    },
+    async nomeDoProduto(id) {
+      const supabase = await criarClienteServidor();
+      const { data } = await supabase.from("produtos").select("nome").eq("id", id).is("deleted_at", null).maybeSingle();
+      return data?.nome ?? null;
+    },
+    async criarAvulso(creatorId, a) {
+      const supabase = await criarClienteServidor();
+      const { data, error } = await supabase
+        .from("sessoes")
+        .insert({
+          creator_id: creatorId,
+          produto_id: a.produtoId,
+          tipo: "avulso",
+          status: "bruto",
+          config: { produto_nome: a.produtoNome, pedido: a.pedido, cen_req: false, cen: 1, modo: "mesmo" } as unknown as Json,
+          roteiro: { ganchos: [], ctas: [], modulos: [], mod_sel: [], feitos: {} } as unknown as Json,
+          tempos: {},
+        })
+        .select("id")
+        .single();
+      if (error || !data) throw new Error("não deu para criar o avulso");
+      return data.id;
+    },
+    async ler(id) {
+      const supabase = await criarClienteServidor();
+      const { data } = await supabase.from("sessoes").select("id, status, config, roteiro, tempos, updated_at").eq("id", id).is("deleted_at", null).maybeSingle();
+      return data ?? null;
+    },
     log: childLogger({ rota: "api/sessao" }),
   };
 }

@@ -42,10 +42,21 @@ export interface DepsSessao {
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
   preparar(p: Preparar): Promise<string>;
   salvar(p: Salvar): Promise<{ ok: true; updatedAt: string } | { ok: false; sessao: LinhaConflito }>;
+  /** mandar_para_edicao; null quando o banco recusa (sem bruto pronto, etapa errada). */
+  mandar(sessaoId: string): Promise<string | null>;
+  editado(jobId: string): Promise<void>;
+  /** Nome do produto, lido com o RLS (null se não aparece). */
+  nomeDoProduto(id: string): Promise<string | null>;
+  criarAvulso(creatorId: string, a: { produtoId: string | null; produtoNome: string; pedido: PedidoAvulso }): Promise<string>;
+  ler(id: string): Promise<LinhaConflito | null>;
   log: Pick<Logger, "info" | "warn" | "error">;
 }
-export type AcaoSessao = "criar" | "salvar";
-export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar"];
+export interface PedidoAvulso {
+  o_que: { cortes: boolean; audio: boolean; textos: boolean; curto: boolean };
+  obs: string;
+}
+export type AcaoSessao = "criar" | "salvar" | "mandar" | "editado" | "avulso" | "ler";
+export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar", "mandar", "editado", "avulso", "ler"];
 
 const id = z.uuid();
 const objeto = z.record(z.string(), z.unknown());
@@ -76,6 +87,19 @@ const esquemas = {
       )
       .max(500),
   }),
+  mandar: z.object({ id }),
+  editado: z.object({ jobId: id }),
+  avulso: z
+    .object({
+      produtoId: id.optional(),
+      nome: z.string().transform((t) => t.trim().replace(/\s+/g, " ")).pipe(z.string().min(3).max(120)).optional(),
+      pedido: z.object({
+        o_que: z.object({ cortes: z.boolean(), audio: z.boolean(), textos: z.boolean(), curto: z.boolean() }),
+        obs: z.string().trim().max(500),
+      }),
+    })
+    .refine((a) => !!a.produtoId || !!a.nome),
+  ler: z.object({ id }),
 };
 
 /**
@@ -91,7 +115,34 @@ export async function tratarSessao(acao: AcaoSessao, req: Request, deps: DepsSes
     if (!(await deps.usuario())) return json(401, { erro: "sem_login" });
     const creator = await deps.creatorAtual();
     if (!creator) return json(404, { erro: "nao_encontrado" });
+    if (acao === "ler") {
+      const linha = await deps.ler((lido.dados as { id: string }).id);
+      return linha ? json(200, { sessao: linha }) : json(404, { erro: "nao_encontrado" });
+    }
     if (creator.papel === "mentora") return json(403, { erro: "sem_permissao" });
+
+    if (acao === "mandar") {
+      const jobId = await deps.mandar((lido.dados as { id: string }).id);
+      if (!jobId) return json(409, { erro: "sem_bruto" });
+      deps.log.info({ evento: "sessao_mandada" });
+      return json(200, { jobId });
+    }
+    if (acao === "editado") {
+      await deps.editado((lido.dados as { jobId: string }).jobId);
+      return json(200, { ok: true });
+    }
+    if (acao === "avulso") {
+      const a = lido.dados as { produtoId?: string; nome?: string; pedido: PedidoAvulso };
+      let produtoNome = a.nome ?? "";
+      if (a.produtoId) {
+        const nome = await deps.nomeDoProduto(a.produtoId);
+        if (!nome) return json(404, { erro: "nao_encontrado" });
+        produtoNome = `${nome} · avulso`;
+      }
+      const sessaoId = await deps.criarAvulso(creator.id, { produtoId: a.produtoId ?? null, produtoNome, pedido: a.pedido });
+      deps.log.info({ evento: "avulso_criado" });
+      return json(200, { id: sessaoId });
+    }
 
     if (acao === "criar") {
       const p = lido.dados as z.infer<typeof esquemas.criar>;

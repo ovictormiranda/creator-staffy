@@ -15,12 +15,15 @@ const MAX_CONFLITOS_SEGUIDOS = 3;
 function repetir(base: Sessao, fila: Acao[], ctx: Contexto) {
   let s = base;
   const eventos: EventoNovo[] = [];
+  /** só as ações que ainda mudam algo nesta versão (as outras deixaram de valer, ex.: a sessão já seguiu) */
+  const efetivas: Acao[] = [];
   for (const a of fila) {
     const r = aplicar(s, a, ctx);
+    if (r.sessao !== s) efetivas.push(a);
     s = r.sessao;
     eventos.push(...r.eventos);
   }
-  return { sessao: s, eventos };
+  return { sessao: s, eventos, efetivas };
 }
 
 /** Versão do servidor como sessão; o cronômetro (pausas) continua o deste aparelho: a pausa de outro não congela este. */
@@ -109,7 +112,16 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
           versao.current = linha.updated_at;
           emVoo.current = 0;
           houveConflito.current = true;
-          mostrar(repetir(base.current, fila.current, ctxRef.current).sessao);
+          const refeito = repetir(base.current, fila.current, ctxRef.current);
+          fila.current = refeito.efetivas;
+          mostrar(refeito.sessao);
+          if (!fila.current.length) {
+            // nada do que estava esperando vale nesta versão: fica com a do servidor
+            conflitos.current = 0;
+            houveConflito.current = false;
+            setEstado("atualizado");
+            return;
+          }
           if (++conflitos.current >= MAX_CONFLITOS_SEGUIDOS) {
             conflitos.current = 0;
             setEstado("erro");

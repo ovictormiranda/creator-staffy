@@ -97,6 +97,19 @@ describe("useSalvamento", () => {
     expect(result.current.sessao.pausas).toBeUndefined();
   });
 
+  it("conflito em que a sessão já seguiu (outro aparelho mandou para edição): ações que não valem mais caem e não trava", async () => {
+    const gravando = { ...base(), status: "gravando", rec_ini: 100 } as Sessao;
+    const mandada = { ...gravando, status: "gravado", rec_fim: 900 } as Sessao;
+    fetchMock.mockResolvedValueOnce(resposta(409, { sessao: { id: S, ...separar(mandada), updated_at: "v-mandada" } }));
+    const { result } = renderHook(() => useSalvamento({ sessao: gravando, updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => void result.current.despachar({ t: "terminei", agora: 950 }));
+    await act(async () => vi.advanceTimersByTime(1100));
+    await act(async () => vi.advanceTimersByTime(6000));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.sessao.status).toBe("gravado");
+    expect(result.current.estado).toBe("atualizado");
+  });
+
   it("fechar a aba durante um salvamento: o resto sai logo depois, com keepalive", async () => {
     let soltar: (r: Response) => void = () => {};
     fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (soltar = r)));

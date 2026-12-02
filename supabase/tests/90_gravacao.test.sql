@@ -54,6 +54,12 @@ BEGIN
   erro := testes.falha(format('SELECT marcar_editado(%L)', j1));
   ASSERT erro IS NOT NULL, 'quem não é membro não deveria marcar editado';
 
+  -- 3b. aparelho desatualizado (ainda em gravando) salvando depois do envio → conflito, não erro
+  PERFORM testes.como(dona);
+  r := salvar_sessao(s, '2000-01-01Z', 'gravando', '{}', '{}', '{}', '[]');
+  ASSERT NOT (r->>'ok')::boolean, 'base velha deveria dar conflito, mesmo com transição que não vale';
+  ASSERT r->'sessao'->>'status' = 'gravado', 'o conflito deveria devolver a etapa atual';
+
   -- 4. operador marca editado
   PERFORM testes.como(oper);
   PERFORM marcar_editado(j1);

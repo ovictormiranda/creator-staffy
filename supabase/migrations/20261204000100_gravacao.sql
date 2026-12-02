@@ -7,7 +7,8 @@ LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 DECLARE
   v_creator uuid; v_versao timestamptz; atual record; v_de text;
 BEGIN
-  SELECT status INTO v_de FROM public.sessoes WHERE id = p_id AND deleted_at IS NULL;
+  -- a regra de transição só vale para quem está na versão atual; versão velha cai no conflito (a tela reaplica)
+  SELECT status INTO v_de FROM public.sessoes WHERE id = p_id AND updated_at = p_base AND deleted_at IS NULL;
   IF v_de IS NOT NULL AND v_de <> p_status AND NOT (
        (v_de = 'preparando' AND p_status = 'pronto') OR (v_de = 'pronto' AND p_status IN ('preparando', 'gravando'))
     OR (v_de = 'gravando' AND p_status IN ('preparando', 'bruto')) OR (v_de = 'bruto' AND p_status = 'gravando')) THEN

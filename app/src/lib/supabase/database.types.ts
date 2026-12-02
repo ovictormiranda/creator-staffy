@@ -139,6 +139,9 @@ export type Database = {
       }
       brutos: {
         Row: {
+          arquivo_apagado_em: string | null
+          na_lixeira_em: string | null
+          upload_id: string | null
           created_at: string
           creator_id: string
           deleted_at: string | null
@@ -155,6 +158,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          arquivo_apagado_em?: string | null
+          na_lixeira_em?: string | null
+          upload_id?: string | null
           created_at?: string
           creator_id: string
           deleted_at?: string | null
@@ -171,6 +177,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          arquivo_apagado_em?: string | null
+          na_lixeira_em?: string | null
+          upload_id?: string | null
           created_at?: string
           creator_id?: string
           deleted_at?: string | null
@@ -581,6 +590,7 @@ export type Database = {
       }
       sessoes: {
         Row: {
+          na_lixeira_em: string | null
           config: Json
           created_at: string
           creator_id: string
@@ -596,6 +606,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          na_lixeira_em?: string | null
           config?: Json
           created_at?: string
           creator_id: string
@@ -611,6 +622,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          na_lixeira_em?: string | null
           config?: Json
           created_at?: string
           creator_id?: string
@@ -644,6 +656,9 @@ export type Database = {
       }
       videos: {
         Row: {
+          arquivo_apagado_em: string | null
+          na_lixeira_em: string | null
+          postado_em: string | null
           arquivado: boolean
           baixado_em: string | null
           capa_r2_key: string | null
@@ -666,6 +681,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          arquivo_apagado_em?: string | null
+          na_lixeira_em?: string | null
+          postado_em?: string | null
           arquivado?: boolean
           baixado_em?: string | null
           capa_r2_key?: string | null
@@ -688,6 +706,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          arquivo_apagado_em?: string | null
+          na_lixeira_em?: string | null
+          postado_em?: string | null
           arquivado?: boolean
           baixado_em?: string | null
           capa_r2_key?: string | null
@@ -731,6 +752,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      arquivos_para_apagar: {
+        Args: { p_antes: string }
+        Returns: { chaves: string[]; id: string; tabela: string }[]
+      }
+      marcar_arquivo_apagado: {
+        Args: { p_id: string; p_tabela: string }
+        Returns: undefined
+      }
       registrar_tentativa_login: {
         Args: { p_chave: string; p_janela_segundos: number; p_limite: number }
         Returns: boolean

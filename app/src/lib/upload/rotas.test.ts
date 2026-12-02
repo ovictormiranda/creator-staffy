@@ -1,0 +1,190 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+import type { R2 } from "@/lib/r2/cliente";
+import { TAMANHO_PARTE, tratarUpload, type BrutoLido, type DepsUpload } from "./rotas";
+
+const ORIGEM = "https://creatorstaffy.com.br";
+const U = "99999999-9999-4999-8999-999999999999";
+const C = "11111111-1111-4111-8111-111111111111";
+const S = "22222222-2222-4222-8222-222222222222";
+const B = "33333333-3333-4333-8333-333333333333";
+const GB = 1024 ** 3;
+
+function pedido(acao: string, corpo: unknown) {
+  return new Request(`${ORIGEM}/api/upload/${acao}`, {
+    method: "POST",
+    headers: { origin: ORIGEM, "content-type": "application/json" },
+    body: JSON.stringify(corpo),
+  });
+}
+
+function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<BrutoLido> | null; tamanhoNoR2?: number | null } = {}) {
+  const bruto: BrutoLido | null =
+    opcoes.bruto === null
+      ? null
+      : { id: B, creatorId: C, sessaoId: S, chave: `c/${C}/raw/${S}/${B}.mov`, uploadId: "up", tamanho: 2 * TAMANHO_PARTE + 10, status: "enviando", ...opcoes.bruto };
+  const r2 = {
+    criarEnvio: vi.fn(async () => "up"),
+    assinarParte: vi.fn(async (_c: string, _u: string, n: number) => `https://r2/parte/${n}`),
+    listarPartes: vi.fn(async () => [{ n: 1, etag: '"a"', bytes: TAMANHO_PARTE }]),
+    concluir: vi.fn(async () => {}),
+    cancelar: vi.fn(async () => {}),
+    tamanho: vi.fn(async () => (opcoes.tamanhoNoR2 === undefined ? bruto?.tamanho ?? 0 : opcoes.tamanhoNoR2)),
+    apagar: vi.fn(async () => {}),
+    assinarLeitura: vi.fn(async () => "x"),
+  } satisfies R2;
+  const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+  const deps: DepsUpload = {
+    usuario: async () => (opcoes.usuario === false ? null : { id: U }),
+    sessaoComEscrita: vi.fn(async (id: string) => (opcoes.escrita === false || id !== S ? null : { creatorId: C })),
+    brutos: { criar: vi.fn(async () => {}), ler: vi.fn(async () => bruto), marcar: vi.fn(async () => {}) },
+    r2,
+    novoId: () => B,
+    log,
+  };
+  return { deps, r2, log };
+}
+
+const iniciar = (extra: Record<string, unknown> = {}) => ({ sessaoId: S, nome: "IMG_0001.MOV", tamanho: 2 * GB, tipo: "video/quicktime", ordem: 1, ...extra });
+
+describe("iniciar", () => {
+  it("cria o envio e o bruto, com a chave gerada no servidor", async () => {
+    const { deps, r2 } = montar();
+    const r = await tratarUpload("iniciar", pedido("iniciar", iniciar()), deps);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ brutoId: B, tamanhoParte: 67108864, partes: 32 });
+    expect(r2.criarEnvio).toHaveBeenCalledWith(`c/${C}/raw/${S}/${B}.mov`, "video/quicktime");
+    expect(deps.brutos.criar).toHaveBeenCalledWith({
+      id: B, creatorId: C, sessaoId: S, nome: "IMG_0001.MOV", tamanho: 2 * GB, chave: `c/${C}/raw/${S}/${B}.mov`, uploadId: "up", ordem: 1,
+    });
+  });
+
+  it("iPhone com tipo vazio e .MOV maiúsculo é aceito; a chave sai .mov", async () => {
+    const { deps, r2 } = montar();
+    const r = await tratarUpload("iniciar", pedido("iniciar", iniciar({ tipo: "", nome: "Bruto 1.MOV" })), deps);
+    expect(r.status).toBe(200);
+    expect(r2.criarEnvio).toHaveBeenCalledWith(`c/${C}/raw/${S}/${B}.mov`, "video/quicktime");
+  });
+
+  it.each([
+    ["extensão .avi", { nome: "a.avi" }],
+    ["tipo de imagem", { tipo: "image/jpeg" }],
+    ["5 GB + 1 byte", { tamanho: 5 * GB + 1 }],
+    ["tamanho 0", { tamanho: 0 }],
+  ])("recusa %s com 400 arquivo", async (_n, extra) => {
+    const { deps, r2 } = montar();
+    const r = await tratarUpload("iniciar", pedido("iniciar", iniciar(extra)), deps);
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ erro: "arquivo" });
+    expect(r2.criarEnvio).not.toHaveBeenCalled();
+  });
+
+  it("aceita exatamente 5 GB", async () => {
+    const { deps } = montar();
+    expect((await tratarUpload("iniciar", pedido("iniciar", iniciar({ tamanho: 5 * GB })), deps)).status).toBe(200);
+  });
+
+  it("sem login → 401; sem escrita (mentora ou outra creator) → 404", async () => {
+    expect((await tratarUpload("iniciar", pedido("iniciar", iniciar()), montar({ usuario: false }).deps)).status).toBe(401);
+    const { deps, r2 } = montar({ escrita: false });
+    expect((await tratarUpload("iniciar", pedido("iniciar", iniciar()), deps)).status).toBe(404);
+    expect(r2.criarEnvio).not.toHaveBeenCalled();
+  });
+
+  it("o log não recebe nome do arquivo nem chave", async () => {
+    const { deps, log } = montar();
+    await tratarUpload("iniciar", pedido("iniciar", iniciar({ nome: "segredo-da-vanessa.mov" })), deps);
+    const tudo = JSON.stringify([log.info.mock.calls, log.warn.mock.calls, log.error.mock.calls]);
+    expect(tudo).not.toContain("segredo-da-vanessa");
+    expect(tudo).not.toContain(`c/${C}`);
+  });
+});
+
+describe("assinar", () => {
+  it("devolve um link por parte pedida", async () => {
+    const { deps } = montar();
+    const r = await tratarUpload("assinar", pedido("assinar", { brutoId: B, partes: [1, 3] }), deps);
+    expect(await r.json()).toEqual({ urls: [{ n: 1, url: "https://r2/parte/1" }, { n: 3, url: "https://r2/parte/3" }] });
+  });
+
+  it("parte 0 ou acima do total → 400", async () => {
+    const { deps } = montar();
+    expect((await tratarUpload("assinar", pedido("assinar", { brutoId: B, partes: [0] }), deps)).status).toBe(400);
+    expect((await tratarUpload("assinar", pedido("assinar", { brutoId: B, partes: [4] }), deps)).status).toBe(400);
+  });
+
+  it("bruto inexistente ou de outra creator → 404; já enviado → 409", async () => {
+    expect((await tratarUpload("assinar", pedido("assinar", { brutoId: B, partes: [1] }), montar({ bruto: null }).deps)).status).toBe(404);
+    expect((await tratarUpload("assinar", pedido("assinar", { brutoId: B, partes: [1] }), montar({ escrita: false }).deps)).status).toBe(404);
+    expect((await tratarUpload("assinar", pedido("assinar", { brutoId: B, partes: [1] }), montar({ bruto: { status: "enviado" } }).deps)).status).toBe(409);
+  });
+});
+
+describe("estado", () => {
+  it("lista as partes já recebidas pelo R2", async () => {
+    const { deps } = montar();
+    const r = await tratarUpload("estado", pedido("estado", { brutoId: B }), deps);
+    expect(await r.json()).toEqual({ status: "enviando", partes: [{ n: 1, etag: '"a"', bytes: TAMANHO_PARTE }] });
+  });
+});
+
+describe("concluir", () => {
+  const partes = [{ n: 1, etag: '"a"' }, { n: 2, etag: '"b"' }, { n: 3, etag: '"c"' }];
+
+  it("conclui e marca enviado; ETag com aspas repassado igual", async () => {
+    const { deps, r2 } = montar();
+    const r = await tratarUpload("concluir", pedido("concluir", { brutoId: B, partes }), deps);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ status: "enviado" });
+    expect(r2.concluir).toHaveBeenCalledWith(`c/${C}/raw/${S}/${B}.mov`, "up", partes);
+    expect(deps.brutos.marcar).toHaveBeenCalledWith(B, "enviado");
+  });
+
+  it("tamanho no R2 diferente do informado → 409, falhou e objeto apagado", async () => {
+    const { deps, r2 } = montar({ tamanhoNoR2: 123 });
+    const r = await tratarUpload("concluir", pedido("concluir", { brutoId: B, partes }), deps);
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ erro: "tamanho" });
+    expect(deps.brutos.marcar).toHaveBeenCalledWith(B, "falhou");
+    expect(r2.apagar).toHaveBeenCalledWith(`c/${C}/raw/${S}/${B}.mov`);
+    expect(deps.brutos.marcar).not.toHaveBeenCalledWith(B, "enviado");
+  });
+
+  it("faltando parte ou parte repetida → 400 sem chamar o R2", async () => {
+    const { deps, r2 } = montar();
+    expect((await tratarUpload("concluir", pedido("concluir", { brutoId: B, partes: partes.slice(0, 2) }), deps)).status).toBe(400);
+    expect((await tratarUpload("concluir", pedido("concluir", { brutoId: B, partes: [partes[0], partes[0], partes[2]] }), deps)).status).toBe(400);
+    expect(r2.concluir).not.toHaveBeenCalled();
+  });
+
+  it("repetir o concluir de um bruto já enviado responde enviado sem refazer", async () => {
+    const { deps, r2 } = montar({ bruto: { status: "enviado" } });
+    const r = await tratarUpload("concluir", pedido("concluir", { brutoId: B, partes }), deps);
+    expect(await r.json()).toEqual({ status: "enviado" });
+    expect(r2.concluir).not.toHaveBeenCalled();
+  });
+});
+
+describe("cancelar e erros", () => {
+  it("cancelar aborta no R2 e marca falhou", async () => {
+    const { deps, r2 } = montar();
+    expect((await tratarUpload("cancelar", pedido("cancelar", { brutoId: B }), deps)).status).toBe(200);
+    expect(r2.cancelar).toHaveBeenCalledWith(`c/${C}/raw/${S}/${B}.mov`, "up");
+    expect(deps.brutos.marcar).toHaveBeenCalledWith(B, "falhou");
+  });
+
+  it("falha do R2 vira 500 sem detalhes", async () => {
+    const { deps, r2, log } = montar();
+    r2.criarEnvio.mockRejectedValueOnce(new Error("R2 POST 500"));
+    const r = await tratarUpload("iniciar", pedido("iniciar", iniciar()), deps);
+    expect(r.status).toBe(500);
+    expect(await r.json()).toEqual({ erro: "interno" });
+    expect(log.error).toHaveBeenCalled();
+  });
+
+  it("pedido de outro site → 403", async () => {
+    const { deps } = montar();
+    const req = new Request(`${ORIGEM}/api/upload/iniciar`, { method: "POST", headers: { origin: "https://x.com", "content-type": "application/json" }, body: "{}" });
+    expect((await tratarUpload("iniciar", req, deps)).status).toBe(403);
+  });
+});

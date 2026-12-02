@@ -1,0 +1,82 @@
+import type { Logger } from "pino";
+import { z } from "zod";
+import { json, lerPedidoJson } from "@/lib/http/pedido";
+import { juntarRoteiroIa } from "@/lib/preparacao/roteiro";
+import { atual } from "@/lib/preparacao/regras";
+import type { Curadoria, RoteiroProduto, Sessao } from "@/lib/preparacao/tipos";
+import { itemGancho, itemTexto, lerJson, promptItem, promptRoteiro, type TipoItem } from "./prompts";
+
+export type TipoIa = TipoItem | "roteiro";
+export const TIPOS_IA: readonly TipoIa[] = ["gancho", "modulo", "cta", "roteiro"];
+export const LIMITE_ITEM_MS = 15_000;
+export const LIMITE_ROTEIRO_MS = 45_000;
+
+export interface DepsIa {
+  usuario(): Promise<{ id: string } | null>;
+  creatorAtual(): Promise<{ id: string; papel: "dona" | "mentora" | "operador" } | null>;
+  temIa(): boolean;
+  /** Registra o pedido no limite por pessoa; false = passou do limite. */
+  registrar(creatorId: string, tipo: TipoIa): Promise<boolean>;
+  sessao(id: string): Promise<{ creatorId: string; sessao: Sessao; roteiro: RoteiroProduto | null } | null>;
+  produto(id: string): Promise<{ id: string; nome: string; nicho: string } | null>;
+  roteiroAtual(produtoId: string): Promise<RoteiroProduto | null>;
+  curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
+  /** Últimas edições de texto feitas por quem é dona da creator (o "jeito dela"). */
+  edicoesDaDona(creatorId: string): Promise<{ antes: string; depois: string }[]>;
+  gravarRoteiro(creatorId: string, produtoId: string, origem: "ia", conteudo: RoteiroProduto): Promise<void>;
+  chamar(modelo: string, prompt: string, limiteMs: number, maxTokens: number): Promise<string>;
+  modelos: { item: string; roteiro: string };
+  log: Pick<Logger, "info" | "warn" | "error">;
+}
+
+const esquemas = {
+  item: z.strictObject({ sessaoId: z.uuid() }),
+  roteiro: z.strictObject({ produtoId: z.uuid() }),
+};
+const KIND = { gancho: "ganchos", cta: "ctas", modulo: "modulos" } as const;
+
+/**
+ * POST /api/ia/<tipo>: gancho, modulo, cta (devolve um item para a tela aplicar) e roteiro (grava o roteiro do
+ * produto). Pedidos fixos; o prompt é montado aqui com o produto, os exemplos do nicho e o jeito dela de editar.
+ */
+export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promise<Response> {
+  const lido = await lerPedidoJson(req, (tipo === "roteiro" ? esquemas.roteiro : esquemas.item) as z.ZodType<Record<string, string>>);
+  if (!lido.ok) return lido.resposta;
+  try {
+    if (!(await deps.usuario())) return json(401, { erro: "sem_login" });
+    const creator = await deps.creatorAtual();
+    if (!creator) return json(404, { erro: "nao_encontrado" });
+    if (creator.papel === "mentora") return json(403, { erro: "sem_permissao" });
+    if (!deps.temIa()) return json(503, { erro: "sem_ia" });
+
+    if (tipo === "roteiro") {
+      const produto = await deps.produto(lido.dados.produtoId);
+      if (!produto) return json(404, { erro: "nao_encontrado" });
+      if (await deps.roteiroAtual(produto.id)) return json(200, { ok: true });
+      if (!(await deps.registrar(creator.id, "roteiro"))) return json(429, { erro: "limite" });
+      const cur = await deps.curadoria(creator.id, produto.nicho);
+      const texto = await deps.chamar(deps.modelos.roteiro, promptRoteiro({ nome: produto.nome, nicho: produto.nicho, refs: [], exemplos: cur.exemplos }), LIMITE_ROTEIRO_MS, 4000);
+      const conteudo = juntarRoteiroIa(lerJson(texto), produto, cur);
+      if (conteudo.origem !== "ia") return json(502, { erro: "ia" });
+      await deps.gravarRoteiro(creator.id, produto.id, "ia", conteudo);
+      deps.log.info({ evento: "ia_roteiro" });
+      return json(200, { ok: true });
+    }
+
+    const ctx = await deps.sessao(lido.dados.sessaoId);
+    if (!ctx || ctx.creatorId !== creator.id || !ctx.roteiro) return json(404, { erro: "nao_encontrado" });
+    if (!(await deps.registrar(creator.id, tipo))) return json(429, { erro: "limite" });
+    const s = ctx.sessao;
+    const kind = KIND[tipo];
+    const atuais = kind === "modulos" ? s.modulos.map((m) => m.texto) : s[kind].map((sl) => atual(sl as { hist: { texto: string }[]; i: number }).texto);
+    const [cur, edicoes] = await Promise.all([deps.curadoria(creator.id, ctx.roteiro.nicho), deps.edicoesDaDona(creator.id)]);
+    const texto = await deps.chamar(deps.modelos.item, promptItem(tipo, { produto: ctx.roteiro, atuais, exemplos: cur.exemplos, edicoes }), LIMITE_ITEM_MS, 600);
+    const lidoIa = (tipo === "gancho" ? itemGancho : itemTexto).safeParse(lerJson(texto));
+    if (!lidoIa.success) return json(502, { erro: "ia" });
+    deps.log.info({ evento: "ia_item", tipo });
+    return json(200, { item: { ...lidoIa.data, origem: "ia" } });
+  } catch (e) {
+    deps.log.warn({ evento: "ia_falha", tipo, erro: e instanceof Error ? e.name : String(e) });
+    return json(502, { erro: "ia" });
+  }
+}

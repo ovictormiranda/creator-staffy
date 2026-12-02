@@ -1,5 +1,6 @@
 import "server-only";
 import { serverEnvParcial } from "@/lib/env.server";
+import { chamarClaude } from "@/lib/ia/claude";
 import { childLogger } from "@/lib/logger";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -21,16 +22,8 @@ function depsReais(): DepsFrase {
       if (error) throw new Error("não deu para guardar a frase");
     },
     async ia(pedido) {
-      const { ANTHROPIC_API_KEY, ANTHROPIC_MODEL } = serverEnvParcial(["ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"]);
-      const resp = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 400, messages: [{ role: "user", content: pedido }] }),
-        signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
-      });
-      if (!resp.ok) throw new Error(`IA ${resp.status}`);
-      const corpo = (await resp.json()) as { content?: { type: string; text?: string }[] };
-      return corpo.content?.find((c) => c.type === "text")?.text ?? "";
+      const { ANTHROPIC_MODEL } = serverEnvParcial(["ANTHROPIC_MODEL"]);
+      return chamarClaude(ANTHROPIC_MODEL, pedido, TEMPO_LIMITE_MS, 400);
     },
     log: childLogger({ rota: "frase" }),
   };

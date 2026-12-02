@@ -12,7 +12,10 @@ export type Acao =
   | { t: "novoModulo"; texto: string }
   | { t: "plano"; cen?: number; modo?: string; corpo?: Corpo; nvid?: number }
   | { t: "ganchoExtra"; formato: string }
-  | { t: "finalizar" | "ajustar" | "pausar" | "retomar"; agora: number };
+  | { t: "finalizar" | "ajustar" | "pausar" | "retomar"; agora: number }
+  | { t: "gravar" | "voltarPrep" | "terminei" | "aindaGravando"; agora: number }
+  | { t: "feito"; k: string }
+  | { t: "cena"; i: number; texto: string };
 
 export interface EventoNovo {
   tipo: "editar" | "trocar" | "ia" | "plano" | "formato_gancho";
@@ -81,19 +84,28 @@ function ajustaG(s: Sessao, r: RoteiroProduto): string | undefined {
   }
   return undefined;
 }
-function pausada(s: Sessao) {
-  const l = s.pausas?.prep ?? [];
+type Etapa = "prep" | "rec";
+const etapaDe = (s: Sessao): Etapa | null => (s.status === "preparando" ? "prep" : s.status === "gravando" ? "rec" : null);
+function pausada(s: Sessao, e: Etapa = "prep") {
+  const l = s.pausas?.[e] ?? [];
   return l.length > 0 && l[l.length - 1][1] === null;
 }
+const fechaPausa = (s: Sessao, e: Etapa, agora: number) => {
+  const l = s.pausas?.[e];
+  if (l?.length && l[l.length - 1][1] === null) l[l.length - 1][1] = agora;
+};
 
-/** Tempo de preparação em ms, descontando as pausas (etMs do protótipo). */
-export function tempoPreparo(s: Sessao, agora: number): number {
-  if (!s.prep_ini) return 0;
-  const fim = s.prep_fim || agora;
-  let t = fim - s.prep_ini;
-  for (const [p0, p1] of s.pausas?.prep ?? []) t -= Math.max(0, Math.min(p1 || fim, fim) - p0);
+function tempoDe(ini: unknown, fimEtapa: unknown, pausas: [number, number | null][] | undefined, agora: number): number {
+  if (typeof ini !== "number" || !ini) return 0;
+  const fim = typeof fimEtapa === "number" && fimEtapa ? fimEtapa : agora;
+  let t = fim - ini;
+  for (const [p0, p1] of pausas ?? []) t -= Math.max(0, Math.min(p1 || fim, fim) - p0);
   return Math.max(0, t);
 }
+/** Tempo de preparação em ms, descontando as pausas (etMs do protótipo). */
+export const tempoPreparo = (s: Sessao, agora: number) => tempoDe(s.prep_ini, s.prep_fim, s.pausas?.prep, agora);
+/** Tempo de gravação em ms, descontando as pausas (etMs(s, "rec") do protótipo). */
+export const tempoGravacao = (s: Sessao, agora: number) => tempoDe(s.rec_ini, s.rec_fim, s.pausas?.rec, agora);
 
 export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
   const s = structuredClone(entrada);
@@ -260,7 +272,7 @@ export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
     case "finalizar": {
       const v = validarFinal(s);
       if (!v.ok) return igual(v.mensagem);
-      if (pausada(s)) s.pausas!.prep![s.pausas!.prep!.length - 1][1] = a.agora;
+      fechaPausa(s, "prep", a.agora);
       s.prep_fim = a.agora;
       s.status = "pronto";
       break;
@@ -274,14 +286,62 @@ export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
       break;
     }
     case "pausar": {
-      if (s.status !== "preparando" || pausada(s)) return igual();
+      const e = etapaDe(s);
+      if (!e || pausada(s, e)) return igual();
       s.pausas = s.pausas || {};
-      (s.pausas.prep = s.pausas.prep || []).push([a.agora, null]);
+      (s.pausas[e] = s.pausas[e] || []).push([a.agora, null]);
       break;
     }
     case "retomar": {
-      if (!pausada(s)) return igual();
-      s.pausas!.prep![s.pausas!.prep!.length - 1][1] = a.agora;
+      const e = etapaDe(s);
+      if (!e || !pausada(s, e)) return igual();
+      fechaPausa(s, e, a.agora);
+      break;
+    }
+    case "gravar": {
+      if (s.status !== "pronto") return igual();
+      if (s.rec_ini && s.rec_fim) {
+        s.pausas = s.pausas || {};
+        (s.pausas.rec = s.pausas.rec || []).push([s.rec_fim as number, a.agora]);
+        s.rec_fim = null;
+      } else s.rec_ini = a.agora;
+      s.status = "gravando";
+      break;
+    }
+    case "voltarPrep": {
+      if (s.status !== "gravando") return igual();
+      s.pausas = s.pausas || {};
+      fechaPausa(s, "rec", a.agora);
+      s.rec_fim = a.agora;
+      if (s.prep_fim) (s.pausas.prep = s.pausas.prep || []).push([s.prep_fim, a.agora]);
+      s.prep_fim = null;
+      s.status = "preparando";
+      break;
+    }
+    case "terminei": {
+      if (s.status !== "gravando") return igual();
+      s.rec_fim = a.agora;
+      s.status = "bruto";
+      break;
+    }
+    case "aindaGravando": {
+      if (s.status !== "bruto") return igual();
+      s.pausas = s.pausas || {};
+      if (s.rec_fim) (s.pausas.rec = s.pausas.rec || []).push([s.rec_fim as number, a.agora]);
+      s.rec_fim = null;
+      s.status = "gravando";
+      break;
+    }
+    case "feito": {
+      s.feitos = { ...(s.feitos ?? {}), [a.k]: !(s.feitos ?? {})[a.k] };
+      break;
+    }
+    case "cena": {
+      const b = s.beats?.[a.i];
+      const texto = a.texto.trim();
+      if (!b || !texto || texto === b.o_que) return igual();
+      ev.push({ tipo: "editar", ...alvo("beats", a.i), antes: b.o_que, depois: texto });
+      b.o_que = texto;
       break;
     }
   }

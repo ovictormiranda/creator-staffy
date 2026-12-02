@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { curadoriaExemplo, mundoProtipo, roteiroExemplo } from "./__dourado__/fixtures";
-import { aplicar, tempoPreparo, type Acao } from "./acoes";
+import { aplicar, tempoGravacao, tempoPreparo, type Acao } from "./acoes";
 import type { Sessao } from "./tipos";
 
 const prototipo = createRequire(import.meta.url)("./__dourado__/prototipo.cjs");
@@ -187,5 +187,54 @@ describe("eventos e regras do app", () => {
       expect(r.sessao).toBe(x);
       expect(r.eventos).toEqual([]);
     }
+  });
+});
+
+describe("gravação (igual ao protótipo)", () => {
+  it("gravar → voltar para a preparação → concluir → gravar de novo → terminei → ainda gravando: cronômetro continua", () => {
+    let t = 0;
+    const mundo = { ...mundoProtipo(), relogio: () => t };
+    const p = prototipo(mundo);
+    const s = { ...p.novaSessao("p1"), id: "s1", cen: 2, modo: "mesmo" } as Sessao;
+    let meu = structuredClone(limpa(s)) as Sessao;
+    const passo = (agora: number, a: Acao, f: () => void) => {
+      t = agora;
+      f();
+      meu = aplicar(meu, a, ctx).sessao;
+    };
+    passo(500, { t: "finalizar", agora: 500 }, () => p.finalizarPrep(s));
+    passo(1000, { t: "gravar", agora: 1000 }, () => p.iniciarGravacao(s));
+    passo(2000, { t: "voltarPrep", agora: 2000 }, () => p.voltarPrep(s));
+    passo(3000, { t: "finalizar", agora: 3000 }, () => p.finalizarPrep(s));
+    passo(4000, { t: "gravar", agora: 4000 }, () => p.iniciarGravacao(s));
+    passo(5000, { t: "terminei", agora: 5000 }, () => ((s.rec_fim = 5000), (s.status = "bruto")));
+    passo(6000, { t: "aindaGravando", agora: 6000 }, () => p.voltarGravacaoDoBruto(s));
+    expect(meu).toEqual(limpa(s));
+    t = 7000;
+    expect(tempoGravacao(meu, 7000)).toBe(p.etMs(s, "rec"));
+    expect(tempoGravacao(meu, 7000)).toBe(3000);
+  });
+
+  it("gravar fora de pronto não muda nada; feito alterna sem evento; pausar na gravação usa pausas.rec", () => {
+    const { s } = inicio();
+    const x = limpa(s) as Sessao;
+    expect(aplicar(x, { t: "gravar", agora: 1 }, ctx).sessao).toBe(x);
+    let r = aplicar(x, { t: "feito", k: "g2" }, ctx);
+    expect(r.sessao.feitos).toEqual({ g2: true });
+    expect(r.eventos).toEqual([]);
+    r = aplicar(r.sessao, { t: "feito", k: "g2" }, ctx);
+    expect(r.sessao.feitos).toEqual({ g2: false });
+    const gravando = { ...x, status: "gravando", rec_ini: 100 } as Sessao;
+    const pausada = aplicar(gravando, { t: "pausar", agora: 200 }, ctx).sessao;
+    expect(pausada.pausas).toEqual({ rec: [[200, null]] });
+    expect(tempoGravacao(aplicar(pausada, { t: "retomar", agora: 500 }, ctx).sessao, 600)).toBe(200);
+  });
+
+  it("editar uma cena do vídeo único gera evento", () => {
+    const p = prototipo(mundoProtipo());
+    const u = { ...p.novaSessaoUnica("p1", "tryon"), id: "u1" } as Sessao;
+    const r = aplicar(limpa(u) as Sessao, { t: "cena", i: 1, texto: "já com a peça, gira" }, ctx);
+    expect(r.sessao.beats?.[1].o_que).toBe("já com a peça, gira");
+    expect(r.eventos).toEqual([{ tipo: "editar", alvo_tipo: "sessao.beats", alvo_id: "u1#1", antes: "com a peça", depois: "já com a peça, gira" }]);
   });
 });

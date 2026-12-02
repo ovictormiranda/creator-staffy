@@ -6,7 +6,8 @@ module.exports = function prototipo(ctx) {
   const P = ctx.P || {}, DATA = ctx.DATA || {};
   const toasts = [];
   const save = () => {}, render = () => {}, toast = (t) => toasts.push(t);
-  const now = () => ctx.agora || 0;
+  const now = () => (ctx.relogio ? ctx.relogio() : ctx.agora || 0);
+  const scrollTo = () => {};
   let seq = 0; const uid = () => "s" + seq++;
   // app.js:10-12
 const NG=15, NM=8, NM_MAX=15, NC=4;
@@ -97,6 +98,22 @@ function plano(s){
 const nTakes=s=>plano(s).reduce((a,c)=>a+c.g.length+c.m.length+c.c.length,0);
   // app.js:262-262
 function ajustaG(s){const alvo=Math.max(1,ngDe(s)-(s.gextra||[]).length);while(s.ganchos.length>alvo)s.ganchos.pop();if(s.ganchos.length<alvo){const us=usados(s,'ganchos');for(const g of pool(s,'ganchos')){if(s.ganchos.length>=alvo)break;if(us.has(g.texto))continue;us.add(g.texto);s.ganchos.push({hist:[{...g}],i:0});}}if(s.ganchos.length<alvo){while(s.ganchos.length<alvo)s.ganchos.push({hist:[{tipo:'Novo',texto:'[escreva o gancho]',headline:'',acao:'',origem:'escrito'}],i:0});toast('Acabaram os ganchos prontos: escreva ou use ✨ IA nos que ficaram em branco.');}}
-  return { NG, NM, NM_MAX, NC, CORPO, MODOS, corpoDe, nvidDe, ngDe, curItem, planoAntigo, plano, nTakes, gExtras,
+  // app.js:25-26
+const ET={prep:['prep_ini','prep_fim'],rec:['rec_ini','rec_fim'],val:['val_ini','val_fim']};
+function etMs(s,e){const[a,b]=ET[e];if(!s||!s[a])return null;const fim=s[b]||now();let t=fim-s[a];for(const[p0,p1]of((s.pausas&&s.pausas[e])||[]))t-=Math.max(0,Math.min(p1||fim,fim)-p0);return Math.max(0,t);}
+  // app.js:141
+function finalizarPrep(s){if(s.tipo==='unico'){s.prep_fim=now();s.status='pronto';save(s,true);render();scrollTo(0,0);return;}{const C=corpoDe(s),nms=s.mod_sel.filter(i=>!s.modulos[i].obrig).length;if(nms<C.mods){toast('Com '+C.n+', escolha pelo menos '+C.mods+' módulos de corpo (além do tamanho). Agora: '+nms+'.');return;}}if(s.cen_req&&!s.cen){toast('Escolha quantos cenários você vai gravar.');return;}if(s.mod_sel.length<NM){toast('Escolhe pelo menos '+NM+' módulos (tem '+s.mod_sel.length+').');return;}if(s.mod_sel.length>NM_MAX){toast('Máximo de '+NM_MAX+' módulos.');return;}s.prep_fim=now();s.status='pronto';save(s,true);render();scrollTo(0,0);}
+  // app.js:142-151
+function iniciarGravacao(s){
+  if(s.rec_ini&&s.rec_fim){s.pausas=s.pausas||{};(s.pausas.rec=s.pausas.rec||[]).push([s.rec_fim,now()]);s.rec_fim=null;}   // voltou da preparação: a gravação continua de onde parou
+  else s.rec_ini=now();
+  s.status='gravando';save(s,true);render();scrollTo(0,0);}
+function voltarPrep(s){   // volta pra preparação; o tempo fora dela não conta (vira pausa)
+  s.pausas=s.pausas||{};
+  if(s.status==='gravando'){const l=(s.pausas.rec||[]);if(l.length&&!l[l.length-1][1])l[l.length-1][1]=now();s.rec_fim=now();}
+  if(s.prep_fim){(s.pausas.prep=s.pausas.prep||[]).push([s.prep_fim,now()]);}
+  s.prep_fim=null;s.status='preparando';save(s,true);render();scrollTo(0,0);}
+function voltarGravacaoDoBruto(s){s.pausas=s.pausas||{};if(s.rec_fim)(s.pausas.rec=s.pausas.rec||[]).push([s.rec_fim,now()]);s.rec_fim=null;s.status='gravando';save(s,true);render();}
+  return { finalizarPrep, ET, etMs, iniciarGravacao, voltarPrep, voltarGravacaoDoBruto, NG, NM, NM_MAX, NC, CORPO, MODOS, corpoDe, nvidDe, ngDe, curItem, planoAntigo, plano, nTakes, gExtras,
     novaSessao, novaSessaoUnica, usados, pool, trocar, anterior, toggleMod, mHist, mSet, mPool, mTrocar, mAnterior, ajustaG, toasts };
 };

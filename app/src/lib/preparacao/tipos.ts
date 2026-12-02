@@ -59,9 +59,11 @@ export interface Sessao {
   corpo?: Corpo;
   nvid?: number;
   gextra?: ItemGancho[];
-  pausas?: { prep?: Pausa[]; [k: string]: Pausa[] | undefined };
+  pausas?: { prep?: Pausa[]; rec?: Pausa[]; [k: string]: Pausa[] | undefined };
   prep_ini?: number | null;
   prep_fim?: number | null;
+  rec_ini?: number | null;
+  rec_fim?: number | null;
   beats?: Beat[];
   formato?: string;
   formato_nome?: string;

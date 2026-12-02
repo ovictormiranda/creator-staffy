@@ -67,6 +67,12 @@ describe("disparar", () => {
     await disparar(deps, as("06:45"));
     expect(enviados).toHaveLength(1);
   });
+  it("compromisso único adiado por mais de 2 dias ainda avisa no novo horário", async () => {
+    const s = serie({ inicio: paraUtc("2026-11-25", "07:00"), fim: paraUtc("2026-11-25", "08:00") });
+    const { deps, enviados } = montar([s], [{ serieId: "s1", inicioOriginal: paraUtc("2026-11-25", "07:00"), status: "adiado", novoInicio: as("07:00"), novoFim: as("08:00") }]);
+    await disparar(deps, as("06:45"));
+    expect(enviados).toHaveLength(1);
+  });
   it("inscrição recusada (410) é desativada", async () => {
     const { deps } = montar([serie()], [], 410);
     await disparar(deps, as("06:45"));

@@ -11,20 +11,29 @@ export async function carregarItens(creatorId: string, de: string, ate: string):
   const supabase = await criarClienteServidor();
   const fimJanela = paraUtc(somarDias(ate, 1), "00:00").toISOString();
   const inicioJanela = paraUtc(de, "00:00").toISOString();
-  const [c, a, p, s] = await Promise.all([
+  const colunas = "id, tipo, titulo, produto_id, sessao_id, visibilidade, aviso_min, inicio, fim, dia_inteiro, rrule, observacao";
+  const [c, movidas, a, p, s] = await Promise.all([
     supabase
       .from("compromissos")
-      .select("id, tipo, titulo, produto_id, sessao_id, visibilidade, aviso_min, inicio, fim, dia_inteiro, rrule, observacao")
+      .select(colunas)
       .eq("creator_id", creatorId)
       .is("deleted_at", null)
       .lt("inicio", fimJanela)
       .or(`rrule.not.is.null,fim.gt.${inicioJanela}`),
+    // Ocorrências movidas para dentro da janela (a série original pode estar fora dela).
+    supabase.from("compromisso_ocorrencias").select("compromisso_id").eq("creator_id", creatorId).lt("novo_inicio", fimJanela).gt("novo_fim", inicioJanela),
     supabase.from("agenda").select("dia, itens").eq("creator_id", creatorId).is("deleted_at", null).gte("dia", de).lte("dia", ate),
     supabase.from("produtos").select("id, legado_id").eq("creator_id", creatorId),
     supabase.from("sessoes").select("id, legado_id, status").eq("creator_id", creatorId),
   ]);
-  for (const r of [c, a, p, s]) if (r.error) throw new Error("não deu para ler a agenda");
-  const linhas = c.data ?? [];
+  for (const r of [c, movidas, a, p, s]) if (r.error) throw new Error("não deu para ler a agenda");
+  const linhas = [...(c.data ?? [])];
+  const faltando = [...new Set((movidas.data ?? []).map((x) => x.compromisso_id))].filter((id) => !linhas.some((l) => l.id === id));
+  if (faltando.length) {
+    const extra = await supabase.from("compromissos").select(colunas).in("id", faltando).is("deleted_at", null);
+    if (extra.error) throw new Error("não deu para ler a agenda");
+    linhas.push(...(extra.data ?? []));
+  }
   const series: (SerieAgenda & { observacao: string | null })[] = linhas.map((x) => ({
     id: x.id,
     tipo: x.tipo as TipoCompromisso,

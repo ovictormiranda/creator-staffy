@@ -14,14 +14,21 @@ function depsDisparo(): DepsDisparo {
   return {
     async series() {
       const limite = new Date(Date.now() - 2 * 86_400_000).toISOString();
-      const { data, error } = await admin
-        .from("compromissos")
-        .select("id, criado_por, titulo, inicio, fim, dia_inteiro, rrule, aviso_min")
-        .not("aviso_min", "is", null)
-        .is("deleted_at", null)
-        .or(`rrule.not.is.null,inicio.gt.${limite}`);
-      if (error) throw new Error("não deu para ler os compromissos");
-      return (data ?? []).map((x) => ({ id: x.id, criadoPor: x.criado_por, titulo: x.titulo, inicio: new Date(x.inicio), fim: new Date(x.fim), diaInteiro: x.dia_inteiro, rrule: x.rrule, avisoMin: x.aviso_min! }));
+      const colunas = "id, criado_por, titulo, inicio, fim, dia_inteiro, rrule, aviso_min";
+      const [base, movidas] = await Promise.all([
+        admin.from("compromissos").select(colunas).not("aviso_min", "is", null).is("deleted_at", null).or(`rrule.not.is.null,inicio.gt.${limite}`),
+        // Compromissos únicos adiados para perto de agora (a data original pode ser antiga).
+        admin.from("compromisso_ocorrencias").select("compromisso_id").gt("novo_inicio", limite),
+      ]);
+      if (base.error || movidas.error) throw new Error("não deu para ler os compromissos");
+      const data = [...(base.data ?? [])];
+      const faltando = [...new Set((movidas.data ?? []).map((x) => x.compromisso_id))].filter((id) => !data.some((l) => l.id === id));
+      if (faltando.length) {
+        const extra = await admin.from("compromissos").select(colunas).in("id", faltando).not("aviso_min", "is", null).is("deleted_at", null);
+        if (extra.error) throw new Error("não deu para ler os compromissos");
+        data.push(...(extra.data ?? []));
+      }
+      return data.map((x) => ({ id: x.id, criadoPor: x.criado_por, titulo: x.titulo, inicio: new Date(x.inicio), fim: new Date(x.fim), diaInteiro: x.dia_inteiro, rrule: x.rrule, avisoMin: x.aviso_min! }));
     },
     async excecoes(ids) {
       const { data, error } = await admin.from("compromisso_ocorrencias").select("compromisso_id, inicio_original, novo_inicio, novo_fim, status").in("compromisso_id", ids);

@@ -96,3 +96,17 @@ describe("cortarSerie", () => {
     expect(cortarSerie("FREQ=DAILY;COUNT=10", "2026-12-03")).toBe("FREQ=DAILY;UNTIL=20261202");
   });
 });
+
+describe("ocorrências movidas para fora da janela da original", () => {
+  it("compromisso único adiado de segunda para quarta aparece na quarta", () => {
+    const s = serie("2026-11-30", "10:00", "11:00", null);
+    const oc = expandir(s, [{ inicioOriginal: paraUtc("2026-11-30", "10:00"), status: "adiado", novoInicio: paraUtc("2026-12-02", "15:00"), novoFim: paraUtc("2026-12-02", "16:00") }], ...janela("2026-12-02", "2026-12-02"));
+    expect(oc.map((o) => [local(o.inicio), o.movida])).toEqual([["2026-12-02 15:00", true]]);
+  });
+  it("ocorrência da semana que vem antecipada para esta semana aparece nesta semana", () => {
+    const s = serie("2026-11-24", "20:00", "21:00", "FREQ=WEEKLY");
+    const oc = expandir(s, [{ inicioOriginal: paraUtc("2026-12-08", "20:00"), novoInicio: paraUtc("2026-12-03", "20:00"), novoFim: paraUtc("2026-12-03", "21:00") }], ...janela("2026-11-30", "2026-12-06"));
+    expect(oc.map((o) => [local(o.inicio), o.movida])).toEqual([["2026-12-01 20:00", false], ["2026-12-03 20:00", true]]);
+  });
+});
+

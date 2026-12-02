@@ -131,13 +131,18 @@ export function expandir(s: Serie, excecoes: Excecao[], de: Date, ate: Date): Oc
     const e = porInicio.get(inicio.getTime());
     const fim = new Date(inicio.getTime() + duracao);
     if (e?.novoInicio && e.novoFim) {
+      // Movida: no lugar original só aparece se foi adiada (riscada); a nova data sai no laço abaixo.
       if (e.status === "adiado" && toca(inicio, fim)) out.push({ serieId: s.id, inicioOriginal: inicio, inicio, fim, status: "adiado", movida: false });
-      const nova = porInicio.get(e.novoInicio.getTime());
-      const status = e.status === "adiado" ? (nova && !nova.novoInicio ? nova.status ?? null : null) : (e.status ?? null);
-      if (toca(e.novoInicio, e.novoFim)) out.push({ serieId: s.id, inicioOriginal: inicio, inicio: e.novoInicio, fim: e.novoFim, status, movida: true });
     } else if (toca(inicio, fim)) {
       out.push({ serieId: s.id, inicioOriginal: inicio, inicio, fim, status: e?.status ?? null, movida: false });
     }
+  }
+  // Novas datas das ocorrências movidas, mesmo quando a original fica fora da janela.
+  for (const e of excecoes) {
+    if (!e.novoInicio || !e.novoFim || !toca(e.novoInicio, e.novoFim)) continue;
+    const nova = porInicio.get(e.novoInicio.getTime());
+    const status = e.status === "adiado" ? (nova && !nova.novoInicio ? nova.status ?? null : null) : (e.status ?? null);
+    out.push({ serieId: s.id, inicioOriginal: e.inicioOriginal, inicio: e.novoInicio, fim: e.novoFim, status, movida: true });
   }
   return out.sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
 }

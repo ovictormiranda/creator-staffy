@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Card } from "@/design-system";
+import { exigirUsuario, minhasCreators } from "@/lib/auth/usuario";
+import { creatorAtual } from "@/lib/estudio/servidor";
+import { BotaoSair } from "../_componentes/BotaoSair";
+import { trocarCreator } from "./acoes";
+
+export const metadata: Metadata = { title: "Mais", robots: { index: false, follow: false } };
+
+async function Conteudo() {
+  const [usuario, lista, atual] = await Promise.all([exigirUsuario(), minhasCreators(), creatorAtual()]);
+  return (
+    <main className="app-pagina">
+      <h1 className="h1">Mais</h1>
+      {lista.length > 1 ? (
+        <Card>
+          <h2 className="h3">Creator em uso</h2>
+          <form action={trocarCreator} style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginTop: "var(--space-3)" }}>
+            {lista.map((c) => (
+              <button key={c.id} name="creator" value={c.id} className="cs-btn cs-btn-secondary" aria-pressed={c.id === atual?.id}>
+                {c.handle ? `${c.nome} (@${c.handle.replace(/^@/, "")})` : c.nome}
+              </button>
+            ))}
+          </form>
+        </Card>
+      ) : null}
+      <Card>
+        <h2 className="h3">Conta</h2>
+        <p className="body-sm" style={{ color: "var(--text-2)", margin: "var(--space-2) 0 var(--space-3)" }}>
+          Você entrou como {usuario.email}
+        </p>
+        <BotaoSair />
+      </Card>
+    </main>
+  );
+}
+
+export default function MaisPage() {
+  return (
+    <Suspense>
+      <Conteudo />
+    </Suspense>
+  );
+}

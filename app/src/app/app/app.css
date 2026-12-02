@@ -1,0 +1,9 @@
+/* Casca do app (/app): lateral a partir de 720 px, abas fixas embaixo no celular. */
+.app-casca { display: flex; min-height: 100dvh; background: var(--ground); }
+.app-casca-nav { position: sticky; top: 0; height: 100dvh; flex: none; }
+.app-casca-conteudo { flex: 1; min-width: 0; padding: var(--space-5) var(--space-4) calc(96px + env(safe-area-inset-bottom)); }
+.app-casca-abas { position: fixed; left: var(--space-2); right: var(--space-2); bottom: calc(var(--space-2) + env(safe-area-inset-bottom)); z-index: 20; }
+@container cs (min-width: 720px) {
+  .app-casca-conteudo { padding: var(--space-6) var(--space-6) var(--space-7); }
+}
+.app-pagina { display: grid; gap: var(--space-5); max-width: 1120px; margin: 0 auto; }

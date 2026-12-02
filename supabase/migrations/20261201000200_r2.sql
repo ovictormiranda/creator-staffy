@@ -21,6 +21,30 @@ GRANT UPDATE (ordem, meta, deleted_at, na_lixeira_em) ON public.brutos TO authen
 -- videos: a creator marca postado e manda para a lixeira; arquivo_apagado_em é da rotina.
 GRANT UPDATE (postado_em, na_lixeira_em) ON public.videos TO authenticated;
 
+-- A data de entrada na lixeira vem do servidor: o app não antecipa a limpeza de 30 dias.
+-- Entrar = now(); quem já está na lixeira mantém a data; restaurar (NULL) é livre. Vale só para o app (authenticated).
+CREATE FUNCTION privado.data_da_lixeira() RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_user = 'authenticated' AND NEW.na_lixeira_em IS NOT NULL THEN
+    IF TG_OP = 'UPDATE' AND OLD.na_lixeira_em IS NOT NULL THEN
+      NEW.na_lixeira_em := OLD.na_lixeira_em;
+    ELSE
+      NEW.na_lixeira_em := now();
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+
+CREATE TRIGGER data_da_lixeira BEFORE INSERT OR UPDATE OF na_lixeira_em ON public.sessoes
+  FOR EACH ROW EXECUTE FUNCTION privado.data_da_lixeira();
+CREATE TRIGGER data_da_lixeira BEFORE UPDATE OF na_lixeira_em ON public.brutos
+  FOR EACH ROW EXECUTE FUNCTION privado.data_da_lixeira();
+CREATE TRIGGER data_da_lixeira BEFORE UPDATE OF na_lixeira_em ON public.videos
+  FOR EACH ROW EXECUTE FUNCTION privado.data_da_lixeira();
+
 ------------------------------------------------------------------ rotina da lixeira
 -- Itens cujo arquivo pode sair do R2: na lixeira (o próprio ou a sessão) desde antes de p_antes.
 -- deleted_at sozinho (ex.: linha sumida numa reimportação) nunca apaga arquivo.

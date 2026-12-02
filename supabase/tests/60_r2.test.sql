@@ -2,7 +2,7 @@
 DO $$
 DECLARE
   dona_a uuid := 'aaaaaaaa-0000-0000-0000-00000000006a';
-  ca uuid; sa uuid; sl uuid; ba uuid; bl uuid; v_lixo uuid; v_del uuid; v_ok uuid; v_apag uuid;
+  ca uuid; sa uuid; sl uuid; s_nova uuid; ba uuid; bl uuid; v_lixo uuid; v_del uuid; v_ok uuid; v_apag uuid;
   erro text; n int; lista text[];
 BEGIN
   INSERT INTO auth.users (id, email) VALUES (dona_a, 'a6@t');
@@ -43,6 +43,19 @@ BEGIN
   erro := testes.falha(format($q$UPDATE videos SET arquivo_apagado_em = now() WHERE id = %L$q$, v_ok));
   ASSERT erro LIKE '%permission denied%', 'dona não deveria marcar arquivo apagado: ' || erro;
   UPDATE sessoes SET na_lixeira_em = now() WHERE id = sa;
+
+  -- 2b. a data de entrada na lixeira é sempre a do servidor (o app não antecipa a limpeza)
+  UPDATE videos SET na_lixeira_em = now() - interval '40 days' WHERE id = v_ok;
+  ASSERT (SELECT na_lixeira_em FROM videos WHERE id = v_ok) > now() - interval '1 minute', 'app antedatou a lixeira do vídeo';
+  UPDATE videos SET na_lixeira_em = now() - interval '90 days' WHERE id = v_ok;
+  ASSERT (SELECT na_lixeira_em FROM videos WHERE id = v_ok) > now() - interval '1 minute', 'app mudou a data de quem já estava na lixeira';
+  UPDATE videos SET na_lixeira_em = NULL WHERE id = v_ok;
+  ASSERT (SELECT na_lixeira_em FROM videos WHERE id = v_ok) IS NULL, 'restaurar deveria limpar';
+  INSERT INTO sessoes (creator_id, status, na_lixeira_em) VALUES (ca, 'preparo', now() - interval '40 days') RETURNING id INTO s_nova;
+  ASSERT (SELECT na_lixeira_em FROM sessoes WHERE id = s_nova) > now() - interval '1 minute', 'app criou sessão antedatada na lixeira';
+  UPDATE brutos SET na_lixeira_em = now() - interval '40 days' WHERE id = ba;
+  ASSERT (SELECT na_lixeira_em FROM brutos WHERE id = ba) > now() - interval '1 minute', 'app antedatou a lixeira do bruto';
+  UPDATE brutos SET na_lixeira_em = NULL WHERE id = ba;
 
   -- 3. funções da rotina só para o servidor
   erro := testes.falha('SELECT * FROM arquivos_para_apagar(now())');

@@ -23,13 +23,21 @@ function repetir(base: Sessao, fila: Acao[], ctx: Contexto) {
   return { sessao: s, eventos };
 }
 
+/** Versão do servidor como sessão; o cronômetro (pausas) continua o deste aparelho: a pausa de outro não congela este. */
+function daVersao(linha: LinhaConflito, local: Sessao): Sessao {
+  const s = juntar({ ...linha, tipo: local.tipo ?? "normal", produto_id: local.produto_id });
+  if (local.pausas === undefined) delete s.pausas;
+  else s.pausas = local.pausas;
+  return s;
+}
+
 /**
  * Sessão da preparação com salvamento automático. As ações ficam numa fila; ~1 s depois da última, a sessão
  * inteira vai para o servidor com a versão que a tela tem. Se outro aparelho salvou antes, a tela pega a versão
  * nova, reaplica por cima as ações que ainda não foram salvas e salva de novo. Ao esconder ou fechar a aba, salva
  * na hora. Quem não pode editar (mentora) só vê.
  */
-export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ctx: Contexto, opcoes: { podeEditar: boolean; atrasoMs?: number; aoEsconder?: () => Acao }) {
+export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ctx: Contexto, opcoes: { podeEditar: boolean; atrasoMs?: number; aoEsconder?: () => Acao; atualizarCadaMs?: number }) {
   const atraso = opcoes.atrasoMs ?? 1000;
   const [sessao, setSessao] = useState(inicial.sessao);
   const [estado, setEstado] = useState<EstadoSalvamento>("salvo");
@@ -97,11 +105,7 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
         }
         if (r.status === 409) {
           const { sessao: linha } = (await r.json()) as { sessao: LinhaConflito };
-          const doServidor = juntar({ ...linha, tipo: base.current.tipo ?? "normal", produto_id: base.current.produto_id });
-          // o cronômetro é de quem está nesta tela: a pausa aberta de outro aparelho não congela este
-          if (base.current.pausas === undefined) delete doServidor.pausas;
-          else doServidor.pausas = base.current.pausas;
-          base.current = doServidor;
+          base.current = daVersao(linha, base.current);
           versao.current = linha.updated_at;
           emVoo.current = 0;
           houveConflito.current = true;
@@ -169,5 +173,30 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
     };
   }, [opcoes.podeEditar, enviar, despachar]);
 
-  return { sessao, despachar, estado, salvarAgora: () => enviar(true) };
+  const recarregar = useCallback(async () => {
+    if (fila.current.length || emVoo.current) return;
+    try {
+      const r = await fetch("/api/sessao/ler", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: base.current.id }) });
+      if (!r.ok) return;
+      const { sessao: linha } = (await r.json()) as { sessao: LinhaConflito };
+      // só troca se nada mudou aqui enquanto buscava
+      if (linha.updated_at === versao.current || fila.current.length || emVoo.current) return;
+      base.current = daVersao(linha, base.current);
+      versao.current = linha.updated_at;
+      mostrar(base.current);
+    } catch {
+      // sem internet: tenta na próxima volta
+    }
+  }, [mostrar]);
+
+  useEffect(() => {
+    const cada = opcoes.atualizarCadaMs;
+    if (!cada) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") void recarregar();
+    }, cada);
+    return () => clearInterval(t);
+  }, [opcoes.atualizarCadaMs, recarregar]);
+
+  return { sessao, despachar, estado, salvarAgora: () => enviar(true), recarregar };
 }

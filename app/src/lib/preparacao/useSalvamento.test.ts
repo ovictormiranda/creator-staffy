@@ -184,4 +184,52 @@ describe("useSalvamento", () => {
     expect(corpoDe(fetchMock, 1).config.cen).toBe(2);
     expect(result.current.estado).toBe("salvo");
   });
+
+  describe("atualização entre aparelhos", () => {
+    const lerCom = (sessao: Sessao, versao: string) =>
+      fetchMock.mockImplementation(async (url: string) =>
+        String(url) === "/api/sessao/ler" ? resposta(200, { sessao: { id: S, ...separar(sessao), updated_at: versao } }) : resposta(200, { updated_at: "v1" }),
+      );
+    const chamadasLer = () => fetchMock.mock.calls.filter((c) => String(c[0]) === "/api/sessao/ler").length;
+
+    it("a marcação feita no outro aparelho aparece depois de 5 s", async () => {
+      const doIpad = aplicar(base(), { t: "feito", k: "g2" }, ctx).sessao;
+      lerCom(doIpad, "v-ipad");
+      const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true, atualizarCadaMs: 5000 }));
+      await act(async () => vi.advanceTimersByTime(4900));
+      expect(result.current.sessao.feitos).toEqual({});
+      await act(async () => vi.advanceTimersByTime(200));
+      expect(result.current.sessao.feitos).toEqual({ g2: true });
+    });
+
+    it("com uma mudança esperando para salvar, não busca (o salvamento resolve); a mudança dele fica", async () => {
+      const doIpad = aplicar(base(), { t: "feito", k: "g2" }, ctx).sessao;
+      lerCom(doIpad, "v-ipad");
+      const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true, atualizarCadaMs: 5000, atrasoMs: 60_000 }));
+      act(() => void result.current.despachar({ t: "feito", k: "g5" }));
+      await act(async () => vi.advanceTimersByTime(5100));
+      expect(chamadasLer()).toBe(0);
+      expect(result.current.sessao.feitos).toEqual({ g5: true });
+    });
+
+    it("aba escondida não busca; versão igual não muda nada", async () => {
+      lerCom(base(), V0);
+      const vis = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true, atualizarCadaMs: 5000 }));
+      await act(async () => vi.advanceTimersByTime(5100));
+      expect(chamadasLer()).toBe(0);
+      vis.mockReturnValue("visible");
+      const antes = result.current.sessao;
+      await act(async () => vi.advanceTimersByTime(5100));
+      expect(chamadasLer()).toBe(1);
+      expect(result.current.sessao).toBe(antes);
+    });
+
+    it("a mentora também recebe a versão nova (só lê)", async () => {
+      lerCom(aplicar(base(), { t: "feito", k: "g1" }, ctx).sessao, "v-x");
+      const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: false, atualizarCadaMs: 5000 }));
+      await act(async () => vi.advanceTimersByTime(5100));
+      expect(result.current.sessao.feitos).toEqual({ g1: true });
+    });
+  });
 });

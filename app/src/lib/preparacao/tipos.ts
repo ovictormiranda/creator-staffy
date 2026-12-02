@@ -53,9 +53,9 @@ export interface Sessao {
   modulos: Modulo[];
   mod_sel: number[];
   feitos?: Record<string, unknown>;
-  cen: number | null;
+  cen?: number | null;
   cen_req?: boolean;
-  modo: string | null;
+  modo?: string | null;
   corpo?: Corpo;
   nvid?: number;
   gextra?: ItemGancho[];

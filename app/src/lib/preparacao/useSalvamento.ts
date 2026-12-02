@@ -29,7 +29,7 @@ function repetir(base: Sessao, fila: Acao[], ctx: Contexto) {
  * nova, reaplica por cima as ações que ainda não foram salvas e salva de novo. Ao esconder ou fechar a aba, salva
  * na hora. Quem não pode editar (mentora) só vê.
  */
-export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ctx: Contexto, opcoes: { podeEditar: boolean; atrasoMs?: number }) {
+export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ctx: Contexto, opcoes: { podeEditar: boolean; atrasoMs?: number; aoEsconder?: () => Acao }) {
   const atraso = opcoes.atrasoMs ?? 1000;
   const [sessao, setSessao] = useState(inicial.sessao);
   const [estado, setEstado] = useState<EstadoSalvamento>("salvo");
@@ -44,9 +44,11 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
   const ctxRef = useRef(ctx);
   // o salvamento chama a si mesmo (conflito, nova tentativa) pelo ref, sempre com a versão mais nova
   const enviarRef = useRef<(keepalive?: boolean) => Promise<void>>(async () => {});
+  const aoEsconderRef = useRef(opcoes.aoEsconder);
   useEffect(() => {
     ctxRef.current = ctx;
-  }, [ctx]);
+    aoEsconderRef.current = opcoes.aoEsconder;
+  }, [ctx, opcoes.aoEsconder]);
 
   const mostrar = useCallback((s: Sessao) => {
     mostrada.current = s;
@@ -131,7 +133,11 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
 
   useEffect(() => {
     if (!opcoes.podeEditar) return;
-    const agora = () => void enviar(true);
+    const agora = () => {
+      const saida = aoEsconderRef.current?.();
+      if (saida) despachar(saida);
+      void enviar(true);
+    };
     const aoEsconder = () => {
       if (document.visibilityState === "hidden") agora();
     };
@@ -142,7 +148,7 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
       document.removeEventListener("visibilitychange", aoEsconder);
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [opcoes.podeEditar, enviar]);
+  }, [opcoes.podeEditar, enviar, despachar]);
 
   return { sessao, despachar, estado, salvarAgora: () => enviar(true) };
 }

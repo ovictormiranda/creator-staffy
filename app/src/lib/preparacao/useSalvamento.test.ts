@@ -90,6 +90,16 @@ describe("useSalvamento", () => {
     expect((fetchMock.mock.calls[0][1] as RequestInit).keepalive).toBe(true);
   });
 
+  it("ao esconder a aba, a ação de saída (pausar) vai no mesmo salvamento", async () => {
+    const { result } = renderHook(() =>
+      useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true, aoEsconder: () => ({ t: "pausar", agora: 5000 }) }),
+    );
+    act(() => void result.current.despachar({ t: "plano", cen: 2 }));
+    await act(async () => window.dispatchEvent(new Event("pagehide")));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(corpoDe(fetchMock, 0).config.pausas).toEqual({ prep: [[5000, null]] });
+  });
+
   it("mentora: nada muda e nada é salvo", async () => {
     const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: false }));
     act(() => void result.current.despachar({ t: "plano", cen: 2 }));

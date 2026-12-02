@@ -39,6 +39,171 @@ export type Database = {
   }
   public: {
     Tables: {
+      avisos_push: {
+        Row: {
+          id: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          aparelho: string | null
+          ativo: boolean
+          criado_em: string
+          ultima_falha: string | null
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          aparelho?: string | null
+          ativo?: boolean
+          criado_em?: string
+          ultima_falha?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          endpoint?: string
+          p256dh?: string
+          auth?: string
+          aparelho?: string | null
+          ativo?: boolean
+          criado_em?: string
+          ultima_falha?: string | null
+        }
+        Relationships: []
+      }
+      compromisso_ocorrencias: {
+        Row: {
+          id: string
+          creator_id: string
+          compromisso_id: string
+          inicio_original: string
+          novo_inicio: string | null
+          novo_fim: string | null
+          status: string | null
+          marcado_em: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          creator_id: string
+          compromisso_id: string
+          inicio_original: string
+          novo_inicio?: string | null
+          novo_fim?: string | null
+          status?: string | null
+          marcado_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          creator_id?: string
+          compromisso_id?: string
+          inicio_original?: string
+          novo_inicio?: string | null
+          novo_fim?: string | null
+          status?: string | null
+          marcado_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      compromissos: {
+        Row: {
+          id: string
+          creator_id: string
+          criado_por: string | null
+          tipo: string
+          titulo: string
+          produto_id: string | null
+          sessao_id: string | null
+          dia_inteiro: boolean
+          inicio: string
+          fim: string
+          rrule: string | null
+          visibilidade: string
+          aviso_min: number | null
+          observacao: string | null
+          created_at: string
+          updated_at: string
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          creator_id: string
+          criado_por?: string | null
+          tipo: string
+          titulo: string
+          produto_id?: string | null
+          sessao_id?: string | null
+          dia_inteiro?: boolean
+          inicio: string
+          fim: string
+          rrule?: string | null
+          visibilidade?: string
+          aviso_min?: number | null
+          observacao?: string | null
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          creator_id?: string
+          criado_por?: string | null
+          tipo?: string
+          titulo?: string
+          produto_id?: string | null
+          sessao_id?: string | null
+          dia_inteiro?: boolean
+          inicio?: string
+          fim?: string
+          rrule?: string | null
+          visibilidade?: string
+          aviso_min?: number | null
+          observacao?: string | null
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Relationships: []
+      }
+      frases_do_dia: {
+        Row: {
+          creator_id: string
+          dia: string
+          tipo: string
+          texto: string
+          referencia: string | null
+          aplicacao: string
+          criado_em: string
+        }
+        Insert: {
+          creator_id: string
+          dia: string
+          tipo: string
+          texto: string
+          referencia?: string | null
+          aplicacao: string
+          criado_em?: string
+        }
+        Update: {
+          creator_id?: string
+          dia?: string
+          tipo?: string
+          texto?: string
+          referencia?: string | null
+          aplicacao?: string
+          criado_em?: string
+        }
+        Relationships: []
+      }
       agenda: {
         Row: {
           created_at: string
@@ -755,6 +920,18 @@ export type Database = {
       arquivos_para_apagar: {
         Args: { p_antes: string }
         Returns: { chaves: string[]; id: string; tabela: string }[]
+      }
+      dono_do_feed: {
+        Args: { p_token: string }
+        Returns: { creator_id: string; user_id: string }[]
+      }
+      registrar_aviso: {
+        Args: { p_compromisso: string; p_inicio: string }
+        Returns: boolean
+      }
+      trocar_token_feed: {
+        Args: { p_creator: string; p_user: string }
+        Returns: string
       }
       marcar_arquivo_apagado: {
         Args: { p_id: string; p_tabela: string }

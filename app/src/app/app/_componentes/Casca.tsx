@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { NavSidebar, TabBar } from "@/design-system";
 import type { IconName } from "@/design-system/components/Icon";
 
@@ -17,28 +17,49 @@ export function secaoAtiva(rota: string): Secao {
   return SECOES.slice(1).find((s) => rota === s.rota || rota.startsWith(`${s.rota}/`))?.valor ?? "estudio";
 }
 
-/** Navegação do app: barra lateral (iPad e desktop) e barra de abas embaixo (celular). */
-export function Casca({ children }: { children: ReactNode }) {
-  const rota = usePathname() ?? "/app";
+function useIr() {
   const router = useRouter();
-  const ativa = secaoAtiva(rota);
-  const ir = (s: Secao) => router.push(SECOES.find((x) => x.valor === s)!.rota);
+  return (s: Secao) => router.push(SECOES.find((x) => x.valor === s)!.rota);
+}
+function Lateral({ ativa }: { ativa: Secao | null }) {
+  const ir = useIr();
+  return (
+    <NavSidebar
+      collapse="auto"
+      brand="Creator Staffy"
+      className="app-casca-nav"
+      sections={[{ items: SECOES.map((s) => ({ label: s.rotulo, icon: s.icone, active: s.valor === ativa, onClick: () => ir(s.valor) })) }]}
+    />
+  );
+}
+function Abas({ ativa }: { ativa: Secao | null }) {
+  const ir = useIr();
+  return (
+    <TabBar
+      responsive
+      className="app-casca-abas"
+      value={ativa ?? undefined}
+      onChange={(v) => ir(v as Secao)}
+      items={SECOES.map((s) => ({ value: s.valor, label: s.rotulo, icon: s.icone }))}
+    />
+  );
+}
+const ComRota = ({ como: Como }: { como: typeof Lateral }) => <Como ativa={secaoAtiva(usePathname() ?? "/app")} />;
+
+/**
+ * Navegação do app: barra lateral (iPad e desktop) e barra de abas embaixo (celular). A rota só existe na hora do
+ * pedido em páginas com parâmetro (/app/sessao/[id]), então a parte que lê a rota fica dentro de Suspense.
+ */
+export function Casca({ children }: { children: ReactNode }) {
   return (
     <div className="cs-frame app-casca">
-      <NavSidebar
-        collapse="auto"
-        brand="Creator Staffy"
-        className="app-casca-nav"
-        sections={[{ items: SECOES.map((s) => ({ label: s.rotulo, icon: s.icone, active: s.valor === ativa, onClick: () => ir(s.valor) })) }]}
-      />
+      <Suspense fallback={<Lateral ativa={null} />}>
+        <ComRota como={Lateral} />
+      </Suspense>
       <div className="app-casca-conteudo">{children}</div>
-      <TabBar
-        responsive
-        className="app-casca-abas"
-        value={ativa}
-        onChange={(v) => ir(v as Secao)}
-        items={SECOES.map((s) => ({ value: s.valor, label: s.rotulo, icon: s.icone }))}
-      />
+      <Suspense fallback={<Abas ativa={null} />}>
+        <ComRota como={Abas} />
+      </Suspense>
     </div>
   );
 }

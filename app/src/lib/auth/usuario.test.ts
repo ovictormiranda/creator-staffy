@@ -27,9 +27,9 @@ it("com usuário devolve o id e o e-mail", async () => {
 });
 
 it("lista as creators do usuário pelo RLS, sem filtro manual", async () => {
-  select.mockResolvedValue({ data: [{ papel: "dona", creators: { nome: "Vanessa", handle: "vanessalopess009" } }], error: null });
-  await expect(minhasCreators()).resolves.toEqual([{ nome: "Vanessa", handle: "vanessalopess009", papel: "dona" }]);
-  expect(select).toHaveBeenCalledWith("papel, creators(nome, handle)");
+  select.mockResolvedValue({ data: [{ papel: "dona", creators: { id: "c1", nome: "Vanessa", handle: "vanessalopess009" } }], error: null });
+  await expect(minhasCreators()).resolves.toEqual([{ id: "c1", nome: "Vanessa", handle: "vanessalopess009", papel: "dona" }]);
+  expect(select).toHaveBeenCalledWith("papel, creators(id, nome, handle)");
 });
 
 it("erro do banco vira lista vazia (a tela pede para falar com o suporte)", async () => {

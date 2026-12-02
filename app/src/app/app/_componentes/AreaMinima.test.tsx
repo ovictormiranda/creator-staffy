@@ -4,7 +4,7 @@ import { AreaMinima } from "./AreaMinima";
 vi.mock("./BotaoSair", () => ({ BotaoSair: () => <button className="cs-btn cs-btn-secondary cs-btn-auto">Sair</button> }));
 
 it("mostra a creator como contexto, quem entrou e o botão de sair (sem chamar a pessoa pelo nome da creator)", () => {
-  render(<AreaMinima email="victor@x.com" creators={[{ nome: "Vanessa", handle: "vanessalopess009", papel: "operador" }]} />);
+  render(<AreaMinima email="victor@x.com" creators={[{ id: "c1", nome: "Vanessa", handle: "vanessalopess009", papel: "operador" }]} />);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Estúdio");
   expect(screen.getByText("Creator: Vanessa (@vanessalopess009)")).toBeTruthy();
   expect(screen.getByText("Você entrou como victor@x.com")).toBeTruthy();

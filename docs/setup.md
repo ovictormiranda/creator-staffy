@@ -87,6 +87,11 @@
 - Banco: `preparar_sessao`, `salvar_sessao` (conferência de versão + eventos), `registrar_pedido_ia` (limite de 30 por hora por pessoa, em `privado.ia_pedidos`); `compromisso_ocorrencias.sessao_id`.
 - IA: usa a `ANTHROPIC_API_KEY` (chave do Console da Anthropic, não a assinatura do Claude.ai). Opcionais no Vercel: `ANTHROPIC_MODEL` (itens e frase, padrão `claude-haiku-5-5`) e `ANTHROPIC_MODEL_ROTEIRO` (roteiro inteiro, padrão `claude-sonnet-5-5`). Defina um limite de gasto mensal no Console (Settings → Limits).
 
+## Gravação, envio e avulso (plano 07c1)
+- Ela grava com o roteiro no iPad ou no computador e sobe o bruto pelo iPhone, escolhendo o arquivo pelo app Arquivos (a Fototeca entrega uma cópia recomprimida). O envio retoma escolhendo o mesmo arquivo de novo; deixe o app aberto até terminar.
+- Até o plano 08: em Mais → Brutos para editar (só operador), baixe o bruto, edite no Mac como antes e toque em "Marcar como editado".
+- Banco: `mandar_para_edicao`, `marcar_editado`; `salvar_sessao` aceita as etapas até `bruto`.
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

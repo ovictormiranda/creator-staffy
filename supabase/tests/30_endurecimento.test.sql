@@ -48,7 +48,7 @@ BEGIN
   erro := testes.falha(format($q$INSERT INTO brutos (creator_id, sessao_id, r2_key) VALUES (%L, %L, 'raw/x')$q$, ca, sa));
   ASSERT erro LIKE '%permission denied%', 'dona não deveria gravar r2_key do bruto: ' || erro;
   UPDATE videos SET status = 'aprovado' WHERE id = va;  -- as outras colunas continuam editáveis
-  INSERT INTO brutos (creator_id, sessao_id, nome) VALUES (ca, sa, 'IMG_1.MOV');
+  UPDATE brutos SET ordem = 1 WHERE sessao_id = sa;  -- reordenar continua permitido (criar é do servidor, ver 60_r2)
 
   -- 6. eventos: data sempre do servidor; UPDATE e DELETE negados
   INSERT INTO eventos (creator_id, user_id, tipo, criado_em) VALUES (ca, dona_a, 'editar', '2000-01-01');

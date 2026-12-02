@@ -6,6 +6,7 @@ import type { Contexto } from "@/lib/preparacao/acoes";
 import { validarFinal } from "@/lib/preparacao/regras";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { useSalvamento, type EstadoSalvamento } from "@/lib/preparacao/useSalvamento";
+import { Blocos } from "./Blocos";
 import { Concluida } from "./Concluida";
 import { Cronometro } from "./Cronometro";
 import { MudarPlano } from "./MudarPlano";
@@ -38,7 +39,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
   const { sessao, despachar, estado, salvarAgora } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar });
   const [mudando, setMudando] = useState(false);
   const [mensagemPlano, setMensagemPlano] = useState<string | null>(null);
-  const [, setAberto] = useState<BlocoId | null>(null);
+  const [aberto, setAberto] = useState<BlocoId | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   // cronômetro: pausa quando ela sai da tela (o salvamento leva a pausa junto), continua quando volta
@@ -105,7 +106,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
               setMudando(true);
             }}
           />
-          <div className="prep-blocos" data-blocos />
+          <Blocos sessao={sessao} ctx={ctx} podeEditar={podeEditar} despachar={despachar} aberto={aberto} aoAbrir={setAberto} aoAviso={setAviso} />
           {ctx.roteiro.contexto.length || (ctx.roteiro.refs ?? []).length ? (
             <details className="prep-contexto">
               <summary>Contexto do produto e vídeos de referência</summary>

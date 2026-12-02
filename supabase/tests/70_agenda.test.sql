@@ -73,6 +73,16 @@ BEGIN
   INSERT INTO avisos_push (endpoint, p256dh, auth) VALUES ('https://push/o', 'k', 'a');
   SELECT count(*) INTO n FROM avisos_push; ASSERT n = 1, 'operador deveria ver só a própria';
 
+  -- 6b. o mesmo aparelho passa para quem entrou depois (a inscrição antiga não continua avisando a dona)
+  PERFORM testes.como(dona);
+  PERFORM inscrever_push('https://push/compartilhado', 'k1', 'a1', 'iPad');
+  PERFORM testes.como(oper);
+  PERFORM inscrever_push('https://push/compartilhado', 'k2', 'a2', 'iPad');
+  RESET ROLE;
+  ASSERT (SELECT user_id FROM avisos_push WHERE endpoint = 'https://push/compartilhado') = oper, 'aparelho deveria passar para o operador';
+  ASSERT (SELECT p256dh FROM avisos_push WHERE endpoint = 'https://push/compartilhado') = 'k2', 'chaves novas';
+  PERFORM testes.como(oper);
+
   -- 7. frases, enviados e feed: só o servidor escreve
   erro := testes.falha(format($q$INSERT INTO frases_do_dia (creator_id, dia, tipo, texto, aplicacao) VALUES (%L, '2026-12-02', 'motivacional', 't', 'a')$q$, ca));
   ASSERT erro LIKE '%permission denied%', 'app não escreve frase: ' || erro;

@@ -157,6 +157,20 @@ $$;
 REVOKE ALL ON FUNCTION public.deslocar_ocorrencias(uuid, int) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.deslocar_ocorrencias(uuid, int) TO authenticated, service_role;
 
+-- Inscrição de avisos deste aparelho para quem está logado. Se o aparelho já estava inscrito por outra pessoa
+-- (iPad compartilhado), ele passa para quem entrou agora: os avisos da pessoa anterior param de chegar aqui.
+CREATE FUNCTION public.inscrever_push(p_endpoint text, p_p256dh text, p_auth text, p_aparelho text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF (SELECT auth.uid()) IS NULL THEN RAISE EXCEPTION 'sem login'; END IF;
+  INSERT INTO public.avisos_push (user_id, endpoint, p256dh, auth, aparelho, ativo)
+    VALUES ((SELECT auth.uid()), p_endpoint, p_p256dh, p_auth, p_aparelho, true)
+    ON CONFLICT (endpoint) DO UPDATE
+      SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, aparelho = EXCLUDED.aparelho, ativo = true, ultima_falha = NULL;
+END $$;
+REVOKE ALL ON FUNCTION public.inscrever_push(text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.inscrever_push(text, text, text, text) TO authenticated;
+
 ------------------------------------------------------------------ funções do servidor
 CREATE FUNCTION public.trocar_token_feed(p_user uuid, p_creator uuid) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$

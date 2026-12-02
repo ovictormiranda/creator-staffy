@@ -925,6 +925,10 @@ export type Database = {
         Args: { p_compromisso: string; p_segundos: number }
         Returns: undefined
       }
+      inscrever_push: {
+        Args: { p_aparelho: string | null; p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
+      }
       dono_do_feed: {
         Args: { p_token: string }
         Returns: { creator_id: string; user_id: string }[]

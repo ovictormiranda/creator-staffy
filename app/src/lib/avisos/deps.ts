@@ -73,7 +73,7 @@ export function depsAvisosReais(): DepsAvisos {
     },
     async inscrever(i) {
       const supabase = await criarClienteServidor();
-      const { error } = await supabase.from("avisos_push").upsert({ endpoint: i.endpoint, p256dh: i.p256dh, auth: i.auth, aparelho: i.aparelho, ativo: true }, { onConflict: "endpoint" });
+      const { error } = await supabase.rpc("inscrever_push", { p_endpoint: i.endpoint, p_p256dh: i.p256dh, p_auth: i.auth, p_aparelho: i.aparelho });
       if (error) throw new Error("não deu para guardar a inscrição");
     },
     async cancelar(endpoint) {

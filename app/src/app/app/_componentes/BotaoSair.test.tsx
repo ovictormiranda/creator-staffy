@@ -35,3 +35,20 @@ it.each([
   expect(assign).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
 });
+
+it("desliga os avisos deste aparelho antes de sair (aparelho compartilhado não recebe a rotina de outra pessoa)", async () => {
+  const ordem: string[] = [];
+  const desligarAvisos = vi.fn(async () => void ordem.push("avisos"));
+  const signOut = vi.fn(async () => (ordem.push("sair"), { error: null }));
+  render(<BotaoSair cliente={{ auth: { signOut } }} desligarAvisos={desligarAvisos} />);
+  await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+  await waitFor(() => expect(assign).toHaveBeenCalledWith("/entrar"));
+  expect(ordem).toEqual(["avisos", "sair"]);
+});
+
+it("falha ao desligar os avisos não impede de sair", async () => {
+  const signOut = vi.fn(async () => ({ error: null }));
+  render(<BotaoSair cliente={{ auth: { signOut } }} desligarAvisos={async () => { throw new Error("x"); }} />);
+  await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+  await waitFor(() => expect(assign).toHaveBeenCalledWith("/entrar"));
+});

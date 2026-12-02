@@ -46,6 +46,8 @@ export interface ItemAgenda {
   feita: boolean;
   /** Sessão de preparação ligada a este item (da série, da ocorrência ou do protótipo). */
   sessaoId: string | null;
+  /** Etapa dessa sessão (preparando, pronto, gravando, bruto, gravado…). */
+  sessaoStatus: string | null;
 }
 
 export function montarPeriodo(a: {
@@ -84,6 +86,7 @@ export function montarPeriodo(a: {
         recorrente: !!s.rrule,
         feita: s.tipo === "gravacao" && (o.status === "aconteceu" || (!!sessaoId && sessaoFeita(statusSessao.get(sessaoId)))),
         sessaoId,
+        sessaoStatus: sessaoId ? (statusSessao.get(sessaoId) ?? null) : null,
       });
     }
   }
@@ -109,6 +112,7 @@ export function montarPeriodo(a: {
       recorrente: false,
       feita: l.sessaoIds.some((id) => sessaoFeita(statusSessao.get(id))),
       sessaoId: l.sessaoIds.at(-1) ?? null,
+      sessaoStatus: l.sessaoIds.length ? (statusSessao.get(l.sessaoIds.at(-1)!) ?? null) : null,
     });
   }
   return itens.sort((x, y) => x.dia.localeCompare(y.dia) || (x.inicio ? 1 : 0) - (y.inicio ? 1 : 0) || (x.inicio?.getTime() ?? 0) - (y.inicio?.getTime() ?? 0));

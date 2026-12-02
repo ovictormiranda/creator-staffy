@@ -48,6 +48,7 @@ describe("montarPeriodo", () => {
       series: [simples, semanal], excecoes: [{ serieId: "w", inicioOriginal: paraUtc("2026-12-09", "15:00"), sessaoId: "W2" }], legado: [], produtos: base.produtos,
       sessoes: [{ id: "W2", legadoId: null, status: "gravado" }], de: "2026-12-01", ate: "2026-12-10",
     });
+    expect(it_.map((x) => x.sessaoStatus)).toEqual([null, null, "gravado"]);
     expect(it_.map((x) => [x.serieId, x.dia, x.sessaoId, x.feita])).toEqual([
       ["s1", "2026-12-02", "S1", false],
       ["w", "2026-12-02", null, false],

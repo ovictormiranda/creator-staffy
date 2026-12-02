@@ -76,6 +76,12 @@ describe("paraRevisar", () => {
 });
 
 describe("emPreparo", () => {
+  it("vale até o envio do bruto; mandada para edição não entra", () => {
+    const s = (id: string, status: string, criadaEm: string): SessaoHoje => ({ id, produtoId: "p", status, criadaEm, teste: false, naLixeira: false, tipo: "normal" });
+    expect(emPreparo([s("a", "gravando", "2026-12-01")])).toEqual({ p: { id: "a", status: "gravando" } });
+    expect(emPreparo([s("a", "bruto", "2026-12-01")])).toEqual({ p: { id: "a", status: "bruto" } });
+    expect(emPreparo([s("a", "gravado", "2026-12-01")])).toEqual({});
+  });
   it("a sessão normal mais recente em preparo de cada produto (sem teste, lixeira ou vídeo único)", () => {
     const s = (id: string, produtoId: string, status: string, criadaEm: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({ id, produtoId, status, criadaEm, teste: false, naLixeira: false, tipo: "normal", ...extra });
     expect(
@@ -87,6 +93,6 @@ describe("emPreparo", () => {
         s("e", "p4", "preparando", "2026-12-02", { tipo: "unico" }),
         s("f", "p5", "preparando", "2026-12-02", { naLixeira: true }),
       ]),
-    ).toEqual({ p1: "b" });
+    ).toEqual({ p1: { id: "b", status: "pronto" } });
   });
 });

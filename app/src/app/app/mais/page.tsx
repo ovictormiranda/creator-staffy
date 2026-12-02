@@ -5,7 +5,9 @@ import { exigirUsuario, minhasCreators } from "@/lib/auth/usuario";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { BotaoSair } from "../_componentes/BotaoSair";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { brutosParaEditar } from "@/lib/preparacao/fila";
 import { Avisos } from "./_componentes/Avisos";
+import { BrutosParaEditar } from "./_componentes/BrutosParaEditar";
 import { LinkAgenda } from "./_componentes/LinkAgenda";
 import { trocarCreator } from "./acoes";
 
@@ -13,6 +15,7 @@ export const metadata: Metadata = { title: "Mais", robots: { index: false, follo
 
 async function Conteudo() {
   const [usuario, lista, atual] = await Promise.all([exigirUsuario(), minhasCreators(), creatorAtual()]);
+  const fila = atual?.papel === "operador" ? await brutosParaEditar(atual.id) : null;
   const token = atual ? (await criarClienteAdmin().rpc("token_feed", { p_user: usuario.id, p_creator: atual.id })).data ?? null : null;
   return (
     <main className="app-pagina">
@@ -29,6 +32,7 @@ async function Conteudo() {
           </form>
         </Card>
       ) : null}
+      {fila ? <BrutosParaEditar pedidos={fila} /> : null}
       <Avisos />
       {atual ? <LinkAgenda tokenInicial={token} /> : null}
       <Card>

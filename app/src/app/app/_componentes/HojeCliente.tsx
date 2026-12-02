@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button, Card, Chip, Modal } from "@/design-system";
 import type { ItemJson } from "@/lib/agenda/json";
 import type { CardProduto } from "@/lib/estudio/hoje";
-import { linkPreparacao } from "@/lib/preparacao/links";
+import { linkPreparacao, rotuloDaEtapa } from "@/lib/preparacao/links";
 import { FichaCompromisso, type NovoCompromisso } from "./FichaCompromisso";
 import { classeTipo, hora, SEMANA_CURTA } from "./rotulos";
 import { useAgora } from "./useAgora";
@@ -20,7 +20,7 @@ interface Props {
   capasPorProduto: Record<string, string[]>;
   podeEditar: boolean;
   /** Produto → sessão em preparo. */
-  emPreparo?: Record<string, string>;
+  emPreparo?: Record<string, { id: string; status: string }>;
 }
 
 type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
@@ -88,7 +88,7 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
                       const l = linkPreparacao(i, podeEditar);
                       return l ? (
                         <Link className="hoje-ev-preparar" href={l.href}>
-                          {l.rotulo === "Preparar" ? "Preparar" : "Continuar"}
+                          {l.curto}
                         </Link>
                       ) : null;
                     })()}
@@ -165,8 +165,8 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
               <Chip tone={produto.postados ? "acid" : "neutral"}>{produto.postados} postados</Chip>
             </div>
             {emPreparo[produto.id] ? (
-              <Link className="cs-btn cs-btn-primary cs-btn-auto ficha-preparar" href={`/app/sessao/${emPreparo[produto.id]}`}>
-                {podeEditar ? "Continuar a preparação" : "Ver a preparação"}
+              <Link className="cs-btn cs-btn-primary cs-btn-auto ficha-preparar" href={`/app/sessao/${emPreparo[produto.id].id}`}>
+                {rotuloDaEtapa(emPreparo[produto.id].status, podeEditar).rotulo}
               </Link>
             ) : null}
             {podeEditar ? (

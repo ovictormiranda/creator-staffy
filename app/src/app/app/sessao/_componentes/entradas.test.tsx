@@ -17,7 +17,7 @@ const ini = paraUtc("2026-12-02", "14:00").toISOString();
 const gravacao = (extra: Partial<ItemJson> = {}): ItemJson => ({
   chave: "g", dia: "2026-12-02", tipo: "gravacao", titulo: "Gravar vestido", inicio: ini, fim: paraUtc("2026-12-02", "15:00").toISOString(), diaInteiro: false,
   status: null, movida: false, visibilidade: "equipe", avisoMin: null, produtoId: P, origem: "compromisso", serieId: G, inicioOriginal: ini, recorrente: false,
-  feita: false, sessaoId: null, rrule: null, observacao: null, serieInicio: ini, serieFim: paraUtc("2026-12-02", "15:00").toISOString(), ...extra,
+  feita: false, sessaoId: null, sessaoStatus: null, rrule: null, observacao: null, serieInicio: ini, serieFim: paraUtc("2026-12-02", "15:00").toISOString(), ...extra,
 });
 const resp = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status });
 
@@ -31,6 +31,13 @@ describe("Preparar e Continuar na ficha da gravação", () => {
   it("com sessão: Continuar a preparação", () => {
     render(<FichaCompromisso aberto item={gravacao({ sessaoId: "S1" })} {...base} />);
     expect(screen.getByRole("link", { name: "Continuar a preparação" })).toHaveAttribute("href", "/app/sessao/S1");
+  });
+  it("o rótulo segue a etapa da sessão", () => {
+    const { unmount } = render(<FichaCompromisso aberto item={gravacao({ sessaoId: "S1", sessaoStatus: "bruto" })} {...base} />);
+    expect(screen.getByRole("link", { name: "Enviar o bruto" })).toHaveAttribute("href", "/app/sessao/S1");
+    unmount();
+    render(<FichaCompromisso aberto item={gravacao({ sessaoId: "S1", sessaoStatus: "gravando" })} {...base} />);
+    expect(screen.getByRole("link", { name: "Continuar a gravação" })).toBeInTheDocument();
   });
   it("mentora: só vê a preparação que já existe", () => {
     render(<FichaCompromisso aberto item={gravacao()} {...base} podeEditar={false} />);
@@ -84,8 +91,17 @@ import { HojeCliente } from "../../_componentes/HojeCliente";
 describe("card do produto", () => {
   it("produto com sessão em preparo mostra Continuar a preparação", async () => {
     const produto = { id: P, nome: "Vestido", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 };
-    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} revisar={0} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: "S7" }} />);
+    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} revisar={0} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: { id: "S7", status: "preparando" } }} />);
     await userEvent.click(screen.getByRole("button", { name: /Vestido/ }));
     expect(await screen.findByRole("link", { name: "Continuar a preparação" })).toHaveAttribute("href", "/app/sessao/S7");
+  });
+});
+
+describe("card do produto pela etapa", () => {
+  it("sessão gravando mostra Continuar a gravação", async () => {
+    const produto = { id: P, nome: "Vestido", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 };
+    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} revisar={0} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: { id: "S8", status: "gravando" } }} />);
+    await userEvent.click(screen.getByRole("button", { name: /Vestido/ }));
+    expect(await screen.findByRole("link", { name: "Continuar a gravação" })).toHaveAttribute("href", "/app/sessao/S8");
   });
 });

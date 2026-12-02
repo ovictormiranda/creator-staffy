@@ -105,12 +105,13 @@ export function paraRevisar(videos: VideoHoje[]): number {
   return videos.filter((v) => v.status === "pendente" && !v.naLixeira && !v.arquivado).length;
 }
 
-/** Produto → sessão normal mais recente ainda em preparo (para "Continuar a preparação" no card do produto). */
-export function emPreparo(sessoes: SessaoHoje[]): Record<string, string> {
-  const r: Record<string, { id: string; em: string }> = {};
+const EM_ANDAMENTO = new Set(["preparando", "pronto", "gravando", "bruto"]);
+/** Produto → sessão normal mais recente ainda antes de ir para edição (para o card do produto levar à etapa certa). */
+export function emPreparo(sessoes: SessaoHoje[]): Record<string, { id: string; status: string }> {
+  const r: Record<string, { id: string; status: string; em: string }> = {};
   for (const s of sessoes) {
-    if (!s.produtoId || s.teste || s.naLixeira || s.tipo !== "normal" || (s.status !== "preparando" && s.status !== "pronto")) continue;
-    if (!r[s.produtoId] || s.criadaEm > r[s.produtoId].em) r[s.produtoId] = { id: s.id, em: s.criadaEm };
+    if (!s.produtoId || s.teste || s.naLixeira || s.tipo !== "normal" || !EM_ANDAMENTO.has(s.status)) continue;
+    if (!r[s.produtoId] || s.criadaEm > r[s.produtoId].em) r[s.produtoId] = { id: s.id, status: s.status, em: s.criadaEm };
   }
-  return Object.fromEntries(Object.entries(r).map(([p, x]) => [p, x.id]));
+  return Object.fromEntries(Object.entries(r).map(([p, x]) => [p, { id: x.id, status: x.status }]));
 }

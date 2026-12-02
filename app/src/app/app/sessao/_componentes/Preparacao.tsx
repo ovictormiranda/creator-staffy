@@ -9,6 +9,8 @@ import { useSalvamento, type EstadoSalvamento } from "@/lib/preparacao/useSalvam
 import { Blocos } from "./Blocos";
 import { ComoGravar } from "./ComoGravar";
 import { Cronometro } from "./Cronometro";
+import { EnvioBruto } from "./EnvioBruto";
+import { Mandado } from "./Mandado";
 import { MudarPlano } from "./MudarPlano";
 import { PainelPlano } from "./PainelPlano";
 import { RoteiroGravacao } from "./RoteiroGravacao";
@@ -40,11 +42,12 @@ const ESTADO: Record<EstadoSalvamento, string> = {
 
 /** Preparação: plano pronto, blocos sob demanda e "Começar a gravar". */
 export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
-  const { sessao, despachar, estado, salvarAgora } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar, atualizarCadaMs: ATUALIZAR_MS });
+  const { sessao, despachar, estado, salvarAgora, recarregar } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar, atualizarCadaMs: ATUALIZAR_MS });
   const [mudando, setMudando] = useState(false);
   const [mensagemPlano, setMensagemPlano] = useState<string | null>(null);
   const [aberto, setAberto] = useState<BlocoId | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [adicionando, setAdicionando] = useState(false);
 
   // cronômetro: pausa quando ela sai da tela (o salvamento leva a pausa junto), continua quando volta
   useEffect(() => {
@@ -107,14 +110,17 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
         />
       ) : st === "gravando" ? (
         <RoteiroGravacao sessao={sessao} podeEditar={podeEditar} despachar={despachar} />
-      ) : st === "bruto" ? (
-        <section className="prep-concluida">
-          <h2 className="h2">Envie o bruto</h2>
-        </section>
+      ) : st === "bruto" || adicionando ? (
+        <EnvioBruto
+          sessao={sessao}
+          podeEditar={podeEditar}
+          despachar={despachar}
+          aoMandado={() => void recarregar()}
+          adicionando={adicionando}
+          aoConcluirAdicao={() => setAdicionando(false)}
+        />
       ) : st !== "preparando" ? (
-        <section className="prep-concluida">
-          <h2 className="h2">Mandado para edição</h2>
-        </section>
+        <Mandado sessao={sessao} podeEditar={podeEditar} aoAdicionar={() => setAdicionando(true)} />
       ) : (
         <>
           <PainelPlano

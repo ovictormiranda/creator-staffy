@@ -25,6 +25,7 @@ function montar(o: { papel?: string; roteiro?: boolean; mandar?: boolean; salvar
     editado: vi.fn(async () => {}),
     nomeDoProduto: vi.fn(async (id: string) => (id === P ? "Blusa" : null)),
     criarAvulso: vi.fn(async () => S),
+    brutos: vi.fn(async () => [{ id: "b1", nome: "IMG_1.MOV", tamanho: 1000, status: "enviado" as const, ordem: 1 }]),
     ler: vi.fn(async (id: string) => (id === S ? { id: S, status: "gravando", config: {}, roteiro: {}, tempos: {}, updated_at: "v9" } : null)),
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
@@ -132,5 +133,13 @@ describe("mandar, editado, avulso e ler (07c1)", () => {
     expect(r.status).toBe(200);
     expect((await r.json()).sessao.updated_at).toBe("v9");
     expect((await tratarSessao("ler", pedido("ler", { id: P }), montar())).status).toBe(404);
+  });
+});
+
+describe("brutos da sessão", () => {
+  it("lista os brutos (mentora também)", async () => {
+    const r = await tratarSessao("brutos", pedido("brutos", { id: S }), montar({ papel: "mentora" }));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ brutos: [{ id: "b1", nome: "IMG_1.MOV", tamanho: 1000, status: "enviado", ordem: 1 }] });
   });
 });

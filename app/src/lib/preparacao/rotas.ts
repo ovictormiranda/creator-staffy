@@ -49,14 +49,22 @@ export interface DepsSessao {
   nomeDoProduto(id: string): Promise<string | null>;
   criarAvulso(creatorId: string, a: { produtoId: string | null; produtoNome: string; pedido: PedidoAvulso }): Promise<string>;
   ler(id: string): Promise<LinhaConflito | null>;
+  brutos(sessaoId: string): Promise<BrutoDaSessao[]>;
   log: Pick<Logger, "info" | "warn" | "error">;
+}
+export interface BrutoDaSessao {
+  id: string;
+  nome: string;
+  tamanho: number;
+  status: "enviando" | "enviado" | "falhou";
+  ordem: number;
 }
 export interface PedidoAvulso {
   o_que: { cortes: boolean; audio: boolean; textos: boolean; curto: boolean };
   obs: string;
 }
-export type AcaoSessao = "criar" | "salvar" | "mandar" | "editado" | "avulso" | "ler";
-export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar", "mandar", "editado", "avulso", "ler"];
+export type AcaoSessao = "criar" | "salvar" | "mandar" | "editado" | "avulso" | "ler" | "brutos";
+export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar", "mandar", "editado", "avulso", "ler", "brutos"];
 
 const id = z.uuid();
 const objeto = z.record(z.string(), z.unknown());
@@ -100,6 +108,7 @@ const esquemas = {
     })
     .refine((a) => !!a.produtoId || !!a.nome),
   ler: z.object({ id }),
+  brutos: z.object({ id }),
 };
 
 /**
@@ -119,6 +128,7 @@ export async function tratarSessao(acao: AcaoSessao, req: Request, deps: DepsSes
       const linha = await deps.ler((lido.dados as { id: string }).id);
       return linha ? json(200, { sessao: linha }) : json(404, { erro: "nao_encontrado" });
     }
+    if (acao === "brutos") return json(200, { brutos: await deps.brutos((lido.dados as { id: string }).id) });
     if (creator.papel === "mentora") return json(403, { erro: "sem_permissao" });
 
     if (acao === "mandar") {

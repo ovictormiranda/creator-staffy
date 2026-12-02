@@ -1,0 +1,39 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/design-system";
+import { tempoGravacao } from "@/lib/preparacao/acoes";
+import { listarBrutos, tamanhoLegivel } from "@/lib/preparacao/brutos";
+import type { BrutoDaSessao } from "@/lib/preparacao/rotas";
+import type { Sessao } from "@/lib/preparacao/tipos";
+import { mmss } from "./formato";
+
+/** Depois de mandar para edição: resumo e "Adicionar outro arquivo" enquanto o pedido está na fila. */
+export function Mandado({ sessao, podeEditar, aoAdicionar }: { sessao: Sessao; podeEditar: boolean; aoAdicionar(): void }) {
+  const [brutos, setBrutos] = useState<BrutoDaSessao[] | null>(null);
+  useEffect(() => {
+    listarBrutos(sessao.id)
+      .then(setBrutos)
+      .catch(() => setBrutos([]));
+  }, [sessao.id]);
+  const enviados = (brutos ?? []).filter((b) => b.status === "enviado");
+  const total = enviados.reduce((s, b) => s + b.tamanho, 0);
+  const rec = tempoGravacao(sessao, typeof sessao.rec_fim === "number" ? sessao.rec_fim : 0);
+  return (
+    <section className="prep-concluida">
+      <h2 className="h2">Mandado para edição</h2>
+      {brutos ? (
+        <p className="body">
+          {enviados.length} {enviados.length === 1 ? "arquivo" : "arquivos"} · {tamanhoLegivel(total)}
+          {rec ? ` · gravação ${mmss(rec)}` : ""}
+        </p>
+      ) : null}
+      <p className="body">Os vídeos aparecem em Revisar quando ficarem prontos.</p>
+      {podeEditar && sessao.status === "gravado" ? (
+        <Button size="auto" variant="secondary" onClick={aoAdicionar}>
+          Adicionar outro arquivo
+        </Button>
+      ) : null}
+    </section>
+  );
+}

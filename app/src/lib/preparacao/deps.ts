@@ -99,6 +99,17 @@ export function depsSessaoReais(): DepsSessao {
       const { data } = await supabase.from("sessoes").select("id, status, config, roteiro, tempos, updated_at").eq("id", id).is("deleted_at", null).maybeSingle();
       return data ?? null;
     },
+    async brutos(sessaoId) {
+      const supabase = await criarClienteServidor();
+      const { data } = await supabase
+        .from("brutos")
+        .select("id, nome, tamanho_bytes, status, ordem")
+        .eq("sessao_id", sessaoId)
+        .is("deleted_at", null)
+        .is("na_lixeira_em", null)
+        .order("ordem");
+      return (data ?? []).map((b) => ({ id: b.id, nome: b.nome ?? "bruto", tamanho: Number(b.tamanho_bytes ?? 0), status: b.status as "enviando" | "enviado" | "falhou", ordem: b.ordem }));
+    },
     log: childLogger({ rota: "api/sessao" }),
   };
 }

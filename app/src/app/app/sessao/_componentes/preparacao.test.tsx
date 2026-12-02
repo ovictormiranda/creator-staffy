@@ -52,7 +52,7 @@ describe("Preparacao", () => {
     montar(sessao({ cen: 2, modo: "mesmo" }));
     await u.click(screen.getByRole("button", { name: "Começar a gravar" }));
     expect(screen.getByRole("heading", { name: /Preparação concluída em \d+:\d\d/ })).toBeInTheDocument();
-    expect(screen.getByText("A gravação com teleprompter chega na próxima versão.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Como você vai gravar?" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Voltar e ajustar" }));
     expect(screen.getByRole("button", { name: "Começar a gravar" })).toBeInTheDocument();
   });

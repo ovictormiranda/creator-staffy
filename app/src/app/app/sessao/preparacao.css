@@ -95,3 +95,40 @@
 /* abrir a preparação e produto novo */
 .prep-espera { display: grid; gap: var(--space-3); justify-items: start; padding: var(--space-6) 0; }
 .prep-espera p { margin: 0; }
+
+/* ============ Gravação (07c1) ============ */
+.prep-cronometro-rec { color: var(--ink); font-weight: 600; }
+.prep-concluida .h3 { margin: var(--space-2) 0 0; }
+.grav-opcao {
+  width: 100%; display: grid; gap: 4px; text-align: left; padding: var(--space-4); min-height: var(--touch-target);
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
+}
+.grav-opcao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) { .grav-opcao:hover { border-color: var(--ink); } }
+.grav { --escala: 1; display: grid; gap: var(--space-4); }
+.grav-barra { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.grav-letra { display: inline-flex; gap: var(--space-1); }
+.grav-teclas { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.grav-teclas li { padding: 4px 10px; border-radius: var(--radius-pill); background: var(--fill-subtle); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+.grav-cenario { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.grav-cenario > .h3, .grav-cenario > p { margin: 0; }
+.grav-grupo { display: grid; gap: var(--space-2); }
+.grav-grupo h4 { margin: 0; color: var(--muted); }
+.grav-grupo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.grav-take {
+  width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; text-align: left;
+  padding: var(--space-3); min-height: var(--touch-target); border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
+}
+.grav-take:disabled { cursor: default; }
+.grav-take:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.grav-take-n { font-weight: 700; font-size: 13px; min-width: 3.2em; color: var(--muted); }
+.grav-take-txt { display: grid; gap: 2px; }
+.grav-take-fala { font-size: calc(17px * var(--escala)); line-height: 1.35; overflow-wrap: anywhere; }
+.grav-take-extra { font-size: calc(13px * var(--escala)); color: var(--muted); }
+.grav-take-marca { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; }
+.grav-take[aria-pressed="true"] { background: var(--fill-subtle); }
+.grav-take[aria-pressed="true"] .grav-take-fala { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.grav-take[aria-pressed="true"] .grav-take-marca { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.grav-take-ref { display: inline-block; margin: 4px 0 0 calc(3.2em + var(--space-3) + var(--space-3)); color: var(--ink); }
+.grav-fim { position: sticky; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 5; }

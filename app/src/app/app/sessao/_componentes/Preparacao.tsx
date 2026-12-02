@@ -7,10 +7,11 @@ import { validarFinal } from "@/lib/preparacao/regras";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { useSalvamento, type EstadoSalvamento } from "@/lib/preparacao/useSalvamento";
 import { Blocos } from "./Blocos";
-import { Concluida } from "./Concluida";
+import { ComoGravar } from "./ComoGravar";
 import { Cronometro } from "./Cronometro";
 import { MudarPlano } from "./MudarPlano";
 import { PainelPlano } from "./PainelPlano";
+import { RoteiroGravacao } from "./RoteiroGravacao";
 
 export interface ProdutoPrep {
   nome: string;
@@ -24,6 +25,8 @@ interface Props {
   podeEditar: boolean;
 }
 const pausar = () => ({ t: "pausar" as const, agora: Date.now() });
+/** Atualiza entre aparelhos a cada 5 s (marcações do iPad aparecem no iPhone; a mentora acompanha). */
+const ATUALIZAR_MS = 5000;
 
 export type BlocoId = "ganchos" | "corpo" | "ctas" | "formatos";
 
@@ -37,7 +40,7 @@ const ESTADO: Record<EstadoSalvamento, string> = {
 
 /** Preparação: plano pronto, blocos sob demanda e "Começar a gravar". */
 export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
-  const { sessao, despachar, estado, salvarAgora } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar });
+  const { sessao, despachar, estado, salvarAgora } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar, atualizarCadaMs: ATUALIZAR_MS });
   const [mudando, setMudando] = useState(false);
   const [mensagemPlano, setMensagemPlano] = useState<string | null>(null);
   const [aberto, setAberto] = useState<BlocoId | null>(null);
@@ -76,7 +79,8 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
   }
 
   const avisar = (a: string | undefined) => a && setAviso(a);
-  const pronta = sessao.status === "pronto";
+  const st = sessao.status;
+  const comCronometro = st === "preparando" || st === "gravando";
 
   return (
     <main className="app-pagina prep-pagina">
@@ -91,11 +95,26 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
             {produto.curadoria ? <span className="caption">★ curadoria</span> : null}
           </div>
         </div>
-        {pronta ? null : <Cronometro sessao={sessao} />}
+        {comCronometro ? <Cronometro sessao={sessao} /> : null}
       </header>
 
-      {pronta ? (
-        <Concluida sessao={sessao} podeEditar={podeEditar} aoAjustar={() => despachar({ t: "ajustar", agora: Date.now() })} />
+      {st === "pronto" ? (
+        <ComoGravar
+          sessao={sessao}
+          podeEditar={podeEditar}
+          aoGravar={() => despachar({ t: "gravar", agora: Date.now() })}
+          aoAjustar={() => despachar({ t: "ajustar", agora: Date.now() })}
+        />
+      ) : st === "gravando" ? (
+        <RoteiroGravacao sessao={sessao} podeEditar={podeEditar} despachar={despachar} />
+      ) : st === "bruto" ? (
+        <section className="prep-concluida">
+          <h2 className="h2">Envie o bruto</h2>
+        </section>
+      ) : st !== "preparando" ? (
+        <section className="prep-concluida">
+          <h2 className="h2">Mandado para edição</h2>
+        </section>
       ) : (
         <>
           <PainelPlano

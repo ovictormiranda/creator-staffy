@@ -4,7 +4,7 @@ import { r2DoAmbiente } from "@/lib/r2/servidor";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { papelNaCreator } from "@/lib/upload/deps";
-import type { DepsMedia, ItemMedia } from "./rota";
+import { visivelNaMidia, type DepsMedia, type ItemMedia } from "./rota";
 
 const comExtensao = (nome: string, ext: string) => (nome.toLowerCase().endsWith(`.${ext}`) ? nome : `${nome}.${ext}`);
 const papelValido = (p: string | null): ItemMedia["papel"] | null => (p === "dona" || p === "mentora" || p === "operador" ? p : null);
@@ -22,11 +22,10 @@ export function depsMediaReais(): DepsMedia {
       if (tipo === "bruto") {
         const { data } = await supabase
           .from("brutos")
-          .select("creator_id, r2_key, nome, status, arquivo_apagado_em")
+          .select("creator_id, r2_key, nome, status, arquivo_apagado_em, deleted_at, na_lixeira_em")
           .eq("id", id)
-          .is("deleted_at", null)
           .maybeSingle();
-        if (!data) return null;
+        if (!data || !visivelNaMidia(data)) return null;
         const papel = papelValido(await papelNaCreator(data.creator_id));
         if (!papel) return null;
         const chave = data.status === "enviado" && !data.arquivo_apagado_em ? data.r2_key : null;
@@ -34,11 +33,10 @@ export function depsMediaReais(): DepsMedia {
       }
       const { data } = await supabase
         .from("videos")
-        .select("creator_id, n, nome, r2_key, capa_r2_key, baixado_em, arquivo_apagado_em")
+        .select("creator_id, n, nome, r2_key, capa_r2_key, baixado_em, arquivo_apagado_em, deleted_at, na_lixeira_em")
         .eq("id", id)
-        .is("deleted_at", null)
         .maybeSingle();
-      if (!data) return null;
+      if (!data || !visivelNaMidia(data)) return null;
       const papel = papelValido(await papelNaCreator(data.creator_id));
       if (!papel) return null;
       const base = data.nome?.trim() || `video-${data.n ?? 1}`;

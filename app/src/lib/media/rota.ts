@@ -52,3 +52,11 @@ export async function tratarMedia(req: Request, tipo: string, id: string, deps: 
     return json(500, { erro: "interno" });
   }
 }
+
+/**
+ * Ativo ou na lixeira (a lixeira grava deleted_at junto com na_lixeira_em e deixa ver antes de restaurar).
+ * Só deleted_at, sem lixeira, é linha que sumiu na reimportação: não aparece.
+ */
+export function visivelNaMidia(linha: { deleted_at: string | null; na_lixeira_em: string | null }): boolean {
+  return linha.deleted_at === null || linha.na_lixeira_em !== null;
+}

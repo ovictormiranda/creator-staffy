@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { R2 } from "@/lib/r2/cliente";
-import { tratarMedia, type DepsMedia, type ItemMedia } from "./rota";
+import { tratarMedia, visivelNaMidia, type DepsMedia, type ItemMedia } from "./rota";
 
 const V = "44444444-4444-4444-8444-444444444444";
 const req = (q = "") => new Request(`https://creatorstaffy.com.br/api/media/video/${V}${q}`);
@@ -75,5 +75,13 @@ describe("tratarMedia", () => {
     vi.mocked(deps.marcarBaixado).mockRejectedValueOnce(new Error("x"));
     expect((await tratarMedia(req("?baixar=1"), "video", V, deps)).status).toBe(302);
     expect(deps.log.error).toHaveBeenCalled();
+  });
+});
+
+describe("visivelNaMidia", () => {
+  it("itens ativos e na lixeira aparecem; os que só sumiram (reimportação) não", () => {
+    expect(visivelNaMidia({ deleted_at: null, na_lixeira_em: null })).toBe(true);
+    expect(visivelNaMidia({ deleted_at: "2026-12-01T00:00:00Z", na_lixeira_em: "2026-12-01T00:00:00Z" })).toBe(true);
+    expect(visivelNaMidia({ deleted_at: "2026-12-01T00:00:00Z", na_lixeira_em: null })).toBe(false);
   });
 });

@@ -108,7 +108,7 @@ export function montarPeriodo(a: {
 }
 
 /** Gravações programadas × feitas por dia, de segunda a domingo. Canceladas e o lugar original das adiadas não contam. */
-export function resumoSemana(itens: ItemAgenda[], segunda: string): { dia: string; programadas: number; feitas: number }[] {
+export function resumoSemana(itens: Pick<ItemAgenda, "dia" | "tipo" | "status" | "movida" | "feita">[], segunda: string): { dia: string; programadas: number; feitas: number }[] {
   return Array.from({ length: 7 }, (_, i) => {
     const dia = somarDias(segunda, i);
     const g = itens.filter((x) => x.dia === dia && x.tipo === "gravacao" && x.status !== "cancelado" && !(x.status === "adiado" && !x.movida));

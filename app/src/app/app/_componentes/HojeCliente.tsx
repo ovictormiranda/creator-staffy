@@ -1,0 +1,181 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Button, Card, Chip, Modal } from "@/design-system";
+import type { ItemJson } from "@/lib/agenda/json";
+import type { CardProduto } from "@/lib/estudio/hoje";
+import { FichaCompromisso, type NovoCompromisso } from "./FichaCompromisso";
+import { classeTipo, hora, SEMANA_CURTA } from "./rotulos";
+import { useAgora } from "./useAgora";
+
+interface Props {
+  hoje: string;
+  agoraIso: string;
+  itensHoje: ItemJson[];
+  semana: { dia: string; programadas: number; feitas: number }[];
+  revisar: number;
+  produtos: CardProduto[];
+  capasPorProduto: Record<string, string[]>;
+  podeEditar: boolean;
+}
+
+type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
+
+export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produtos, capasPorProduto, podeEditar }: Props) {
+  const agora = useAgora(agoraIso);
+  const [ficha, setFicha] = useState<Ficha>(null);
+  const [produto, setProduto] = useState<CardProduto | null>(null);
+  const [trocando, setTrocando] = useState(false);
+  const opcoes = produtos.map((p) => ({ id: p.id, nome: p.nome }));
+  const totalProg = semana.reduce((s, d) => s + d.programadas, 0);
+  const totalFeitas = semana.reduce((s, d) => s + d.feitas, 0);
+
+  async function trocarFoto(videoId: string) {
+    if (!produto) return;
+    await fetch("/api/produtos/foto", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ produtoId: produto.id, videoId }) });
+    setTrocando(false);
+    setProduto(null);
+    window.location.reload();
+  }
+
+  return (
+    <>
+      {podeEditar ? (
+        <div className="hoje-botoes">
+          <Button size="auto" icon="calendar" onClick={() => setFicha({ novo: { tipo: "gravacao", dia: hoje } })}>
+            Programar
+          </Button>
+          <Button size="auto" variant="accent" icon="plus" onClick={() => setFicha({ novo: { tipo: "treino", dia: hoje } })}>
+            Compromisso
+          </Button>
+        </div>
+      ) : null}
+
+      <div className="hoje-grade">
+        <Card tone="ink" className="hoje-dia">
+          <h2 className="h3">Seu dia</h2>
+          {itensHoje.length === 0 ? (
+            <p className="body-sm" style={{ opacity: 0.8 }}>
+              Nada marcado para hoje. Que tal programar a sua rotina?
+            </p>
+          ) : (
+            <ul className="hoje-dia-lista">
+              {itensHoje.map((i) => {
+                const agoraNele = !!i.inicio && !!i.fim && new Date(i.inicio) <= agora && agora < new Date(i.fim) && !i.status;
+                return (
+                  <li key={i.chave}>
+                    <button
+                      type="button"
+                      className={`hoje-ev ${agoraNele ? "hoje-ev-agora" : ""} ${i.status === "cancelado" || (i.status === "adiado" && !i.movida) ? "ag-riscado" : ""}`}
+                      onClick={() => (i.origem === "compromisso" ? setFicha({ item: i }) : undefined)}
+                      disabled={i.origem !== "compromisso"}
+                    >
+                      <span className="hoje-ev-hora">{i.inicio && !i.diaInteiro ? hora(i.inicio) : "dia"}</span>
+                      <span>
+                        {i.titulo}
+                        <small className={classeTipo(i.tipo)}>{i.origem === "legado" ? "do protótipo" : i.visibilidade === "so_eu" ? "só você" : ""}</small>
+                      </span>
+                      <span className="hoje-ev-st">{agoraNele ? "agora" : i.status ?? (i.avisoMin !== null ? "aviso" : "")}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+        <div className="hoje-lado">
+          <Card>
+            <h2 className="h3">Esta semana</h2>
+            <div className="hoje-semana">
+              {semana.map((d, i) => (
+                <Link key={d.dia} href={`/app/agenda?visao=dia&dia=${d.dia}`} className="hoje-semana-dia" aria-current={d.dia === hoje ? "date" : undefined}>
+                  {SEMANA_CURTA[(i + 1) % 7]}
+                  <b>{Number(d.dia.slice(8))}</b>
+                  <span className="caption">{d.programadas ? `${d.feitas}/${d.programadas}` : "·"}</span>
+                </Link>
+              ))}
+            </div>
+            <p className="caption">
+              {totalFeitas} de {totalProg} gravações feitas
+            </p>
+          </Card>
+          <Card>
+            <h2 className="h3">Para revisar</h2>
+            <p className="display" style={{ margin: "var(--space-2) 0 0" }}>
+              {revisar}
+            </p>
+            <p className="caption">{revisar === 1 ? "vídeo esperando você" : "vídeos esperando você"}</p>
+          </Card>
+        </div>
+      </div>
+
+      <section aria-label="Meus produtos">
+        <div className="hoje-sec">
+          <h2 className="h3">Meus produtos</h2>
+          <span className="caption">{produtos.length} produtos</span>
+        </div>
+        {produtos.length === 0 ? (
+          <p className="body-sm" style={{ color: "var(--muted)" }}>
+            Os produtos que você tem aparecem aqui.
+          </p>
+        ) : (
+          <div className="hoje-carrossel">
+            {produtos.map((p) => (
+              <button key={p.id} type="button" className="hoje-produto" onClick={() => setProduto(p)}>
+                {p.fotoVideoId ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- link temporário do R2 (redireciona), sem otimização do Next
+                  <img src={`/api/media/capa/${p.fotoVideoId}`} alt="" loading="lazy" />
+                ) : (
+                  <span className="hoje-produto-vazio">sem vídeo ainda</span>
+                )}
+                <span className="hoje-produto-txt">
+                  <b>{p.nome}</b>
+                  <span className="caption">
+                    {p.videos} vídeos · {p.aprovados} aprovados{p.postados ? ` · ${p.postados} postados` : ""}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <Modal open={!!produto} title={produto?.nome ?? ""} onClose={() => (setProduto(null), setTrocando(false))}>
+        {produto && !trocando ? (
+          <div style={{ display: "grid", gap: "var(--space-3)" }}>
+            <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <Chip>{produto.sessoes} sessões</Chip>
+              <Chip>{produto.videos} vídeos</Chip>
+              <Chip>{produto.aprovados} aprovados</Chip>
+              <Chip tone={produto.postados ? "acid" : "neutral"}>{produto.postados} postados</Chip>
+            </div>
+            {podeEditar ? (
+              <>
+                <Button size="auto" variant="primary" onClick={() => (setFicha({ novo: { tipo: "gravacao", dia: hoje, produtoId: produto.id } }), setProduto(null))}>
+                  Programar gravação
+                </Button>
+                {(capasPorProduto[produto.id] ?? []).length > 1 ? (
+                  <Button size="auto" onClick={() => setTrocando(true)}>
+                    Trocar foto
+                  </Button>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        ) : produto ? (
+          <div className="hoje-capas">
+            {(capasPorProduto[produto.id] ?? []).map((v) => (
+              <button key={v} type="button" onClick={() => trocarFoto(v)} aria-label="Usar esta capa" aria-pressed={v === produto.fotoVideoId}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- link temporário do R2 */}
+                <img src={`/api/media/capa/${v}`} alt="" loading="lazy" />
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </Modal>
+
+      {ficha ? <FichaCompromisso key={ficha.item?.chave ?? "novo"} aberto item={ficha.item} novo={ficha.novo} produtos={opcoes} agora={agora} aoFechar={() => setFicha(null)} /> : null}
+    </>
+  );
+}

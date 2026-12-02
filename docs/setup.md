@@ -57,6 +57,22 @@
 - A creator precisa existir no ambiente com o handle `vanessalopess009` (no staging foi criada com o Victor como `operador`).
 - **Até a virada, ninguém mexe nos dados dela no app novo.** Na virada: backup novo da nuvem, mesmo fluxo; o que sumiu do protótipo fica com `deleted_at`.
 
+## Arquivos no R2 (plano 06)
+- Buckets privados, sem domínio público: `creatorstaffy-staging` (previews) e `creatorstaffy-prod` (produção). Chaves sempre `c/<creator>/raw|final|capas/<sessão>/<id>.<ext>`, geradas no servidor.
+- CORS de cada bucket (Cloudflare → R2 → bucket → Settings → CORS policy). Prod:
+  ```json
+  [{ "AllowedOrigins": ["https://creatorstaffy.com.br"], "AllowedMethods": ["PUT", "GET", "HEAD"], "AllowedHeaders": ["*"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600 }]
+  ```
+  Staging: igual, com `"AllowedOrigins": ["*"]` (os previews mudam de endereço; o acesso continua exigindo link assinado).
+- Ciclo de vida (Settings → Object lifecycle rules): só "Abort incomplete multipart uploads after 7 days". Nenhuma regra apaga objetos: quem apaga é a rotina da lixeira.
+- Tokens (R2 → Manage API tokens): um por bucket, "Object Read & Write", restrito àquele bucket. Guardar em `_secrets/credentials.env`.
+- Variáveis no Vercel (Production → prod; Preview → staging): `R2_ACCOUNT_ID`, `R2_BUCKET` (Config); `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CRON_SECRET` (Secret; `openssl rand -hex 32`, um por ambiente).
+- Envio: `POST /api/upload/{iniciar,assinar,estado,concluir,cancelar}` (partes de 64 MiB, até 5 GB, `.mov`/`.mp4`, links de 15 min); o aparelho manda as partes direto ao R2 e retoma de onde parou (`app/src/lib/upload/enviador.ts`).
+- Assistir e baixar: `GET /api/media/{video,capa,bruto}/<id>[?baixar=1]` → 302 para link de 1 hora. "Baixado" só quando a dona baixa o vídeo final.
+- Lixeira: nada some sozinho. `GET /api/cron/limpeza` (Vercel Cron, todo dia 06:17 UTC, `Bearer CRON_SECRET`) apaga do R2 só os arquivos de itens (ou sessões) na lixeira há mais de 30 dias e marca `arquivo_apagado_em`.
+- Cópia dos vídeos do protótipo (no Mac, em `migracao/`): carregar as `R2_*` do ambiente e `MIGRACAO_DB_URL` só no terminal (`read -s "VAR?…: " && export VAR`), depois `npm run midia -- --editados "<creatoros>/videos-edited"` (opcional `--mapa mapa.json`, sessão do protótipo → pasta, para casos ambíguos). Usa a versão cheia de cada vídeo (a da pasta `app/` só se faltar a cheia), envia só o que falta e grava as chaves numa transação. Pode rodar de novo sem duplicar.
+- Tipos do banco: `app/src/lib/supabase/database.types.ts` recebeu à mão as colunas do plano 06; regerar com `npx supabase gen types typescript --project-id ecmlotgcfqlusciwbpbz > app/src/lib/supabase/database.types.ts` quando der.
+
 ## Pendências
 - Repositório remoto: github.com/ovictormiranda/creator-staffy (privado), ligado no fim do plano 01.
 - E-mail do autor nos commits: `ovictormiranda@users.noreply.github.com` (confirmar).

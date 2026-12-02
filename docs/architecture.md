@@ -19,6 +19,9 @@ Worker (Python + ffmpeg): etapa 1 no Mac (launchd) · etapa 2 no Modal
 ## Migração
 `migracao/`: backup (cópia + manifesto) → fontes (lê a cópia) → transformar (linhas por tabela, para em caso de dúvida) → sql (um arquivo, transação única, `ON CONFLICT (creator_id, legado_id)`, atualiza só o que mudou, exclusão lógica do que sumiu) → aplicar + relatório. Detalhes: `superpowers/specs/2026-11-30-05-migracao-design.md`.
 
+## Arquivos (R2)
+Envio: aparelho → `/api/upload/iniciar` (sessão, papel, tipo e tamanho conferidos; chave gerada no servidor; bruto criado pela chave secret) → partes de 64 MiB direto ao R2 por links de 15 min (4 ao mesmo tempo, retomada pelo `estado`) → `/api/upload/concluir` confere o tamanho no R2 (diferente = `falhou` e objeto apagado). Leitura: `/api/media/*` lê com o RLS (de outra creator = 404) e redireciona para link de 1 hora. Lixeira: `na_lixeira_em` no vídeo, bruto ou sessão; a rotina diária apaga do R2 só depois de 30 dias na lixeira (`arquivos_para_apagar`, `marcar_arquivo_apagado`, só `service_role`). Detalhes: `superpowers/specs/2026-12-01-06-r2-design.md`.
+
 ## Decisões
 - Monorepo simples: `app/` (npm), `worker/` (uv), `supabase/`, `docs/`.
 - Banco acessado por **supabase-js + migrações SQL (Supabase CLI) + tipos gerados**, sem ORM, para o RLS valer em toda leitura. *Desvio do prompt 11 do vibe-coding-toolkit, que sugere Drizzle.*

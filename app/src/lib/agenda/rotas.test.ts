@@ -19,6 +19,7 @@ function montar(opcoes: { usuario?: boolean; papel?: string; serie?: SerieLida |
       ler: vi.fn(async () => serie),
       atualizar: vi.fn(async () => true),
       apagarLogico: vi.fn(async () => true),
+      deslocarExcecoes: vi.fn(async () => {}),
       gravarExcecao: vi.fn(async () => {}),
     },
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -63,6 +64,23 @@ describe("editar", () => {
     expect((await tratarAgenda("editar", pedido("editar", { id: ID, escopo: "todas", dados: base({ titulo: "Treino novo" }) }), d)).status).toBe(200);
     expect(d.repo.atualizar).toHaveBeenCalledWith(ID, expect.objectContaining({ titulo: "Treino novo" }));
     expect(d.repo.gravarExcecao).not.toHaveBeenCalled();
+  });
+  it("todas com novo horário desloca as ocorrências já marcadas junto (adiadas e status continuam valendo)", async () => {
+    const d = montar();
+    await tratarAgenda("editar", pedido("editar", { id: ID, escopo: "todas", dados: base({ inicio: "2026-12-02T00:00:00.000Z", fim: "2026-12-02T01:00:00.000Z", rrule: "FREQ=WEEKLY;BYDAY=TU" }) }), d);
+    expect(d.repo.deslocarExcecoes).toHaveBeenCalledWith(ID, 3600);
+    const ordem = [vi.mocked(d.repo.deslocarExcecoes).mock.invocationCallOrder[0], vi.mocked(d.repo.atualizar).mock.invocationCallOrder[0]];
+    expect(ordem[0]).toBeLessThan(ordem[1]);
+  });
+  it("todas sem mudar o horário não desloca nada", async () => {
+    const d = montar();
+    await tratarAgenda("editar", pedido("editar", { id: ID, escopo: "todas", dados: base({ inicio: "2026-12-01T23:00:00.000Z", fim: "2026-12-02T00:00:00.000Z", rrule: "FREQ=WEEKLY;BYDAY=TU" }) }), d);
+    expect(d.repo.deslocarExcecoes).not.toHaveBeenCalled();
+  });
+  it("todas mantém o fim da série (UNTIL/COUNT) que o formulário não mostra", async () => {
+    const d = montar({ serie: { id: ID, creatorId: C, rrule: "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261214", inicio: "2026-12-01T23:00:00.000Z" } });
+    await tratarAgenda("editar", pedido("editar", { id: ID, escopo: "todas", dados: base({ titulo: "Live nova", rrule: "FREQ=WEEKLY;BYDAY=TU", inicio: "2026-12-01T23:00:00.000Z", fim: "2026-12-02T00:00:00.000Z" }) }), d);
+    expect(d.repo.atualizar).toHaveBeenCalledWith(ID, expect.objectContaining({ rrule: "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261214" }));
   });
   it("esta_e_proximas: corta a série no dia anterior (São Paulo) e cria outra igual a partir da ocorrência", async () => {
     const d = montar();

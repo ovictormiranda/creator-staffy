@@ -1,7 +1,7 @@
 import type { Logger } from "pino";
 import { z } from "zod";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
-import { cortarSerie, lerRegra } from "./recorrencia";
+import { cortarSerie, escreverRegra, lerRegra } from "./recorrencia";
 import { partesLocais } from "./tempo";
 
 export const TIPOS = ["gravacao", "live", "treino", "estudo", "trabalho", "casa", "outro"] as const;
@@ -38,6 +38,8 @@ export interface RepoAgenda {
   ler(id: string): Promise<SerieLida | null>;
   atualizar(id: string, d: Partial<DadosCompromisso>): Promise<boolean>;
   apagarLogico(id: string): Promise<boolean>;
+  /** Move o início original de todas as ocorrências marcadas da série (quando o horário da série muda). */
+  deslocarExcecoes(id: string, segundos: number): Promise<void>;
   gravarExcecao(id: string, creatorId: string, inicioOriginal: string, e: ExcecaoGravar): Promise<void>;
 }
 export interface DepsAgenda {
@@ -137,6 +139,14 @@ export async function tratarAgenda(acao: AcaoAgenda, req: Request, deps: DepsAge
         await repo.atualizar(serie.id, { rrule: cortarSerie(serie.rrule, partesLocais(new Date(original)).dia) });
         await repo.criar(creator.id, d);
       } else {
+        // O formulário não mostra o fim da série: mantém o UNTIL/COUNT que já existia (ex.: depois de "este e os próximos").
+        if (serie.rrule && d.rrule) {
+          const antiga = lerRegra(serie.rrule);
+          const nova = lerRegra(d.rrule);
+          if (!nova.ate && !nova.vezes && (antiga.ate || antiga.vezes)) d.rrule = escreverRegra({ ...nova, ate: antiga.ate, vezes: antiga.vezes });
+        }
+        const delta = Math.round((ms(d.inicio) - ms(serie.inicio)) / 1000);
+        if (delta !== 0) await repo.deslocarExcecoes(serie.id, delta);
         await repo.atualizar(serie.id, d);
       }
       return json(200, { ok: true });

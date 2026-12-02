@@ -144,6 +144,19 @@ CREATE POLICY proprias ON public.avisos_push FOR ALL TO authenticated
 CREATE POLICY ler ON public.frases_do_dia FOR SELECT TO authenticated
   USING (creator_id IN (SELECT privado.minhas_creators()));
 
+-- "Editar todos" com novo horário: as ocorrências já marcadas andam junto com a série.
+-- Roda com o RLS de quem chama (só quem pode editar a série consegue). Em duas etapas para não esbarrar
+-- na unicidade (compromisso_id, inicio_original) no meio do caminho.
+CREATE FUNCTION public.deslocar_ocorrencias(p_compromisso uuid, p_segundos int) RETURNS void
+LANGUAGE sql SECURITY INVOKER SET search_path = '' AS $$
+  UPDATE public.compromisso_ocorrencias SET inicio_original = inicio_original + interval '1000 years'
+   WHERE compromisso_id = p_compromisso;
+  UPDATE public.compromisso_ocorrencias SET inicio_original = inicio_original - interval '1000 years' + make_interval(secs => p_segundos), updated_at = now()
+   WHERE compromisso_id = p_compromisso AND inicio_original > now() + interval '900 years';
+$$;
+REVOKE ALL ON FUNCTION public.deslocar_ocorrencias(uuid, int) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.deslocar_ocorrencias(uuid, int) TO authenticated, service_role;
+
 ------------------------------------------------------------------ funções do servidor
 CREATE FUNCTION public.trocar_token_feed(p_user uuid, p_creator uuid) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$

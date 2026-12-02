@@ -59,6 +59,11 @@ export function depsAgendaReais(): DepsAgenda {
         if (error) throw new Error("não deu para apagar o compromisso");
         return (data ?? []).length > 0;
       },
+      async deslocarExcecoes(id, segundos) {
+        const supabase = await criarClienteServidor();
+        const { error } = await supabase.rpc("deslocar_ocorrencias", { p_compromisso: id, p_segundos: segundos });
+        if (error) throw new Error("não deu para mover as ocorrências");
+      },
       async gravarExcecao(id, creatorId, inicioOriginal, e) {
         const supabase = await criarClienteServidor();
         const linha: Record<string, unknown> = { creator_id: creatorId, compromisso_id: id, inicio_original: inicioOriginal, updated_at: new Date().toISOString() };

@@ -43,6 +43,16 @@ BEGIN
   erro := testes.falha(format($q$INSERT INTO compromissos (creator_id, tipo, titulo, inicio, fim) VALUES (%L, 'live', 'L', now(), now() + interval '1 hour')$q$, ca));
   ASSERT erro IS NOT NULL, 'mentora não deveria criar';
 
+  -- 4b. mudar o horário da série desloca as ocorrências marcadas junto (só quem pode editar a série)
+  PERFORM testes.como(dona);
+  INSERT INTO compromisso_ocorrencias (creator_id, compromisso_id, inicio_original, status) VALUES (ca, grav, '2026-12-10 12:00Z', 'aconteceu');
+  PERFORM deslocar_ocorrencias(grav, 3600);
+  ASSERT (SELECT inicio_original FROM compromisso_ocorrencias WHERE compromisso_id = grav) = '2026-12-10 13:00Z', 'ocorrência não foi deslocada';
+  PERFORM testes.como(ment);
+  PERFORM deslocar_ocorrencias(grav, 3600);
+  RESET ROLE;
+  ASSERT (SELECT inicio_original FROM compromisso_ocorrencias WHERE compromisso_id = grav) = '2026-12-10 13:00Z', 'mentora não deveria deslocar';
+
   -- 5. regras de forma
   PERFORM testes.como(dona);
   erro := testes.falha(format($q$INSERT INTO compromissos (creator_id, tipo, titulo, inicio, fim) VALUES (%L, 'gravacao', 'G', now(), now() + interval '1 hour')$q$, ca));

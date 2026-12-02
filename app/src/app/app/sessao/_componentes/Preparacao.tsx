@@ -32,6 +32,7 @@ const ESTADO: Record<EstadoSalvamento, string> = {
   salvando: "Salvando…",
   erro: "Sem conexão agora. Vou tentar salvar de novo.",
   atualizado: "Atualizei com o que você fez no outro aparelho.",
+  parado: "Não consegui salvar. Recarregue a página para continuar.",
 };
 
 /** Preparação: plano pronto, blocos sob demanda e "Começar a gravar". */

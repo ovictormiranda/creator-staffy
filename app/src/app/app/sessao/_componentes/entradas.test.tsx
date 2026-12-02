@@ -78,3 +78,14 @@ describe("Preparando (produto sem roteiro)", () => {
     expect(chamadas.some((c) => c.startsWith("/api/roteiro/montar") && c.includes('"de":"banco"'))).toBe(true);
   });
 });
+
+import { HojeCliente } from "../../_componentes/HojeCliente";
+
+describe("card do produto", () => {
+  it("produto com sessão em preparo mostra Continuar a preparação", async () => {
+    const produto = { id: P, nome: "Vestido", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 };
+    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} revisar={0} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: "S7" }} />);
+    await userEvent.click(screen.getByRole("button", { name: /Vestido/ }));
+    expect(await screen.findByRole("link", { name: "Continuar a preparação" })).toHaveAttribute("href", "/app/sessao/S7");
+  });
+});

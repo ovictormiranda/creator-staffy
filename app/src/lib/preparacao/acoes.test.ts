@@ -171,4 +171,21 @@ describe("eventos e regras do app", () => {
     aplicar(x, { t: "plano", nvid: 60 }, ctx);
     expect(x).toEqual(antes);
   });
+  it("ação sobre um item que não existe mais (outro aparelho encolheu o plano) não muda nada nem quebra", () => {
+    const { s } = inicio();
+    const x = limpa(s) as Sessao;
+    for (const a of [
+      { t: "anterior", kind: "ganchos", k: 40 },
+      { t: "trocar", kind: "ganchos", k: 40 },
+      { t: "trocar", kind: "modulos", k: 40 },
+      { t: "editar", kind: "ctas", k: 40, valores: { texto: "x" } },
+      { t: "editar", kind: "modulos", k: 40, valores: { texto: "x" } },
+      { t: "ia", kind: "ganchos", k: 40, item: { texto: "x" } },
+      { t: "ia", kind: "modulos", k: 40, item: { texto: "x" } },
+    ] as Acao[]) {
+      const r = aplicar(x, a, ctx);
+      expect(r.sessao).toBe(x);
+      expect(r.eventos).toEqual([]);
+    }
+  });
 });

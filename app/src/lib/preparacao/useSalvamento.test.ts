@@ -67,6 +67,57 @@ describe("useSalvamento", () => {
     expect(result.current.estado).toBe("atualizado");
   });
 
+  it("conflito em que o outro aparelho encolheu o plano: a ação perdida cai fora e o resto salva", async () => {
+    const doOutro = aplicar(base(), { t: "plano", nvid: 20 }, ctx).sessao;
+    fetchMock.mockResolvedValueOnce(resposta(409, { sessao: { id: S, ...separar(doOutro), updated_at: "v-outro" } })).mockResolvedValueOnce(resposta(200, { updated_at: "v2" }));
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => {
+      result.current.despachar({ t: "editar", kind: "ganchos", k: 12, valores: { texto: "G13 meu" } });
+      result.current.despachar({ t: "plano", cen: 2 });
+    });
+    await act(async () => vi.advanceTimersByTime(1100));
+    await act(async () => vi.advanceTimersByTime(10));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const segundo = corpoDe(fetchMock, 1);
+    expect(segundo.roteiro.ganchos).toHaveLength(10);
+    expect(segundo.config.cen).toBe(2);
+    expect(result.current.estado).toBe("atualizado");
+  });
+
+  it("fechar a aba durante um salvamento: o resto sai logo depois, com keepalive", async () => {
+    let soltar: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (soltar = r)));
+    const { result } = renderHook(() =>
+      useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true, aoEsconder: () => ({ t: "pausar", agora: 7000 }) }),
+    );
+    act(() => void result.current.despachar({ t: "plano", cen: 3 }));
+    await act(async () => vi.advanceTimersByTime(1100));
+    act(() => void result.current.despachar({ t: "trocar", kind: "ganchos", k: 1 }));
+    await act(async () => window.dispatchEvent(new Event("pagehide")));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => soltar(resposta(200, { updated_at: "v1" })));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((fetchMock.mock.calls[1][1] as RequestInit).keepalive).toBe(true);
+    expect(corpoDe(fetchMock, 1).config.pausas).toEqual({ prep: [[7000, null]] });
+  });
+
+  it("todo salvamento pequeno vai com keepalive", async () => {
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => void result.current.despachar({ t: "plano", cen: 2 }));
+    await act(async () => vi.advanceTimersByTime(1100));
+    expect((fetchMock.mock.calls[0][1] as RequestInit).keepalive).toBe(true);
+  });
+
+  it("recusa do servidor (4xx) para de tentar e pede para recarregar", async () => {
+    fetchMock.mockResolvedValue(resposta(403, { erro: "sem_permissao" }));
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => void result.current.despachar({ t: "plano", cen: 2 }));
+    await act(async () => vi.advanceTimersByTime(1100));
+    expect(result.current.estado).toBe("parado");
+    await act(async () => vi.advanceTimersByTime(20_000));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("ação durante um salvamento espera a próxima rodada, com a base nova", async () => {
     let soltar: (r: Response) => void = () => {};
     fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (soltar = r)));

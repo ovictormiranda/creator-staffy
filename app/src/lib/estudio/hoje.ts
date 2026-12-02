@@ -104,3 +104,13 @@ export function montarHistorico(sessoes: SessaoHoje[], videos: VideoHoje[], nome
 export function paraRevisar(videos: VideoHoje[]): number {
   return videos.filter((v) => v.status === "pendente" && !v.naLixeira && !v.arquivado).length;
 }
+
+/** Produto → sessão normal mais recente ainda em preparo (para "Continuar a preparação" no card do produto). */
+export function emPreparo(sessoes: SessaoHoje[]): Record<string, string> {
+  const r: Record<string, { id: string; em: string }> = {};
+  for (const s of sessoes) {
+    if (!s.produtoId || s.teste || s.naLixeira || s.tipo !== "normal" || (s.status !== "preparando" && s.status !== "pronto")) continue;
+    if (!r[s.produtoId] || s.criadaEm > r[s.produtoId].em) r[s.produtoId] = { id: s.id, em: s.criadaEm };
+  }
+  return Object.fromEntries(Object.entries(r).map(([p, x]) => [p, x.id]));
+}

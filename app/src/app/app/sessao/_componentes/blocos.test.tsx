@@ -75,6 +75,18 @@ describe("bloco Ganchos", () => {
     expect(item("G15")).toBeInTheDocument();
   });
 
+  it("um por vez no G13 e o plano cai para 20 vídeos: mostra o último que sobrou", async () => {
+    montar();
+    const u = await abrir(/^Ganchos/);
+    await u.click(screen.getByRole("button", { name: "Um por vez" }));
+    for (let i = 0; i < 12; i++) await u.click(screen.getByRole("button", { name: "Próximo" }));
+    expect(screen.getByText("G13 de 15")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Mudar o plano" }));
+    const quadro = await screen.findByRole("dialog", { name: "Mudar o plano" });
+    await u.click(within(within(quadro).getByRole("group", { name: "Quantidade de vídeos" })).getByRole("button", { name: "20" }));
+    expect(screen.getByText("G10 de 10")).toBeInTheDocument();
+  });
+
   it("mentora vê os ganchos sem botões", async () => {
     montar(false);
     await abrir(/^Ganchos/);

@@ -19,11 +19,13 @@ interface Props {
   produtos: CardProduto[];
   capasPorProduto: Record<string, string[]>;
   podeEditar: boolean;
+  /** Produto → sessão em preparo. */
+  emPreparo?: Record<string, string>;
 }
 
 type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
 
-export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produtos, capasPorProduto, podeEditar }: Props) {
+export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produtos, capasPorProduto, podeEditar, emPreparo = {} }: Props) {
   const agora = useAgora(agoraIso);
   const [ficha, setFicha] = useState<Ficha>(null);
   const [produto, setProduto] = useState<CardProduto | null>(null);
@@ -159,9 +161,14 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
               <Chip>{produto.aprovados} aprovados</Chip>
               <Chip tone={produto.postados ? "acid" : "neutral"}>{produto.postados} postados</Chip>
             </div>
+            {emPreparo[produto.id] ? (
+              <Link className="cs-btn cs-btn-primary cs-btn-auto ficha-preparar" href={`/app/sessao/${emPreparo[produto.id]}`}>
+                {podeEditar ? "Continuar a preparação" : "Ver a preparação"}
+              </Link>
+            ) : null}
             {podeEditar ? (
               <>
-                <Button size="auto" variant="primary" onClick={() => (setFicha({ novo: { tipo: "gravacao", dia: hoje, produtoId: produto.id } }), setProduto(null))}>
+                <Button size="auto" variant={emPreparo[produto.id] ? "secondary" : "primary"} onClick={() => (setFicha({ novo: { tipo: "gravacao", dia: hoje, produtoId: produto.id } }), setProduto(null))}>
                   Programar gravação
                 </Button>
                 {(capasPorProduto[produto.id] ?? []).length > 1 ? (

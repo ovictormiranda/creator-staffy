@@ -5,7 +5,7 @@ import { carregarItens } from "@/lib/agenda/consultas";
 import { resumoSemana } from "@/lib/agenda/periodo";
 import { diaDaSemana, hojeLocal, somarDias } from "@/lib/agenda/tempo";
 import { consultasHoje } from "@/lib/estudio/consultas";
-import { montarProdutos, paraRevisar } from "@/lib/estudio/hoje";
+import { emPreparo, montarProdutos, paraRevisar } from "@/lib/estudio/hoje";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { fraseDoDia } from "@/lib/frase/servidor";
 import { FraseDoDia } from "./_componentes/FraseDoDia";
@@ -60,6 +60,7 @@ async function Conteudo() {
         produtos={produtos}
         capasPorProduto={capasPorProduto}
         podeEditar={creator.papel !== "mentora"}
+        emPreparo={emPreparo(dados.sessoes)}
       />
       <Historico sessoes={dados.sessoes} videos={dados.videos} nomes={nomes} />
     </main>

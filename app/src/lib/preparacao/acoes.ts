@@ -100,6 +100,8 @@ export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
   const ev: EventoNovo[] = [];
   const alvo = (kind: string, k?: number) => ({ alvo_tipo: "sessao." + kind, alvo_id: k === undefined ? s.id : `${s.id}#${k}` });
   const igual = (aviso?: string): Resultado => ({ sessao: entrada, eventos: [], aviso });
+  // item que não existe mais (outro aparelho encolheu o plano, ou a IA respondeu depois): nada muda
+  if ((a.t === "anterior" || a.t === "trocar" || a.t === "editar" || (a.t === "ia" && a.k !== null)) && !s[a.kind]?.[a.k as number]) return igual();
 
   switch (a.t) {
     case "anterior": {

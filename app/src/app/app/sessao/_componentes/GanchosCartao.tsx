@@ -14,9 +14,11 @@ const LIMIAR_PX = 60;
 
 /** Ganchos um por vez, grandes, para revisar com calma; passa de lado com o dedo. */
 export function GanchosCartao({ total, cartao, aoSair }: Props) {
-  const [i, setI] = useState(0);
+  const [escolhido, setI] = useState(0);
+  // o plano pode encolher com o cartão aberto (mudar a quantidade, ou o outro aparelho): fica no último que sobrou
+  const i = Math.max(0, Math.min(escolhido, total - 1));
   const inicio = useRef<number | null>(null);
-  const ir = (d: number) => setI((x) => Math.min(total - 1, Math.max(0, x + d)));
+  const ir = (d: number) => setI(Math.min(total - 1, Math.max(0, i + d)));
   return (
     <div
       className="prep-cartao"

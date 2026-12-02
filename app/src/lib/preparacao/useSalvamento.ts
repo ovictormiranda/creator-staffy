@@ -6,7 +6,7 @@ import type { LinhaConflito } from "./rotas";
 import { juntar, separar } from "./sessao";
 import type { Sessao } from "./tipos";
 
-export type EstadoSalvamento = "salvo" | "salvando" | "erro" | "atualizado";
+export type EstadoSalvamento = "salvo" | "salvando" | "erro" | "atualizado" | "parado";
 /** keepalive só aceita corpos pequenos (64 KB somando tudo); acima disso vai um fetch comum. */
 const LIMITE_KEEPALIVE = 60 * 1024;
 const ESPERA_ERRO_MS = 5000;
@@ -41,6 +41,9 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
   const conflitos = useRef(0);
   const houveConflito = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** A tela foi escondida ou está fechando: o que sobrar vai na hora, sem esperar. */
+  const escondida = useRef(false);
+  const parado = useRef(false);
   const ctxRef = useRef(ctx);
   // o salvamento chama a si mesmo (conflito, nova tentativa) pelo ref, sempre com a versão mais nova
   const enviarRef = useRef<(keepalive?: boolean) => Promise<void>>(async () => {});
@@ -59,23 +62,23 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
     async (keepalive = false): Promise<void> => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
-      if (emVoo.current > 0 || fila.current.length === 0) return;
+      if (emVoo.current > 0 || fila.current.length === 0 || parado.current) return;
       const n = fila.current.length;
-      const { sessao: s, eventos } = repetir(base.current, fila.current, ctxRef.current);
-      const partes = separar(s);
-      const body = JSON.stringify({ id: s.id, base: versao.current, ...partes, eventos });
-      emVoo.current = n;
-      setEstado("salvando");
       const agendar = (ms: number) => {
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => void enviarRef.current(), ms);
       };
+      emVoo.current = n;
+      setEstado("salvando");
       try {
+        const { sessao: s, eventos } = repetir(base.current, fila.current.slice(0, n), ctxRef.current);
+        const body = JSON.stringify({ id: s.id, base: versao.current, ...separar(s), eventos });
+        // keepalive sempre que cabe: se a aba fechar no meio, o salvamento continua
         const r = await fetch("/api/sessao/salvar", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body,
-          keepalive: keepalive && body.length <= LIMITE_KEEPALIVE,
+          keepalive: body.length <= LIMITE_KEEPALIVE,
         });
         if (r.status === 200) {
           const { updated_at } = (await r.json()) as { updated_at: string };
@@ -86,7 +89,10 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
           conflitos.current = 0;
           setEstado(houveConflito.current ? "atualizado" : "salvo");
           houveConflito.current = false;
-          if (fila.current.length) agendar(atraso);
+          if (fila.current.length) {
+            if (escondida.current) return enviarRef.current(true);
+            agendar(atraso);
+          }
           return;
         }
         if (r.status === 409) {
@@ -103,6 +109,13 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
             return;
           }
           return enviarRef.current(keepalive);
+        }
+        if (r.status >= 400 && r.status < 500) {
+          // recusa do servidor (sem login, sem permissão, grande demais): tentar de novo não resolve
+          emVoo.current = 0;
+          parado.current = true;
+          setEstado("parado");
+          return;
         }
         throw new Error(`salvar ${r.status}`);
       } catch {
@@ -134,12 +147,14 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
   useEffect(() => {
     if (!opcoes.podeEditar) return;
     const agora = () => {
+      escondida.current = true;
       const saida = aoEsconderRef.current?.();
       if (saida) despachar(saida);
       void enviar(true);
     };
     const aoEsconder = () => {
       if (document.visibilityState === "hidden") agora();
+      else escondida.current = false;
     };
     window.addEventListener("pagehide", agora);
     document.addEventListener("visibilitychange", aoEsconder);

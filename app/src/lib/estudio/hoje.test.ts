@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { montarHistorico, montarProdutos, paraRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
+import { emPreparo, montarHistorico, montarProdutos, paraRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
 
 const prod = (id: string, extra = {}) => ({ id, nome: `Produto ${id}`, dados: {}, ...extra });
 const ses = (id: string, produtoId: string | null, criada: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({
@@ -72,5 +72,21 @@ describe("montarHistorico", () => {
 describe("paraRevisar", () => {
   it("conta pendentes fora da lixeira e do arquivo", () => {
     expect(paraRevisar([vid("1", "s", { status: "pendente" }), vid("2", "s", { status: "pendente", naLixeira: true }), vid("3", "s", { status: "pendente", arquivado: true }), vid("4", "s")])).toBe(1);
+  });
+});
+
+describe("emPreparo", () => {
+  it("a sessão normal mais recente em preparo de cada produto (sem teste, lixeira ou vídeo único)", () => {
+    const s = (id: string, produtoId: string, status: string, criadaEm: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({ id, produtoId, status, criadaEm, teste: false, naLixeira: false, tipo: "normal", ...extra });
+    expect(
+      emPreparo([
+        s("a", "p1", "preparando", "2026-12-01"),
+        s("b", "p1", "pronto", "2026-12-02"),
+        s("c", "p2", "gravado", "2026-12-02"),
+        s("d", "p3", "preparando", "2026-12-02", { teste: true }),
+        s("e", "p4", "preparando", "2026-12-02", { tipo: "unico" }),
+        s("f", "p5", "preparando", "2026-12-02", { naLixeira: true }),
+      ]),
+    ).toEqual({ p1: "b" });
   });
 });

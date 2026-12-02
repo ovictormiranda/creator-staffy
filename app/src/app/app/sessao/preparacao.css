@@ -28,7 +28,7 @@
 .prep-contexto ul { margin: var(--space-2) 0 0; padding-left: 1.2em; color: var(--text-2); font-size: 15px; display: grid; gap: 4px; }
 
 .prep-salvo { margin: 0; font-size: 13px; color: var(--muted); }
-.prep-salvo-erro, .prep-salvo-atualizado { color: var(--ink); font-weight: 500; }
+.prep-salvo-erro, .prep-salvo-atualizado, .prep-salvo-parado { color: var(--ink); font-weight: 500; }
 .prep-toast { position: fixed; left: var(--space-3); right: var(--space-3); bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 30; display: flex; justify-content: center; }
 
 .prep-concluida { display: grid; gap: var(--space-3); justify-items: start; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: var(--space-5); }

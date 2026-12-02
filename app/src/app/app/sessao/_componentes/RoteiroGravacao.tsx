@@ -30,7 +30,7 @@ export function RoteiroGravacao({ sessao, podeEditar, despachar }: Props) {
     const feito = !!feitos[x.k];
     return (
       <li key={x.k}>
-        <button type="button" className="grav-take" aria-pressed={feito} disabled={!podeEditar} onClick={() => despachar({ t: "feito", k: x.k })}>
+        <button type="button" className="grav-take" aria-pressed={feito} disabled={!podeEditar} onClick={() => despachar({ t: "feito", k: x.k, v: !feito })}>
           <span className="grav-take-n">{x.n}</span>{" "}
           <span className="grav-take-txt">
             <span className="grav-take-fala">{it.texto}</span>

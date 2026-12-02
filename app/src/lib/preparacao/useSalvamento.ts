@@ -26,11 +26,17 @@ function repetir(base: Sessao, fila: Acao[], ctx: Contexto) {
   return { sessao: s, eventos, efetivas };
 }
 
-/** Versão do servidor como sessão; o cronômetro (pausas) continua o deste aparelho: a pausa de outro não congela este. */
+/**
+ * Versão do servidor como sessão. As pausas da preparação (sair da tela) são deste aparelho: a de outro não congela
+ * este. As da gravação são idas e voltas de etapa e valem para todos: vêm do servidor.
+ */
 function daVersao(linha: LinhaConflito, local: Sessao): Sessao {
   const s = juntar({ ...linha, tipo: local.tipo ?? "normal", produto_id: local.produto_id });
-  if (local.pausas === undefined) delete s.pausas;
-  else s.pausas = local.pausas;
+  const pausas = { ...(s.pausas ?? {}) };
+  if (local.pausas?.prep === undefined) delete pausas.prep;
+  else pausas.prep = local.pausas.prep;
+  if (Object.keys(pausas).length) s.pausas = pausas;
+  else delete s.pausas;
   return s;
 }
 
@@ -52,6 +58,8 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
   const conflitos = useRef(0);
   const houveConflito = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** muda a cada salvamento: uma leitura que começou antes de um salvamento é descartada */
+  const geracao = useRef(0);
   /** A tela foi escondida ou está fechando: o que sobrar vai na hora, sem esperar. */
   const escondida = useRef(false);
   const parado = useRef(false);
@@ -80,6 +88,7 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
         timer.current = setTimeout(() => void enviarRef.current(), ms);
       };
       emVoo.current = n;
+      geracao.current++;
       setEstado("salvando");
       try {
         const { sessao: s, eventos } = repetir(base.current, fila.current.slice(0, n), ctxRef.current);
@@ -187,12 +196,13 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
 
   const recarregar = useCallback(async () => {
     if (fila.current.length || emVoo.current) return;
+    const g = geracao.current;
     try {
       const r = await fetch("/api/sessao/ler", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: base.current.id }) });
       if (!r.ok) return;
       const { sessao: linha } = (await r.json()) as { sessao: LinhaConflito };
       // só troca se nada mudou aqui enquanto buscava
-      if (linha.updated_at === versao.current || fila.current.length || emVoo.current) return;
+      if (g !== geracao.current || linha.updated_at === versao.current || fila.current.length || emVoo.current) return;
       base.current = daVersao(linha, base.current);
       versao.current = linha.updated_at;
       mostrar(base.current);

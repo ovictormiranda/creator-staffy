@@ -215,19 +215,21 @@ describe("gravação (igual ao protótipo)", () => {
     expect(tempoGravacao(meu, 7000)).toBe(3000);
   });
 
-  it("gravar fora de pronto não muda nada; feito alterna sem evento; pausar na gravação usa pausas.rec", () => {
+  it("gravar fora de pronto não muda nada; feito com valor explícito; sair da tela não pausa a gravação", () => {
     const { s } = inicio();
     const x = limpa(s) as Sessao;
     expect(aplicar(x, { t: "gravar", agora: 1 }, ctx).sessao).toBe(x);
-    let r = aplicar(x, { t: "feito", k: "g2" }, ctx);
+    let r = aplicar(x, { t: "feito", k: "g2", v: true }, ctx);
     expect(r.sessao.feitos).toEqual({ g2: true });
     expect(r.eventos).toEqual([]);
-    r = aplicar(r.sessao, { t: "feito", k: "g2" }, ctx);
+    // valor explícito: marcar de novo (o outro aparelho já marcou) não desmarca
+    expect(aplicar(r.sessao, { t: "feito", k: "g2", v: true }, ctx).sessao).toBe(r.sessao);
+    r = aplicar(r.sessao, { t: "feito", k: "g2", v: false }, ctx);
     expect(r.sessao.feitos).toEqual({ g2: false });
+    // na gravação ela está no app Câmera: sair da tela não pausa a gravação (só as idas e voltas de etapa)
     const gravando = { ...x, status: "gravando", rec_ini: 100 } as Sessao;
-    const pausada = aplicar(gravando, { t: "pausar", agora: 200 }, ctx).sessao;
-    expect(pausada.pausas).toEqual({ rec: [[200, null]] });
-    expect(tempoGravacao(aplicar(pausada, { t: "retomar", agora: 500 }, ctx).sessao, 600)).toBe(200);
+    expect(aplicar(gravando, { t: "pausar", agora: 200 }, ctx).sessao).toBe(gravando);
+    expect(tempoGravacao(gravando, 600)).toBe(500);
   });
 
   it("editar uma cena do vídeo único gera evento", () => {

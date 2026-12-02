@@ -206,7 +206,7 @@ describe("useSalvamento", () => {
     const chamadasLer = () => fetchMock.mock.calls.filter((c) => String(c[0]) === "/api/sessao/ler").length;
 
     it("a marcação feita no outro aparelho aparece depois de 5 s", async () => {
-      const doIpad = aplicar(base(), { t: "feito", k: "g2" }, ctx).sessao;
+      const doIpad = aplicar(base(), { t: "feito", k: "g2", v: true }, ctx).sessao;
       lerCom(doIpad, "v-ipad");
       const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true, atualizarCadaMs: 5000 }));
       await act(async () => vi.advanceTimersByTime(4900));
@@ -216,10 +216,10 @@ describe("useSalvamento", () => {
     });
 
     it("com uma mudança esperando para salvar, não busca (o salvamento resolve); a mudança dele fica", async () => {
-      const doIpad = aplicar(base(), { t: "feito", k: "g2" }, ctx).sessao;
+      const doIpad = aplicar(base(), { t: "feito", k: "g2", v: true }, ctx).sessao;
       lerCom(doIpad, "v-ipad");
       const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true, atualizarCadaMs: 5000, atrasoMs: 60_000 }));
-      act(() => void result.current.despachar({ t: "feito", k: "g5" }));
+      act(() => void result.current.despachar({ t: "feito", k: "g5", v: true }));
       await act(async () => vi.advanceTimersByTime(5100));
       expect(chamadasLer()).toBe(0);
       expect(result.current.sessao.feitos).toEqual({ g5: true });
@@ -238,8 +238,31 @@ describe("useSalvamento", () => {
       expect(result.current.sessao).toBe(antes);
     });
 
+    it("resposta de leitura que chega depois de um salvamento é descartada (a marcação não some)", async () => {
+      let soltarLer: (r: Response) => void = () => {};
+      fetchMock.mockImplementation(async (url: string) => {
+        if (String(url) === "/api/sessao/ler") return new Promise<Response>((r) => (soltarLer = r));
+        return resposta(200, { updated_at: "v2" });
+      });
+      const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true, atualizarCadaMs: 5000 }));
+      await act(async () => vi.advanceTimersByTime(5100));
+      act(() => void result.current.despachar({ t: "feito", k: "g3", v: true }));
+      await act(async () => vi.advanceTimersByTime(1100));
+      await act(async () => soltarLer(resposta(200, { sessao: { id: S, ...separar(base()), updated_at: "v-velha" } })));
+      expect(result.current.sessao.feitos).toEqual({ g3: true });
+    });
+
+    it("idas e voltas da gravação feitas no outro aparelho valem aqui; a pausa da preparação deste aparelho fica", async () => {
+      const local = { ...base(), status: "gravando", rec_ini: 100, pausas: { prep: [[10, 20]] } } as Sessao;
+      const doIphone = { ...local, pausas: { prep: [[50, 60]], rec: [[300, 900]] } } as Sessao;
+      lerCom(doIphone, "v-iphone");
+      const { result } = renderHook(() => useSalvamento({ sessao: local, updatedAt: V0 }, ctx, { podeEditar: true, atualizarCadaMs: 5000 }));
+      await act(async () => vi.advanceTimersByTime(5100));
+      expect(result.current.sessao.pausas).toEqual({ prep: [[10, 20]], rec: [[300, 900]] });
+    });
+
     it("a mentora também recebe a versão nova (só lê)", async () => {
-      lerCom(aplicar(base(), { t: "feito", k: "g1" }, ctx).sessao, "v-x");
+      lerCom(aplicar(base(), { t: "feito", k: "g1", v: true }, ctx).sessao, "v-x");
       const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: false, atualizarCadaMs: 5000 }));
       await act(async () => vi.advanceTimersByTime(5100));
       expect(result.current.sessao.feitos).toEqual({ g1: true });

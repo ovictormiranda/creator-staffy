@@ -14,7 +14,7 @@ export type Acao =
   | { t: "ganchoExtra"; formato: string }
   | { t: "finalizar" | "ajustar" | "pausar" | "retomar"; agora: number }
   | { t: "gravar" | "voltarPrep" | "terminei" | "aindaGravando"; agora: number }
-  | { t: "feito"; k: string }
+  | { t: "feito"; k: string; v: boolean }
   | { t: "cena"; i: number; texto: string };
 
 export interface EventoNovo {
@@ -85,7 +85,8 @@ function ajustaG(s: Sessao, r: RoteiroProduto): string | undefined {
   return undefined;
 }
 type Etapa = "prep" | "rec";
-const etapaDe = (s: Sessao): Etapa | null => (s.status === "preparando" ? "prep" : s.status === "gravando" ? "rec" : null);
+/** Sair da tela pausa só a preparação; na gravação ela está no app Câmera, então o tempo segue contando. */
+const etapaDe = (s: Sessao): Etapa | null => (s.status === "preparando" ? "prep" : null);
 function pausada(s: Sessao, e: Etapa = "prep") {
   const l = s.pausas?.[e] ?? [];
   return l.length > 0 && l[l.length - 1][1] === null;
@@ -333,7 +334,9 @@ export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
       break;
     }
     case "feito": {
-      s.feitos = { ...(s.feitos ?? {}), [a.k]: !(s.feitos ?? {})[a.k] };
+      // valor explícito: marcar de novo o que o outro aparelho já marcou não desmarca
+      if (!!(s.feitos ?? {})[a.k] === a.v) return igual();
+      s.feitos = { ...(s.feitos ?? {}), [a.k]: a.v };
       break;
     }
     case "cena": {

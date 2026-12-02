@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Logger } from "pino";
 import { z } from "zod";
+import { json, lerPedidoJson } from "@/lib/http/pedido";
 import { esquemaCodigo, esquemaEmail } from "./esquemas";
 
 export interface DepsVerificacao {
@@ -24,7 +25,6 @@ const corpoValido = z.object({
   captchaToken: z.string().min(1).max(4096),
 });
 
-const json = (status: number, corpo: unknown) => Response.json(corpo, { status });
 
 function ipDe(req: Request): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "desconhecido";
@@ -36,18 +36,9 @@ function ipDe(req: Request): string {
  * em JSON, dentro dos limites por IP e por e-mail. Nunca registra e-mail nem código no log.
  */
 export async function tratarVerificacao(req: Request, deps: DepsVerificacao): Promise<Response> {
-  const origem = req.headers.get("origin");
-  if (!origem || origem !== new URL(req.url).origin) return json(403, { erro: "origem" });
-  if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return json(415, { erro: "formato" });
-
-  let dados: z.infer<typeof corpoValido>;
-  try {
-    const lido = corpoValido.safeParse(await req.json());
-    if (!lido.success) return json(400, { erro: "dados_invalidos" });
-    dados = lido.data;
-  } catch {
-    return json(400, { erro: "dados_invalidos" });
-  }
+  const lido = await lerPedidoJson(req, corpoValido);
+  if (!lido.ok) return lido.resposta;
+  const dados = lido.dados;
 
   try {
     const ip = ipDe(req);

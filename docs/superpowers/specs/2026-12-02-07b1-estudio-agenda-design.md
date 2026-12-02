@@ -1,6 +1,6 @@
 # Creator Staffy — plano 07b1: Estúdio (tela Hoje) e agenda da rotina
 
-Data: 02/12/2026 · Autor: Victor (com o Claude, sessão de brainstorming) · Status: rascunho para aprovação
+Data: 02/12/2026 · Autor: Victor (com o Claude, sessão de brainstorming) · Status: rascunho para aprovação (revisão do construtor feita)
 
 ## 1. Intenção
 
@@ -59,7 +59,7 @@ O plano 07 foi dividido: **07b1** (este) e **07b2** (preparação, roteiro e ✨
 - `avisos_push`: inscrições de push por aparelho (usuário, creator, endpoint, chaves, aparelho, criada em, última falha).
 - `avisos_enviados`: o que já foi avisado (compromisso + início da ocorrência), para nunca repetir.
 - `frases_do_dia`: creator, dia, tipo (`motivacional` | `inspiracional` | `versiculo`), texto, referência (só versículo), aplicação.
-- `agenda_feed`: token secreto por creator (trocável), para o link .ics.
+- `agenda_feed`: token secreto por usuário e creator (trocável), para o link .ics.
 
 **Gravações antigas**: a tabela `agenda` (importada do protótipo, itens por dia sem horário) aparece na agenda como gravações do dia **sem horário**, só para leitura, e conta em "Esta semana". Programar daqui em diante cria `compromissos` do tipo Gravação.
 
@@ -73,6 +73,23 @@ O plano 07 foi dividido: **07b1** (este) e **07b2** (preparação, roteiro e ✨
 
 **Histórico**: sessões (sem as de teste, com opção de mostrar), mais recentes primeiro. Filtros: Todos; Gravados (sessão gravada ou adiante); Postados (pelo menos um vídeo com `postado_em`). Cada linha: produto, data, vídeos, aprovados, postados. Tocar abre um resumo (a tela completa da sessão vem no 07b2/07d).
 
-## 6. O que fica para o construtor
+## 6. Privacidade da rotina (decidido pelo Victor em 02/12)
+
+- Gravações e lives: visíveis para todos os membros da creator (a equipe precisa para ajudar).
+- Treino, estudo, trabalho, casa e outro: **visíveis só para quem criou** por padrão; ela pode marcar "mostrar para a equipe" em cada compromisso. A regra fica no banco (RLS), não só na tela: coluna `visibilidade` (`equipe` | `so_eu`), com padrão pelo tipo.
+- Avisos: só para quem criou o compromisso (inscrições de push são por usuário).
+- O feed .ics é por usuário (token de quem o gerou) e só traz o que essa pessoa pode ver.
+- A frase do dia é por creator e por dia (a mesma para quem abrir).
+
+## 7. Decisões do Claude depois da revisão do construtor (o Victor pode corrigir)
+
+- **Gravação ↔ sessão**: `compromissos` tem `sessao_id` opcional (ligação com `sessoes`); o 07b2 preenche quando ela abre a preparação. Gravação "feita" = ocorrência marcada "Aconteceu" **ou** sessão ligada com status em `bruto`, `gravado`, `validando`, `validado` (a mesma regra `FEITO` do protótipo). Itens antigos da `agenda`: feitos pela mesma regra, olhando a sessão mais recente do item.
+- **Ordem dos status de sessão** (do protótipo): `preparando` → `pronto` → `gravando` → `bruto` → `gravado` → `validando` → `validado`. Filtro "Gravados" = `bruto` em diante.
+- **Versículos**: o texto nunca vem da IA. Uma lista curada de versículos da Almeida em domínio público (texto e referência conferidos, guardada no código) é a única fonte; a IA só escolhe um da lista que ainda não saiu e escreve a aplicação. Frases motivacionais e inspiracionais são escritas pela IA, sem autor.
+- **Agenda antiga + nova**: itens antigos aparecem só para leitura; se existir Gravação nova do mesmo produto no mesmo dia, o item antigo some da tela e da contagem (sem duplicar). Até a virada, as gravações continuam sendo programadas no protótipo; no app novo a agenda serve para a rotina.
+- **"Adiei"**: a ocorrência fica no lugar original, riscada como "adiado", e a nova data vira uma exceção da mesma série (no .ics, `RECURRENCE-ID`). "Editar todos" não mexe em ocorrências já marcadas.
+- **.ics** sem alarmes (os avisos vêm do app, sem duplicar). Fuso único `America/Sao_Paulo`. "Trocar foto" guarda a capa escolhida em `produtos.dados`. Sessões de teste usam o `is_teste` existente.
+
+## 8. O que fica para o construtor
 
 Componentes e rotas exatos, biblioteca de RRULE e de Web Push (versões exatas, pequenas), forma de buscar os dados da tela Hoje com poucas idas ao banco, cores por tipo dentro dos tokens (acid só no "agora"), textos da tela de instalação do PWA, lista fixa de frases de reserva, limites de uso da geração da frase.

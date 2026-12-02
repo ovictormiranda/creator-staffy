@@ -87,12 +87,12 @@ export function Blocos({ sessao, ctx, podeEditar, despachar, aberto, aoAbrir, ao
 
       <Bloco
         titulo="Corpo"
-        resumo={`${corpo} de no mínimo ${C.mods} · tamanhos sempre entra`}
+        resumo={`${corpo} de no mínimo ${C.mods} módulos · tamanhos sempre entra`}
         estado={corpo >= C.mods && sessao.mod_sel.length >= NM ? "ok" : "falta"}
         aberto={aberto === "corpo"}
         aoAlternar={() => alternar("corpo")}
       >
-        <BlocoCorpo sessao={sessao} podeEditar={podeEditar} despachar={despachar} aoIa={ia("modulos")} aoAviso={aoAviso} minimo={C.mods} />
+        <BlocoCorpo sessao={sessao} podeEditar={podeEditar} despachar={despachar} aoIa={ia("modulos")} aoAviso={aoAviso} />
       </Bloco>
 
       <Bloco titulo="CTAs" resumo={`${sessao.ctas.length} prontos`} estado="ok" aberto={aberto === "ctas"} aoAlternar={() => alternar("ctas")}>

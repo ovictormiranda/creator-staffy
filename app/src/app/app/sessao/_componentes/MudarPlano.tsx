@@ -13,6 +13,8 @@ interface Props {
   aoFechar(): void;
 }
 
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 /** Cenários, montagem, tamanho e quantidade, com o resultado na hora. */
 export function MudarPlano({ aberto, sessao, mensagem, despachar, aoFechar }: Props) {
   const r = resumoPlano(sessao);
@@ -34,7 +36,7 @@ export function MudarPlano({ aberto, sessao, mensagem, despachar, aoFechar }: Pr
               value={r.modo ?? "aleatorio"}
               onChange={(v) => plano({ modo: v })}
             />
-            <span className="caption">{(MODOS[r.modo ?? "aleatorio"] ?? MODOS.aleatorio)[1]}.</span>
+            <span className="caption">{maiuscula((MODOS[r.modo ?? "aleatorio"] ?? MODOS.aleatorio)[1])}.</span>
           </div>
         ) : r.cenarios === 1 ? (
           <p className="caption">Com 1 cenário, todos os vídeos saem no mesmo cenário (com zoom alternado nos cortes).</p>

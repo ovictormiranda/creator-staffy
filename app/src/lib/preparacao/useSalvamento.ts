@@ -97,7 +97,11 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
         }
         if (r.status === 409) {
           const { sessao: linha } = (await r.json()) as { sessao: LinhaConflito };
-          base.current = juntar({ ...linha, tipo: base.current.tipo ?? "normal", produto_id: base.current.produto_id });
+          const doServidor = juntar({ ...linha, tipo: base.current.tipo ?? "normal", produto_id: base.current.produto_id });
+          // o cronômetro é de quem está nesta tela: a pausa aberta de outro aparelho não congela este
+          if (base.current.pausas === undefined) delete doServidor.pausas;
+          else doServidor.pausas = base.current.pausas;
+          base.current = doServidor;
           versao.current = linha.updated_at;
           emVoo.current = 0;
           houveConflito.current = true;

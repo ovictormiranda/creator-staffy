@@ -12,15 +12,13 @@ interface Props {
   despachar(a: Acao): string | undefined;
   aoIa(k: number | null): Promise<void>;
   aoAviso(m: string): void;
-  minimo: number;
 }
 
 /** Módulos de corpo: marcar o que entra, trocar/editar/IA em cada um, escrever ou pedir um novo. */
-export function BlocoCorpo({ sessao, podeEditar, despachar, aoIa, aoAviso, minimo }: Props) {
+export function BlocoCorpo({ sessao, podeEditar, despachar, aoIa, aoAviso }: Props) {
   const [escrevendo, setEscrevendo] = useState(false);
   const [novo, setNovo] = useState("");
   const [gerando, setGerando] = useState(false);
-  const corpo = sessao.mod_sel.filter((i) => !sessao.modulos[i]?.obrig).length;
 
   async function iaNovo() {
     setGerando(true);
@@ -35,8 +33,8 @@ export function BlocoCorpo({ sessao, podeEditar, despachar, aoIa, aoAviso, minim
 
   return (
     <div className="prep-corpo">
-      <p className={`caption prep-corpo-conta${corpo < minimo ? " prep-falta" : ""}`}>
-        {corpo} de no mínimo {minimo} módulos de corpo · tamanhos sempre entra
+      <p className="caption prep-corpo-conta">
+        Marque os módulos que entram no corpo. Tamanhos sempre entra.
       </p>
       <ul className="prep-modulos">
         {sessao.modulos.map((m, i) => {

@@ -84,6 +84,19 @@ describe("useSalvamento", () => {
     expect(result.current.estado).toBe("atualizado");
   });
 
+  it("conflito: o cronômetro é deste aparelho (a pausa aberta do outro não congela este)", async () => {
+    const doOutro = aplicar(aplicar(base(), { t: "plano", cen: 3 }, ctx).sessao, { t: "pausar", agora: 5000 }, ctx).sessao;
+    fetchMock.mockResolvedValueOnce(resposta(409, { sessao: { id: S, ...separar(doOutro), updated_at: "v-outro" } })).mockResolvedValueOnce(resposta(200, { updated_at: "v2" }));
+    const { result } = renderHook(() => useSalvamento({ sessao: base(), updatedAt: V0 }, ctx, { podeEditar: true }));
+    act(() => void result.current.despachar({ t: "trocar", kind: "ganchos", k: 0 }));
+    await act(async () => vi.advanceTimersByTime(1100));
+    await act(async () => vi.advanceTimersByTime(10));
+    const segundo = corpoDe(fetchMock, 1);
+    expect(segundo.config.cen).toBe(3);
+    expect(segundo.config.pausas).toBeUndefined();
+    expect(result.current.sessao.pausas).toBeUndefined();
+  });
+
   it("fechar a aba durante um salvamento: o resto sai logo depois, com keepalive", async () => {
     let soltar: (r: Response) => void = () => {};
     fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (soltar = r)));

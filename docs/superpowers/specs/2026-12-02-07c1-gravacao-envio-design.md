@@ -56,6 +56,14 @@ Consequência registrada para o plano 08: o processamento vai receber dois forma
 - **Avulso** no formato do protótipo: `tipo = avulso`, `config.pedido = {o_que: {cortes, audio, textos, curto}, obs}`, `produto_nome` livre quando sem produto.
 - **Pedido de edição:** um por sessão enquanto estiver na fila ou processando; o worker do plano 08 lê a sessão (montagem, pedido) e os brutos.
 
-## 6. O que fica para o construtor
+## 6. Respostas às perguntas do revisor (decididas pelo Claude, para o Victor conferir)
+
+- **Retomar o envio** quer dizer: enquanto o app está aberto, o envio continua sozinho depois de queda de internet; se o app fechar ou o iPhone descartar a aba, ao voltar ela escolhe o mesmo arquivo de novo e o envio continua de onde parou (a biblioteca do plano 06 reconhece o arquivo e pergunta ao servidor o que já chegou). Durante o envio o app pede para a tela não apagar (Wake Lock, iOS 16.4+) e avisa "Deixe o app aberto até terminar". Envio em segundo plano com a tela bloqueada não é possível numa página web (fica para o app nativo).
+- **Pedido de edição antes do plano 08:** "Brutos para editar" ganha "Marcar como editado" (operador), que tira o pedido da fila (estado `pronto` do pedido) por uma função do banco só para quem escreve na creator; a lista mostra só os pedidos na fila. O plano 08 passa a fazer isso sozinho.
+- **Mandar para edição** só libera quando todos os arquivos da lista terminaram de subir (os que falharam ou estão pela metade precisam terminar ou sair da lista); o servidor confere o mesmo: pelo menos um bruto enviado e nenhum bruto da sessão ainda `enviando`. Depois de mandado, enquanto o pedido está na fila, ela ainda pode "Adicionar outro arquivo" (esqueceu um): o arquivo entra no mesmo pedido.
+- **Fototeca:** só a dica (com um passo a passo curto de "Salvar em Arquivos") na tela de envio; não há detecção nem bloqueio (não é confiável no iPhone).
+- **Voltar para a preparação:** como no protótipo — a sessão volta a `preparando`, o cronômetro da gravação pausa e o da preparação continua; ao concluir de novo, "Como você vai gravar?" leva de volta à gravação, que continua de onde parou. Transições aceitas pelo banco: `preparando`↔`pronto`, `pronto`→`gravando`, `gravando`→`preparando`, `gravando`↔`bruto`; `bruto`→`gravado` só pela ação "Mandar para edição".
+
+## 7. O que fica para o construtor
 
 Rotas e componentes exatos, forma da ação "Mandar para edição" (função do banco ou rota), textos de ajuda e de erro, intervalo exato da atualização entre aparelhos, layout fino dentro do design system.

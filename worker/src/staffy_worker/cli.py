@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("job_id")
     r = sub.add_parser("referencia", help="roda o pipeline num bruto de referência, sem banco nem R2")
     r.add_argument("slug")
+    r.add_argument("--sem-ia", action="store_true", help="não chama o Claude (folha ok, textos de exemplo)")
     args = parser.parse_args(argv)
 
     if args.comando == "version":

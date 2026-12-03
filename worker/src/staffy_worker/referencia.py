@@ -122,7 +122,35 @@ def relatorio(slug: str, pasta: Path, banco: BancoRef, dela_dir: Path) -> dict:
     return rel
 
 
-def rodar_referencia(slug: str, cfg, deps: Deps) -> int:
+class ClienteSemIA:
+    """Para medir o pipeline sem gastar a API: folha sempre ok e textos de exemplo válidos."""
+
+    def __init__(self):
+        self.messages = self
+
+    def create(self, **kw):
+        from types import SimpleNamespace
+
+        p = kw["messages"][0]["content"][-1]["text"]
+        if "folha de contato" in p:
+            txt = '{"ok": true}'
+        elif "cenário de cada imagem" in p:
+            n = len([c for c in kw["messages"][0]["content"] if c["type"] == "image"])
+            txt = json.dumps({"cenarios": [1] * n})
+        elif "pausa longa" in p:
+            txt = '{"acao": "inteiro"}'
+        elif "escolhida" in p:
+            txt = '{"escolhida": "' + re.findall(r"id (\S+) ", p)[-1] + '"}'
+        else:
+            op = {"headline": ["Exemplo", "Exemplo 2", "Exemplo 3"], "legenda": ["Corre no carrinho laranja"] * 3,
+                  "hashtags": ["#a1 #b2 #c3 #d4 #e5"] * 3}  # fmt: skip
+            txt = json.dumps({"videos": {n: op for n in re.findall(r"Vídeo (\d+):", p)}})
+        return SimpleNamespace(
+            content=[SimpleNamespace(text=txt)], usage=SimpleNamespace(input_tokens=0, output_tokens=0)
+        )
+
+
+def rodar_referencia(slug: str, cfg, deps: Deps, sem_ia: bool = False) -> int:
     if slug not in REFERENCIAS:
         print("referências:", ", ".join(REFERENCIAS))
         return 2
@@ -131,6 +159,10 @@ def rodar_referencia(slug: str, cfg, deps: Deps) -> int:
     banco = BancoRef(bruto, config)
     pasta_ref = cfg.work_dir / "referencia"
     d = replace(deps, banco=banco, r2=R2Ref(bruto), work_dir=pasta_ref)
+    if sem_ia:
+        from staffy_worker.ia import IA
+
+        d = replace(d, ia=IA(ClienteSemIA(), "sem-ia", "sem-ia"))
     job = {"id": slug, "sessao_id": f"referencia-{slug}", "creator_id": "referencia"}
     processar_job(job, d)
     rel = relatorio(slug, pasta_ref / slug, banco, CREATOROS / dela)

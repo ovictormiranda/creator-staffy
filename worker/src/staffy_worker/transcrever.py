@@ -47,8 +47,9 @@ def transcrever(
                 ],
                 check=True,
             )
+            audio, _ = midia.ler_wav(pedaco)  # array 16 kHz: não depende do decodificador do faster-whisper
             segs, _ = modelo.transcribe(
-                str(pedaco),
+                audio,
                 language="pt",
                 word_timestamps=True,
                 vad_filter=False,

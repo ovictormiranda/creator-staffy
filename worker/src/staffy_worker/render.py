@@ -24,7 +24,10 @@ def nome_trecho(i: int, z: int) -> str:
     return f"c{i:03d}{'z' if z else ''}.mp4"
 
 
-def render_trecho(item: Item, zoom: int, origem: Path, destino: Path) -> Path:
+def render_trecho(item: Item, zoom: int, origem: Path, destino: Path, audio: Path | None = None) -> Path:
+    """`audio` = wav 48 kHz do bruto inteiro já corrigido (aresample na extração toda): o áudio do trecho sai dele,
+    cortado por amostra. Cortar o áudio direto do .MOV com -ss deixava o iPhone inserir segundos de silêncio
+    no trecho (Clea, conferência de 03/12: 17 s de áudio num trecho de 13,9 s)."""
     if destino.exists():
         return destino
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -35,11 +38,14 @@ def render_trecho(item: Item, zoom: int, origem: Path, destino: Path) -> Path:
         + (f"crop=trunc(iw/{ZOOM}/2)*2:trunc(ih/{ZOOM}/2)*2:(iw-ow)/2:(ih-oh)*0.4," if zoom else "")
         + "scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1"
     )
-    af = f"{midia.CORRIGE_AUDIO},aresample=48000,afade=t=in:d=0.02,afade=t=out:st={max(0, d - 0.04):.3f}:d=0.04,apad"
+    fades = f"afade=t=in:d=0.02,afade=t=out:st={max(0, d - 0.04):.3f}:d=0.04,apad"
+    af = f"aresample=48000,{fades}" if audio else f"{midia.CORRIGE_AUDIO},aresample=48000,{fades}"
+    entrada_audio = ["-ss", f"{s:.3f}", "-t", f"{d + 0.2:.3f}", "-i", str(audio)] if audio else []
+    mapas = ["-map", "0:v:0", "-map", "1:a:0"] if audio else []
     tmp = destino.with_suffix(".tmp.mp4")
     x265 = f"vbv-maxrate={int(BR * 1.15)}:vbv-bufsize={BR * 2}:keyint=30:log-level=error"
     subprocess.run(
-        [midia.FFMPEG, "-v", "error", "-y", "-ss", f"{s:.3f}", "-i", str(origem), "-t", f"{d:.3f}", "-vf", vf,
+        [midia.FFMPEG, "-v", "error", "-y", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", str(origem), *entrada_audio, *mapas, "-t", f"{d:.3f}", "-vf", vf,
          "-c:v", "libx265", "-preset", "veryfast", "-b:v", f"{BR}k", "-x265-params", x265, "-tag:v", "hvc1",
          "-af", af, "-shortest", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", str(tmp)],
         check=True,
@@ -138,9 +144,15 @@ def montar(trechos: list[Path], destino: Path) -> Path:
 
 
 def _trecho(args):
-    item, z, origem, destino, ff, fp = args
+    item, z, origem, destino, audio, ff, fp = args
     midia.FFMPEG, midia.FFPROBE = ff, fp
-    return render_trecho(item, z, origem, destino)
+    return render_trecho(item, z, origem, destino, audio)
+
+
+def _audio48(args):
+    origem, destino, ff, fp = args
+    midia.FFMPEG, midia.FFPROBE = ff, fp
+    return destino if destino.exists() else midia.extrair_wav(origem, destino, sr=48000)
 
 
 def _video(args):
@@ -159,12 +171,19 @@ def render_todos(
     por_i = {x.i: x for x in itens}
     precisa = sorted({(i, z) for v in plano for i, z in zip(v.seq, v.zoom, strict=True)})
     ff = (midia.FFMPEG, midia.FFPROBE)
-    tarefas = [(por_i[i], z, origens[por_i[i].fonte], dt / nome_trecho(i, z), *ff) for i, z in precisa]
+    da = pasta / "audio48"
+    da.mkdir(exist_ok=True)
+    fontes = sorted({por_i[i].fonte for i, _ in precisa})
+    audios = {f: da / f"{f}.wav" for f in fontes}
+    tarefas = [
+        (por_i[i], z, origens[por_i[i].fonte], dt / nome_trecho(i, z), audios[por_i[i].fonte], *ff) for i, z in precisa
+    ]
     vids = [
         ([dt / nome_trecho(i, z) for i, z in zip(v.seq, v.zoom, strict=True)], dv / f"{v.n:02d}.mp4", *ff)
         for v in plano
     ]
     with ProcessPoolExecutor(max_workers=max(1, paralelo)) as ex:
+        list(ex.map(_audio48, [(origens[f], audios[f], *ff) for f in fontes]))
         list(ex.map(_trecho, tarefas))
         feitos = list(ex.map(_video, vids))
     return {v.n: f for v, f in zip(plano, feitos, strict=True)}

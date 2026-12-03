@@ -51,5 +51,5 @@ def comando(args, cfg: WorkerConfig) -> int:
     if args.comando == "referencia":
         from staffy_worker.referencia import rodar_referencia
 
-        return rodar_referencia(args.slug, cfg, deps_reais(cfg, banco))
+        return rodar_referencia(args.slug, cfg, deps_reais(cfg, banco), sem_ia=args.sem_ia)
     return 2

@@ -2,6 +2,7 @@
 
 import json
 import re
+from difflib import SequenceMatcher
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -58,18 +59,26 @@ def checar_sync(arquivo: Path) -> str | None:
         return "ilegível"
 
 
+def _envelope(x: np.ndarray, hop: int) -> np.ndarray:
+    n = len(x) // hop
+    e = np.sqrt(np.mean(x[: n * hop].reshape(n, hop) ** 2, axis=1))
+    return e - e.mean()
+
+
 def atraso(fonte: np.ndarray, final: np.ndarray, sr: int, s: float, t: float, dur: float = 9e9) -> float:
-    """Desvio (s) do trecho que começa em `s` na fonte e em `t` no final; correlação de até 2 s a partir de +0,5 s,
-    sem passar do fim do trecho (senão o trecho seguinte, de outro lugar do bruto, entra na conta)."""
+    """Desvio (s) do trecho que começa em `s` na fonte e em `t` no final. Compara o envelope da voz (janelas de
+    5 ms), não a forma de onda: o áudio do iPhone é esticado pelo aresample e a forma de onda deixa de bater.
+    Janela de até 2 s a partir de +0,5 s, sem passar do fim do trecho; procura em ±0,25 s."""
     janela = min(2.0, dur - 0.8)
     if janela < 0.5:
         return 0.0
-    a = fonte[int((s + 0.5) * sr) : int((s + 0.5 + janela) * sr)]
-    b = final[max(0, int((t + 0.25) * sr)) : int((t + 0.75 + janela) * sr)]
-    if len(a) < sr // 2 or len(b) <= len(a):
+    hop = max(1, sr // 200)
+    a = _envelope(fonte[int((s + 0.5) * sr) : int((s + 0.5 + janela) * sr)], hop)
+    b = _envelope(final[max(0, int((t + 0.25) * sr)) : int((t + 0.75 + janela) * sr)], hop)
+    if len(a) < 50 or len(b) <= len(a) or not a.any():
         return 0.0
     c = np.correlate(b, a, "valid")
-    return round(int(np.argmax(c)) / sr - 0.25, 3)
+    return round(int(np.argmax(c)) * hop / sr - 0.25, 3)
 
 
 def checar_lag(
@@ -93,18 +102,25 @@ def checar_lag(
 _w = re.compile(r"\w+")
 
 
+def _parecido(x: str, y: str) -> bool:
+    """Pontas parecidas (8 letras): "uma boa t-shirt" ouvido como "uma boa tchart" não é palavra cortada."""
+    return SequenceMatcher(None, x, y).ratio() >= 0.7
+
+
 def palavras_conferem(esperado: str, ouvido: str) -> bool:
     a, b = _w.findall(esperado.lower()), _w.findall(ouvido.lower())
     if not a or not b:
         return False
-    inicio = a[:1] == b[:1] or a[:2] == b[1:3]
-    fim = a[-1:] == b[-1:] or a[-1] in b[-3:]
+    ja, jb = "".join(a), "".join(b)
+    inicio = a[:1] == b[:1] or a[:2] == b[1:3] or _parecido(ja[:8], jb[:8])
+    fim = a[-1:] == b[-1:] or a[-1] in b[-3:] or _parecido(ja[-8:], jb[-8:])
     return inicio and fim
 
 
 def checar_palavras(trecho: Path, esperado: str, modelo, pasta: Path) -> str | None:
     wav = midia.extrair_wav_simples(trecho, pasta / f"{trecho.stem}.ver.wav", 16000)
-    segs, _ = modelo.transcribe(str(wav), language="pt", beam_size=1, condition_on_previous_text=False)
+    audio, _ = midia.ler_wav(wav)
+    segs, _ = modelo.transcribe(audio, language="pt", beam_size=1, condition_on_previous_text=False)
     ouvido = " ".join(s.text for s in segs)
     wav.unlink(missing_ok=True)
     return None if palavras_conferem(esperado, ouvido) else "primeira ou última palavra cortada"

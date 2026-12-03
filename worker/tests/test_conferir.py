@@ -41,6 +41,10 @@ def test_atraso():
 def test_palavras():
     assert c.palavras_conferem("Esse vestido é lindo demais", "esse vestido é lindo demais")
     assert not c.palavras_conferem("Esse vestido é lindo demais", "vestido é lindo de")
+    assert c.palavras_conferem(
+        "Todo look começa com isso aqui. Uma boa t-shirt.", "Todo look começa com isso aqui, uma boa tchart!"
+    )
+    assert not c.palavras_conferem("Corre no carrinho laranja", "Corre no carrinho")
 
 
 def test_checar_palavras_com_modelo_falso(video, tmp_path):

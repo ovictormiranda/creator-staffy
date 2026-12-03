@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Card } from "@/design-system";
 import { exigirUsuario, minhasCreators } from "@/lib/auth/usuario";
@@ -33,6 +34,15 @@ async function Conteudo() {
         </Card>
       ) : null}
       {fila ? <BrutosParaEditar pedidos={fila} /> : null}
+      <Card>
+        <h2 className="h3">Testar meu aparelho</h2>
+        <p className="body-sm" style={{ color: "var(--text-2)", margin: "var(--space-2) 0 var(--space-3)" }}>
+          Veja como este celular grava pelo app: câmera, gravação e a janelinha flutuante.
+        </p>
+        <Link href="/app/mais/aparelho" className="cs-btn cs-btn-secondary">
+          Testar meu aparelho
+        </Link>
+      </Card>
       <Avisos />
       {atual ? <LinkAgenda tokenInicial={token} /> : null}
       <Card>

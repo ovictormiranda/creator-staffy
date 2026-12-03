@@ -1,0 +1,12 @@
+/* ============ Teste do aparelho (07c0) ============ */
+.aparelho-pagina { max-width: 640px; display: flex; flex-direction: column; gap: var(--space-4); }
+.aparelho-intro { color: var(--muted); margin: 0; }
+.aparelho { display: flex; flex-direction: column; gap: var(--space-4); }
+.aparelho .cs-card { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+.aparelho-res { margin: 0; color: var(--muted); }
+.aparelho-previa, .aparelho-amostra { width: 100%; max-width: 280px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: var(--radius-lg); background: var(--panel); }
+.aparelho-previa { transform: scaleX(-1); }
+.aparelho-instrucoes { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-1); }
+.aparelho-opcoes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.aparelho-selos { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.aparelho-erro { color: var(--danger); margin: 0; }

@@ -197,3 +197,20 @@ def test_unico_e_sem_bruto_sao_definitivos(tmp_path):
         processar_job(JOB, deps(tmp_path, Banco([], tipo="unico"), R2({}), None))
     with pytest.raises(ErroDefinitivo, match="bruto"):
         processar_job(JOB, deps(tmp_path, Banco([]), R2({}), None))
+
+
+def test_estado_que_cita_arquivo_sumido_recomeca(tmp_path):
+    from staffy_worker.job import pasta_confere
+    from staffy_worker.pasta import Pasta
+
+    p = Pasta(tmp_path, "j")
+    b = tmp_path / "b.mov"
+    b.write_text("x")
+    p.marcar("baixar", {"arquivos": {"b": str(b)}, "avisos": []})
+    assert pasta_confere(p)
+    p.marcar("transcrever", True)
+    assert not pasta_confere(p)  # wav e json da transcrição não existem
+    (p.dir / "transcricao").mkdir()
+    (p.dir / "transcricao" / "b.wav").write_text("x")
+    (p.dir / "transcricao" / "b.json").write_text("[]")
+    assert pasta_confere(p)

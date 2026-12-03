@@ -68,8 +68,27 @@ def _pausas_longas(x: Item, ws: list[Palavra]) -> float | None:
     return None
 
 
+def pasta_confere(pasta: Pasta) -> bool:
+    """A retomada só vale se os arquivos que o estado.json cita ainda existem (uma limpeza antiga apagou os wavs
+    e deixou o estado: o job falhou 3 vezes com FileNotFoundError no staging, 03/12)."""
+    if not pasta.feito("baixar"):
+        return True
+    arquivos = [Path(p) for p in pasta.ler("baixar")["arquivos"].values()]
+    if pasta.feito("transcrever"):
+        dt = pasta.dir / "transcricao"
+        arquivos += [dt / f"{a.stem}.wav" for a in arquivos] + [dt / f"{a.stem}.json" for a in arquivos]
+    if pasta.feito("montar"):
+        arquivos += [Path(p) for p in pasta.ler("montar").values()]
+    return all(a.exists() for a in arquivos)
+
+
 def processar_job(job: dict, deps: Deps) -> None:
     banco, pasta = deps.banco, Pasta(deps.work_dir, job["id"])
+    if not pasta_confere(pasta):
+        import shutil
+
+        shutil.rmtree(pasta.dir, ignore_errors=True)  # estado aponta para arquivo que sumiu: recomeça do zero
+        pasta = Pasta(deps.work_dir, job["id"])
     prog = Progresso(banco, job["id"])
     job = {**job, "_progresso": prog}
     sessao = banco.sessao(job["sessao_id"])

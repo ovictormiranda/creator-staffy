@@ -1,6 +1,7 @@
 // Guarda dos takes no próprio aparelho (07c2, abordagem A): cada tentativa vai sendo escrita no
-// armazenamento do app (OPFS) enquanto ela grava, pedaço a pedaço, e só sai daqui depois de enviada.
-// Cada pedaço é gravado e fechado na hora: se o app cair, o que já foi escrito continua lá.
+// armazenamento do app (OPFS) enquanto ela grava, e só sai daqui depois de enviada. Cada pedaço de 1 s
+// vira um arquivo próprio (gravado e fechado na hora): nada é reescrito, e se o app cair, o que já foi
+// escrito continua lá. O take é montado (File de pedaços, sem copiar) na hora de ler.
 import { nomeDoArquivo, type MarcaTake } from "./tentativas";
 
 export interface Guardado {
@@ -15,9 +16,10 @@ export interface Escritor {
   fechar(m: Partial<MarcaTake>): Promise<File>;
   abortar(): Promise<void>;
 }
-type Info = Omit<Guardado, "sessaoId" | "nome">;
+type Info = Omit<Guardado, "sessaoId" | "nome"> & { criadoEm: number };
 type Raiz = () => Promise<FileSystemDirectoryHandle>;
 type Gravavel = { seek(p: number): Promise<void>; write(d: Blob | string): Promise<void>; close(): Promise<void> };
+const entradas = (d: FileSystemDirectoryHandle) => (d as unknown as { values(): AsyncIterable<FileSystemHandle> }).values();
 type ArquivoGravavel = FileSystemFileHandle & { createWritable(o?: { keepExistingData?: boolean }): Promise<Gravavel> };
 
 const raizPadrao: Raiz = () => navigator.storage.getDirectory();
@@ -56,39 +58,46 @@ export function criarGuarda(raiz: Raiz = raizPadrao) {
     }
   }
 
+  const parte = (nome: string, n: number) => `${nome}.p${String(n).padStart(5, "0")}`;
+  async function partes(d: FileSystemDirectoryHandle, nome: string): Promise<string[]> {
+    const out: string[] = [];
+    for await (const h of entradas(d)) if (h.kind === "file" && h.name.startsWith(`${nome}.p`)) out.push(h.name);
+    return out.sort();
+  }
+  async function montar(d: FileSystemDirectoryHandle, nome: string, info: Info): Promise<File> {
+    const blobs: Blob[] = [];
+    for (const p of await partes(d, nome)) blobs.push(await (await d.getFileHandle(p)).getFile());
+    return new File(blobs, nome, { type: info.formato.split(";")[0], lastModified: info.criadoEm });
+  }
+  async function apagarTudo(d: FileSystemDirectoryHandle, nome: string) {
+    for (const p of await partes(d, nome)) await d.removeEntry(p).catch(() => {});
+    await d.removeEntry(`${nome}.json`).catch(() => {});
+  }
+
   return {
     async abrir(sessaoId: string, marca: MarcaTake, formato: string): Promise<Escritor> {
       const d = await pasta(sessaoId);
       if (!d) throw new Error("sem armazenamento");
       const nome = nomeDoArquivo(marca, formato);
+      if (await lerInfo(d, nome)) throw new Error("já existe");
+      const criadoEm = Date.now();
       // a ficha nasce "incompleta": se o app cair, a tentativa aparece assim na volta
-      await escreverTudo(d, `${nome}.json`, JSON.stringify({ marca: { ...marca, incompleta: true }, formato, registrado: false } satisfies Info));
-      const h = (await d.getFileHandle(nome, { create: true })) as ArquivoGravavel;
-      await (await h.createWritable()).close();
-      let tamanho = 0;
+      await escreverTudo(d, `${nome}.json`, JSON.stringify({ marca: { ...marca, incompleta: true }, formato, registrado: false, criadoEm } satisfies Info));
+      let n = 0;
       let fila = Promise.resolve();
-      const naFila = (f: () => Promise<void>) => (fila = fila.then(f));
       return {
-        escrever: (pedaco) =>
-          naFila(async () => {
-            const w = await h.createWritable({ keepExistingData: true });
-            await w.seek(tamanho);
-            await w.write(pedaco);
-            await w.close();
-            tamanho += pedaco.size;
-          }),
+        escrever: (pedaco) => (fila = fila.then(() => escreverTudo(d, parte(nome, ++n), pedaco))),
         async fechar(m) {
           await fila;
-          const info = (await lerInfo(d, nome)) ?? { marca, formato, registrado: false };
+          const info = (await lerInfo(d, nome)) ?? { marca, formato, registrado: false, criadoEm };
           const base: MarcaTake = { ...info.marca };
           delete base.incompleta;
           await escreverTudo(d, `${nome}.json`, JSON.stringify({ ...info, marca: { ...base, ...m } }));
-          return h.getFile();
+          return montar(d, nome, { ...info });
         },
         async abortar() {
           await fila.catch(() => {});
-          await d.removeEntry(nome).catch(() => {});
-          await d.removeEntry(`${nome}.json`).catch(() => {});
+          await apagarTudo(d, nome);
         },
       };
     },
@@ -97,21 +106,23 @@ export function criarGuarda(raiz: Raiz = raizPadrao) {
       const d = await pasta(sessaoId, false);
       if (!d) return [];
       const nomes: string[] = [];
-      for await (const h of (d as unknown as { values(): AsyncIterable<FileSystemHandle> }).values()) {
-        if (h.kind === "file" && !h.name.endsWith(".json")) nomes.push(h.name);
-      }
+      for await (const h of entradas(d)) if (h.kind === "file" && h.name.endsWith(".json")) nomes.push(h.name.slice(0, -5));
       const out: Guardado[] = [];
       for (const nome of nomes.sort()) {
         const info = await lerInfo(d, nome);
-        if (info) out.push({ sessaoId, nome, ...info });
+        if (!info) continue;
+        const { criadoEm: _c, ...resto } = info;
+        void _c;
+        out.push({ sessaoId, nome, ...resto });
       }
       return out;
     },
 
     async arquivo(sessaoId: string, nome: string): Promise<File> {
       const d = await pasta(sessaoId, false);
-      if (!d) throw new Error("não existe");
-      return (await d.getFileHandle(nome)).getFile();
+      const info = d ? await lerInfo(d, nome) : null;
+      if (!d || !info) throw new Error("não existe");
+      return montar(d, nome, info);
     },
 
     async marcar(sessaoId: string, nome: string, m: Partial<Pick<Guardado, "marca" | "registrado">>): Promise<void> {
@@ -123,9 +134,7 @@ export function criarGuarda(raiz: Raiz = raizPadrao) {
 
     async apagar(sessaoId: string, nome: string): Promise<void> {
       const d = await pasta(sessaoId, false);
-      if (!d) return;
-      await d.removeEntry(nome).catch(() => {});
-      await d.removeEntry(`${nome}.json`).catch(() => {});
+      if (d) await apagarTudo(d, nome);
     },
   };
 }

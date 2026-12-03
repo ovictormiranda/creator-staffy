@@ -17,8 +17,25 @@ function armazemPadrao(): Armazem | undefined {
   }
 }
 
+// um registro por arquivo de cada vez: parar + "Terminei" + volta à sessão podem pedir o mesmo take juntos
+const emCurso = new Map<string, Promise<"ok" | "offline">>();
+
 /** Avisa o servidor do take e guarda o id para o envio retomar o mesmo bruto. "offline" sem internet. */
-export async function registrarTake(
+export function registrarTake(
+  g: Guardado,
+  f: File,
+  ordem: number,
+  deps: { api?: Api; guardado?: Armazem; guarda?: Guarda } = {},
+): Promise<"ok" | "offline"> {
+  const chave = marcaDe(g.sessaoId, f);
+  const ja = emCurso.get(chave);
+  if (ja) return ja;
+  const p = registrar(g, f, ordem, deps).finally(() => emCurso.delete(chave));
+  emCurso.set(chave, p);
+  return p;
+}
+
+async function registrar(
   g: Guardado,
   f: File,
   ordem: number,
@@ -67,21 +84,24 @@ export async function filaDosTakes(sessaoId: string, deps: FilaDeps = {}): Promi
   }
 }
 
-/** Descartar: o que está no aparelho some (e o bruto registrado é cancelado); o já enviado vai para a lixeira. */
+/**
+ * Descartar: o que está no aparelho só some depois de o servidor cancelar o bruto registrado (sem internet,
+ * dá erro e nada é apagado); no servidor, o que ainda sobe é cancelado e o já enviado vai para a lixeira.
+ */
 export async function descartar(
-  alvo: Guardado | { brutoId: string },
+  alvo: Guardado | { brutoId: string; status: BrutoDaSessao["status"] },
   deps: { guarda?: Guarda; guardado?: Armazem; tirar?: (id: string) => Promise<void>; lixeira?: (id: string) => Promise<void>; envios?: { remover(sessaoId: string, chave: string): Promise<void> } } = {},
 ): Promise<void> {
-  if ("brutoId" in alvo) return (deps.lixeira ?? brutoParaLixeira)(alvo.brutoId);
+  if ("brutoId" in alvo) return alvo.status === "enviado" ? (deps.lixeira ?? brutoParaLixeira)(alvo.brutoId) : (deps.tirar ?? tirarBruto)(alvo.brutoId);
   const guarda = deps.guarda ?? guardaPadrao;
   const guardado = deps.guardado ?? armazemPadrao();
   const f = await guarda.arquivo(alvo.sessaoId, alvo.nome).catch(() => null);
   if (f) {
-    await (deps.envios ?? enviosPadrao).remover(alvo.sessaoId, chaveDe(alvo.sessaoId, f.name, f.size)).catch(() => {});
     const chave = marcaDe(alvo.sessaoId, f);
     const brutoId = guardado?.getItem(chave);
-    if (brutoId) await (deps.tirar ?? tirarBruto)(brutoId).catch(() => {});
+    if (brutoId) await (deps.tirar ?? tirarBruto)(brutoId);
     guardado?.removeItem(chave);
+    await (deps.envios ?? enviosPadrao).remover(alvo.sessaoId, chaveDe(alvo.sessaoId, f.name, f.size)).catch(() => {});
   }
   await guarda.apagar(alvo.sessaoId, alvo.nome);
 }

@@ -81,6 +81,10 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
   const [locais, setLocais] = useState<Guardado[]>([]);
   const [servidor, setServidor] = useState<BrutoDaSessao[]>([]);
   const [folha, setFolha] = useState<{ k: string; atual: string | null } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  // trava síncrona: dois toques rápidos não abrem dois gravadores, e nada começa enquanto o take anterior é guardado
+  const trancado = useRef(false);
   const stream = useRef<MediaStream | null>(null);
   const take = useRef<{ g: TakeGravando; e: Escritor; marca: MarcaTake; formato: string } | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
@@ -104,6 +108,16 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
   useEffect(() => {
     vivo.current = true;
     let trava: Trava | null = null;
+    // o iPhone solta a tela acesa quando ela sai do app; pede de novo na volta
+    const aoVoltar = () => {
+      if (document.visibilityState !== "visible" || !vivo.current) return;
+      void deps.travarTela().then((t) => {
+        if (!vivo.current) return void t?.release().catch(() => {});
+        void trava?.release().catch(() => {});
+        trava = t;
+      }, () => {});
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
     void (async () => {
       const amb = await deps.lerAmbiente().catch(() => null);
       const a: string[] = [];
@@ -123,6 +137,7 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
     })();
     return () => {
       vivo.current = false;
+      document.removeEventListener("visibilitychange", aoVoltar);
       const t = take.current;
       take.current = null;
       // saiu no meio: o que já foi escrito fica no aparelho como tentativa incompleta
@@ -147,34 +162,59 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
 
   async function comecar() {
     const formato = deps.formato();
-    if (!stream.current || !formato || take.current) return;
+    if (!stream.current || !formato || take.current || trancado.current) return;
+    trancado.current = true;
+    setOcupado(true);
     setFolha(null);
+    setErro(null);
     deps.envios.pausar();
-    const existentes = [...locais.map((g) => g.marca), ...servidor.flatMap((b) => (b.take ? [b.take] : []))];
-    const marca: MarcaTake = { jeito: 1, cenario: p.cenario, parte: p.parte, k: p.take.k, n: p.take.n, tentativa: proximaTentativa(existentes, p.take.k), boa: false };
-    const e = await deps.guarda.abrir(sid, marca, formato);
-    const g = deps.gravarTake(stream.current, e, { formato, taxa: taxaPara(camera?.largura, camera?.altura) });
-    take.current = { g, e, marca, formato };
-    setGravando(true);
+    try {
+      // número da tentativa pelo que está guardado agora (não pela tela, que pode estar atrasada)
+      const agora = await deps.guarda.listar(sid);
+      const existentes = [...agora.map((g) => g.marca), ...servidor.flatMap((b) => (b.take ? [b.take] : []))];
+      const marca: MarcaTake = { jeito: 1, cenario: p.cenario, parte: p.parte, k: p.take.k, n: p.take.n, tentativa: proximaTentativa(existentes, p.take.k), boa: false };
+      const e = await deps.guarda.abrir(sid, marca, formato);
+      if (!vivo.current || !stream.current) return void e.abortar();
+      const g = deps.gravarTake(stream.current, e, { formato, taxa: taxaPara(camera?.largura, camera?.altura) });
+      take.current = { g, e, marca, formato };
+      setGravando(true);
+    } catch {
+      deps.envios.retomar();
+      setErro("Não consegui gravar. Confira o espaço no aparelho e tente de novo.");
+    } finally {
+      trancado.current = false;
+      setOcupado(false);
+    }
   }
 
   async function terminarTake() {
     const t = take.current;
-    if (!t) return;
+    if (!t || trancado.current) return;
+    trancado.current = true;
+    setOcupado(true);
     take.current = null;
-    const r = await t.g.parar();
-    const medidas = { duracaoS: r.duracaoS, largura: camera?.largura, altura: camera?.altura, qps: camera?.qps, mbps: r.duracaoS ? Math.round((r.bytes * 8) / r.duracaoS / 1e5) / 10 : undefined };
-    const f = await t.e.fechar(medidas);
-    setGravando(false);
-    const g = (await deps.guarda.listar(sid)).find((x) => x.nome === f.name);
-    if (g) {
-      const ordem = Math.max(0, ...servidor.map((b) => b.ordem)) + 1;
-      await deps.registrarTake(g, f, ordem).catch(() => "offline");
+    try {
+      const r = await t.g.parar();
+      const medidas = { duracaoS: r.duracaoS, largura: camera?.largura, altura: camera?.altura, qps: camera?.qps, mbps: r.duracaoS ? Math.round((r.bytes * 8) / r.duracaoS / 1e5) / 10 : undefined };
+      const f = await t.e.fechar(medidas);
+      setGravando(false);
+      const g = (await deps.guarda.listar(sid)).find((x) => x.nome === f.name);
+      if (g) {
+        const ordem = Math.max(0, ...servidor.map((b) => b.ordem)) + 1;
+        await deps.registrarTake(g, f, ordem).catch(() => "offline");
+      }
+      void deps.filaDosTakes(sid);
+      await atualizar();
+      setFolha({ k: t.marca.k, atual: `l:${f.name}` });
+    } catch {
+      setErro("Não consegui guardar este take. Ele pode ter ficado incompleto; confira em Tentativas.");
+      await atualizar().catch(() => {});
+    } finally {
+      setGravando(false);
+      deps.envios.retomar();
+      trancado.current = false;
+      setOcupado(false);
     }
-    deps.envios.retomar();
-    void deps.filaDosTakes(sid);
-    await atualizar();
-    setFolha({ k: t.marca.k, atual: `l:${f.name}` });
   }
 
   async function marcarBoa(id: string) {
@@ -192,7 +232,13 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
 
   async function tirar(id: string) {
     const g = locais.find((x) => `l:${x.nome}` === id);
-    await deps.descartar(g ?? { brutoId: id.slice(2) });
+    const b = servidor.find((x) => `s:${x.id}` === id);
+    try {
+      if (g) await deps.descartar(g);
+      else if (b) await deps.descartar({ brutoId: b.id, status: b.status });
+    } catch {
+      setErro("Sem internet agora: não deu para descartar. Tente de novo daqui a pouco.");
+    }
     await atualizar();
   }
 
@@ -234,7 +280,12 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
         {pendentes ? <span>↑ enviando {pendentes}</span> : null}
       </div>
       <BlocoRoteiro passo={p} modo={modo} gravando={gravando} aoModo={mudarModo} aoIr={ir} />
-      {avisos.length && !gravando ? (
+      {erro ? (
+        <div className="gravar-aviso" role="alert">
+          <p>{erro}</p>
+        </div>
+      ) : null}
+      {avisos.length && !gravando && !erro ? (
         <div className="gravar-aviso" role="status">
           {avisos.map((a) => (
             <p key={a}>{a}</p>
@@ -252,11 +303,11 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
         />
       ) : null}
       <div className="gravar-base">
-        <button type="button" onClick={() => despachar({ t: "terminei", agora: Date.now() })} disabled={gravando || !podeEditar}>
+        <button type="button" onClick={() => despachar({ t: "terminei", agora: Date.now() })} disabled={gravando || ocupado || !podeEditar}>
           Terminei
         </button>
-        <button type="button" className="gravar-botao" aria-label={gravando ? "Parar" : "Gravar"} aria-pressed={gravando} disabled={!podeEditar || !camera} onClick={() => void (gravando ? terminarTake() : comecar())} />
-        <button type="button" onClick={() => setFolha({ k: p.take.k, atual: null })} disabled={gravando || tentativasDoTake(p.take.k).length === 0}>
+        <button type="button" className="gravar-botao" aria-label={gravando ? "Parar" : "Gravar"} aria-pressed={gravando} disabled={!podeEditar || !camera || ocupado} onClick={() => void (gravando ? terminarTake() : comecar())} />
+        <button type="button" onClick={() => setFolha({ k: p.take.k, atual: null })} disabled={gravando || ocupado || tentativasDoTake(p.take.k).length === 0}>
           Tentativas
         </button>
       </div>

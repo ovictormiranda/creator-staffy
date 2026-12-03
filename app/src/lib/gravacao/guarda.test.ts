@@ -58,4 +58,26 @@ describe("guarda dos takes no aparelho", () => {
     await Promise.all(["1", "2", "3", "4"].map((p) => e.escrever(new Blob([p]))));
     expect(await texto(await e.fechar({}))).toBe("1234");
   });
+
+  it("cada pedaço vira um arquivo próprio (sem reescrever os anteriores) e o take é montado na hora de ler", async () => {
+    const o = opfsFalso();
+    const g = criarGuarda(o.raiz);
+    const e = await g.abrir(S, M, "video/mp4");
+    await e.escrever(new Blob(["aa"]));
+    await e.escrever(new Blob(["bb"]));
+    const f = await e.fechar({});
+    const takes = (o.arvore as { filhos: Map<string, { filhos: Map<string, { filhos: Map<string, unknown> }> }> }).filhos.get("takes")!.filhos.get(S)!.filhos;
+    expect([...takes.keys()].sort()).toEqual(["c1-gancho-G3-t1.mp4.json", "c1-gancho-G3-t1.mp4.p00001", "c1-gancho-G3-t1.mp4.p00002"]);
+    expect(await texto(f)).toBe("aabb");
+    const de_novo = await g.arquivo(S, f.name);
+    expect(de_novo.lastModified).toBe(f.lastModified);
+    expect(de_novo.size).toBe(4);
+  });
+
+  it("não abre por cima de uma tentativa que já existe", async () => {
+    const g = criarGuarda(opfsFalso().raiz);
+    await (await g.abrir(S, M, "video/mp4")).fechar({});
+    await expect(g.abrir(S, M, "video/mp4")).rejects.toThrow("já existe");
+  });
 });
+

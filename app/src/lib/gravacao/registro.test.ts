@@ -69,7 +69,40 @@ describe("registro dos takes", () => {
     expect(tirar).toHaveBeenCalledWith("b7");
     expect(await guarda.listar(S)).toEqual([]);
     expect(guardado.getItem(marcaDe(S, f))).toBeNull();
-    await descartar({ brutoId: "b8" }, { guarda, guardado, tirar, lixeira, envios: { remover } });
+    await descartar({ brutoId: "b8", status: "enviado" }, { guarda, guardado, tirar, lixeira, envios: { remover } });
     expect(lixeira).toHaveBeenCalledWith("b8");
   });
+
+  it("dois registros ao mesmo tempo do mesmo take chamam o servidor uma vez", async () => {
+    const { guarda, g, f } = await comUmTake();
+    let solta: (v: unknown) => void = () => {};
+    const api = vi.fn(() => new Promise((r) => (solta = r)));
+    const guardado = guardadoFalso();
+    const a = registrarTake(g, f, 1, { api, guardado, guarda });
+    const b = registrarTake(g, f, 1, { api, guardado, guarda });
+    solta({ brutoId: "b1" });
+    expect(await Promise.all([a, b])).toEqual(["ok", "ok"]);
+    expect(api).toHaveBeenCalledTimes(1);
+  });
+
+  it("descartar sem conseguir cancelar no servidor não apaga do aparelho e avisa", async () => {
+    const { guarda, g, f } = await comUmTake();
+    const guardado = guardadoFalso();
+    guardado.setItem(marcaDe(S, f), "b7");
+    const tirar = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+    await expect(descartar({ ...g, registrado: true }, { guarda, guardado, tirar, lixeira: vi.fn(), envios: { remover: vi.fn(async () => {}) } })).rejects.toThrow();
+    expect((await guarda.listar(S)).length).toBe(1);
+    expect(guardado.getItem(marcaDe(S, f))).toBe("b7");
+  });
+
+  it("descartar do servidor: enviando ou falhou cancela; enviado vai para a lixeira", async () => {
+    const tirar = vi.fn(async () => {});
+    const lixeira = vi.fn(async () => {});
+    await descartar({ brutoId: "b1", status: "enviando" }, { tirar, lixeira });
+    await descartar({ brutoId: "b2", status: "falhou" }, { tirar, lixeira });
+    await descartar({ brutoId: "b3", status: "enviado" }, { tirar, lixeira });
+    expect(tirar.mock.calls.map((c) => (c as unknown[])[0])).toEqual(["b1", "b2"]);
+    expect(lixeira).toHaveBeenCalledWith("b3");
+  });
 });
+

@@ -135,4 +135,56 @@ describe("GravarPeloApp", () => {
     await userEvent.click(screen.getByRole("button", { name: "Terminei" }));
     expect(despachar).toHaveBeenCalledWith(expect.objectContaining({ t: "terminei" }));
   });
+
+  it("enquanto o take anterior ainda está sendo guardado, gravar e Terminei esperam; depois vem a tentativa 2", async () => {
+    const { deps } = montar();
+    let solta: (v: "ok") => void = () => {};
+    (deps.registrarTake as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise((r) => (solta = r)));
+    await screen.findByText(/G1 de 2/);
+    await gravar();
+    await userEvent.click(screen.getByRole("button", { name: "Parar" }));
+    expect(screen.getByRole("button", { name: "Gravar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Terminei" })).toBeDisabled();
+    await act(async () => solta("ok"));
+    await screen.findByRole("heading", { name: "Gancho G1 · tentativa 1" });
+    await gravar();
+    await parar();
+    expect(await screen.findByRole("heading", { name: "Gancho G1 · tentativa 2" })).toBeInTheDocument();
+    expect((await deps.guarda.listar("s1")).length).toBe(2);
+  });
+
+  it("dois toques rápidos em gravar abrem um gravador só", async () => {
+    const { deps } = montar();
+    const abrir = deps.guarda.abrir;
+    deps.guarda.abrir = vi.fn(async (...a: Parameters<typeof abrir>) => {
+      await new Promise((r) => setTimeout(r, 20));
+      return abrir(...a);
+    });
+    await screen.findByText(/G1 de 2/);
+    const b = screen.getByRole("button", { name: "Gravar" });
+    await userEvent.click(b);
+    await userEvent.click(b);
+    await waitFor(() => expect(deps.gravarTake).toHaveBeenCalledTimes(1));
+    expect(deps.guarda.abrir).toHaveBeenCalledTimes(1);
+  });
+
+  it("erro ao começar a gravar avisa, solta a fila e libera o botão", async () => {
+    const { deps } = montar();
+    deps.guarda.abrir = vi.fn(async () => { throw new Error("cheio"); });
+    await screen.findByText(/G1 de 2/);
+    await gravar();
+    expect(await screen.findByText(/Não consegui gravar/)).toBeInTheDocument();
+    expect(deps.envios.retomar).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Gravar" })).toBeEnabled();
+  });
+
+  it("pede de novo a tela acesa quando ela volta para o app", async () => {
+    const { deps } = montar();
+    await screen.findByText(/G1 de 2/);
+    const antes = (deps.travarTela as ReturnType<typeof vi.fn>).mock.calls.length;
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    await waitFor(() => expect((deps.travarTela as ReturnType<typeof vi.fn>).mock.calls.length).toBe(antes + 1));
+  });
 });
+

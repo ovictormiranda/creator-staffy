@@ -59,8 +59,8 @@ BEGIN
   r := salvar_sessao(s1, base, 'pronto', '{"cen":3}', '{}', '{}', '[]');
   ASSERT (r->>'ok')::boolean, 'preparando → pronto deveria passar';
   base := (r->>'updated_at')::timestamptz;
-  erro := testes.falha(format('SELECT salvar_sessao(%L, %L, %L, %L, %L, %L, %L)', s1, base, 'bruto', '{}', '{}', '{}', '[]'));
-  ASSERT erro IS NOT NULL, 'pronto → bruto deveria falhar (07c1: só pronto → gravando)';
+  erro := testes.falha(format('SELECT salvar_sessao(%L, %L, %L, %L, %L, %L, %L)', s1, base, 'gravado', '{}', '{}', '{}', '[]'));
+  ASSERT erro IS NOT NULL, 'pronto → gravado pelo salvamento deveria falhar';
   r := salvar_sessao(s1, base, 'preparando', '{"cen":3}', '{}', '{}', '[]');
   ASSERT (r->>'ok')::boolean, 'pronto → preparando deveria passar';
 

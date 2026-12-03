@@ -19,9 +19,12 @@ BEGIN
     SELECT updated_at INTO base FROM sessoes WHERE id = s;
     ASSERT (salvar_sessao(s, base, r->>'para', '{}', '{}', '{}', '[]')->>'ok')::boolean, 'transição para ' || (r->>'para') || ' deveria passar';
   END LOOP;
+  -- o salvamento junta as ações de ~1 s: finalizar + gravar chega como preparando → gravando, etc.
+  FOR r IN SELECT jsonb_build_object('para', x) FROM unnest(ARRAY['pronto', 'preparando', 'gravando', 'preparando', 'bruto', 'pronto', 'bruto']) AS x LOOP
+    SELECT updated_at INTO base FROM sessoes WHERE id = s;
+    ASSERT (salvar_sessao(s, base, r->>'para', '{}', '{}', '{}', '[]')->>'ok')::boolean, 'salto para ' || (r->>'para') || ' deveria passar';
+  END LOOP;
   SELECT updated_at INTO base FROM sessoes WHERE id = s;
-  erro := testes.falha(format('SELECT salvar_sessao(%L, %L, %L, %L, %L, %L, %L)', s, base, 'pronto', '{}', '{}', '{}', '[]'));
-  ASSERT erro IS NOT NULL, 'bruto → pronto deveria falhar';
   erro := testes.falha(format('SELECT salvar_sessao(%L, %L, %L, %L, %L, %L, %L)', s, base, 'gravado', '{}', '{}', '{}', '[]'));
   ASSERT erro IS NOT NULL, 'bruto → gravado pelo salvamento deveria falhar';
 

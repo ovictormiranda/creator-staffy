@@ -35,7 +35,7 @@ export async function medirEspaco(deps: DepsEspacoRotina, agora: Date): Promise<
   const porCreator: Record<string, number> = {};
   for (const o of await deps.listar("")) {
     total += o.bytes;
-    const m = /^c\/([^/]+)\//.exec(o.chave);
+    const m = /^c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\//i.exec(o.chave);
     if (m) porCreator[m[1]] = (porCreator[m[1]] ?? 0) + o.bytes;
   }
   await deps.gravar([{ creatorId: null, bytes: total }, ...Object.entries(porCreator).map(([creatorId, bytes]) => ({ creatorId, bytes }))], agora);

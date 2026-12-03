@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Toast } from "@/design-system";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { concluirRevisao, iniciarRevisao, pedirIA, salvarRevisao, salvarTextos } from "@/lib/revisao/cliente";
@@ -23,12 +23,26 @@ interface Props {
 /** Conta o tempo em cada vídeo: medir() devolve o tempo desde a última medida e recomeça. */
 function criarRelogio() {
   let desde = Date.now();
+  let guardado = 0;
+  let parado = false;
   return {
     medir() {
       const agora = Date.now();
-      const ms = agora - desde;
+      const ms = guardado + (parado ? 0 : agora - desde);
       desde = agora;
+      guardado = 0;
       return ms;
+    },
+    /** Tela escondida ou aparelho bloqueado não conta como tempo revisando. */
+    pausar() {
+      if (parado) return;
+      guardado += Date.now() - desde;
+      parado = true;
+    },
+    retomar() {
+      if (!parado) return;
+      desde = Date.now();
+      parado = false;
     },
   };
 }
@@ -48,10 +62,21 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
   const [gerando, setGerando] = useState<Campo | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [agora, setAgora] = useState(() => Date.now());
-  const fila = useFila();
+  const fila = useFila(() => setAviso("Uma mudança não foi aceita. Recarregue a página para ver o que ficou salvo."));
   const st = sessao.status;
   const revisando = st === "validando" && podeEditar;
   const [relogio] = useState(criarRelogio);
+  // a ✨ IA demora: o resultado entra sobre o campo como estiver na hora em que chega
+  const ultimos = useRef(iniciais);
+  useEffect(() => {
+    ultimos.current = videos;
+  }, [videos]);
+
+  useEffect(() => {
+    const ver = () => (document.visibilityState === "hidden" ? relogio.pausar() : relogio.retomar());
+    document.addEventListener("visibilitychange", ver);
+    return () => document.removeEventListener("visibilitychange", ver);
+  }, [relogio]);
 
   useEffect(() => {
     if (st !== "validando") return;
@@ -116,7 +141,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
     setGerando(c);
     try {
       const texto = await pedirIA(id, c);
-      const atual = videos.find((x) => x.id === id)?.textos[c];
+      const atual = ultimos.current.find((x) => x.id === id)?.textos[c];
       if (atual) {
         const r = comIA(atual, texto);
         mudar(id, (x) => ({ ...x, textos: { ...x.textos, [c]: r.slot } }));

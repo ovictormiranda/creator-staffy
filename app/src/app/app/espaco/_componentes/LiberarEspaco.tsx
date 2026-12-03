@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button, Modal, Toast } from "@/design-system";
-import { liberarBrutos } from "@/lib/espaco/cliente";
+import { liberarBrutos, listarEspaco } from "@/lib/espaco/cliente";
 import type { BrutoLiberavel } from "@/lib/espaco/rotas";
 import { tamanhoLegivel } from "@/lib/preparacao/brutos";
 import { diaDoPost } from "@/lib/revisao/regras";
@@ -52,8 +52,14 @@ export function LiberarEspaco({ inicial, podeApagar }: Props) {
       setBrutos((bs) => bs.filter((b) => !ids.includes(b.id)));
       setMarcados(new Set());
       setAviso(`Pronto. ${tamanhoLegivel(bytes)} saem de vez em até 30 dias.`);
-    } catch {
-      setAviso("Não consegui apagar agora. Tente de novo.");
+    } catch (e) {
+      if ((e as { status?: number }).status === 409) {
+        // algum marcado deixou de poder sair (vídeo voltou a pendente, ou já saiu em outro aparelho): lista nova
+        const novo = await listarEspaco().catch(() => null);
+        if (novo) setBrutos(novo.brutos);
+        setMarcados(new Set());
+        setAviso("A lista mudou e nada foi apagado. Confira e marque de novo.");
+      } else setAviso("Não consegui apagar agora. Tente de novo.");
     } finally {
       setOcupado(false);
       setConfirmando(false);

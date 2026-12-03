@@ -49,11 +49,21 @@ export function depsEspacoReais(): DepsEspaco {
 /** Para a rotina diária (service_role). */
 export function depsEspacoRotina(r2: R2, log: DepsEspacoRotina["log"]): DepsEspacoRotina {
   const admin = criarClienteAdmin();
+  // push só quando for avisar: sem as chaves VAPID a medição continua
+  let push: ReturnType<typeof pushReal> | null = null;
+  const p = () => (push ??= pushReal({ ttl: 86_400, urgency: "normal" }));
   return {
-    ...pushReal(),
+    inscricoes: (u) => p().inscricoes(u),
+    enviar: (i, m) => p().enviar(i, m),
+    desativar: (e) => p().desativar(e),
     listar: (prefixo) => r2.listarTamanhos(prefixo),
     async gravar(linhas, em) {
-      const { error } = await admin.from("espaco_uso").insert(linhas.map((l) => ({ creator_id: l.creatorId, bytes: l.bytes, medido_em: em.toISOString() })));
+      // só creators que existem (uma pasta perdida no bucket não derruba a medição do dia)
+      const ids = linhas.map((l) => l.creatorId).filter((x): x is string => !!x);
+      const { data: existem } = ids.length ? await admin.from("creators").select("id").in("id", ids) : { data: [] };
+      const ok = new Set((existem ?? []).map((c) => c.id));
+      const validas = linhas.filter((l) => l.creatorId === null || ok.has(l.creatorId));
+      const { error } = await admin.from("espaco_uso").insert(validas.map((l) => ({ creator_id: l.creatorId, bytes: l.bytes, medido_em: em.toISOString() })));
       if (error) throw new Error("não deu para gravar a medição");
     },
     async donas() {

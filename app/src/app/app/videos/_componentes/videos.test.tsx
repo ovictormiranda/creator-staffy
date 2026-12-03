@@ -95,6 +95,17 @@ describe("Videos", () => {
     expect(within(quadro).getByRole("button", { name: "Copiar legenda + hashtags" })).toBeInTheDocument();
   });
 
+  it("se salvar falhar, só aquele vídeo volta", async () => {
+    const u = userEvent.setup();
+    cliente.postar.mockRejectedValueOnce(new Error("rede"));
+    render(<Videos grupos={grupos()} podeEditar hoje="2026-12-03" />);
+    const card = screen.getByText("Headline 1").closest("article")!;
+    await u.click(within(card).getByRole("button", { name: "Postei" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Marcar como postado" }));
+    expect(await screen.findByText(/Não consegui salvar/)).toBeInTheDocument();
+    expect(screen.getByText("Headline 1")).toBeInTheDocument();
+  });
+
   it("sem vídeos", () => {
     render(<Videos grupos={[]} podeEditar hoje="2026-12-03" />);
     expect(screen.getByText("Nenhum vídeo para postar")).toBeInTheDocument();

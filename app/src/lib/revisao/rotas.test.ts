@@ -51,6 +51,8 @@ describe("rotas dos vídeos", () => {
   it("recusa formato errado e mentora", async () => {
     expect(await st("revisar", { videoId: V, status: "reprovado", motivo: "x".repeat(501), tempoMs: 0 })).toBe(400);
     expect(await st("postar", { videoIds: [V], dia: "03/12/2026" })).toBe(400);
+    expect(await st("postar", { videoIds: [V], dia: "2026-02-31" })).toBe(400);
+    expect(await st("postar", { videoIds: [V], dia: "2099-01-01" })).toBe(400);
     expect(await st("textos", { videoId: V, campo: "titulo", slot: { hist: [], i: 0 } })).toBe(400);
     expect(await st("revisar", { videoId: V, status: "aprovado", tempoMs: 0 }, montar("mentora"))).toBe(403);
   });

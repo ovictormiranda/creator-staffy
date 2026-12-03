@@ -8,7 +8,7 @@ import { disparar, type DepsDisparo } from "./disparo";
 import type { DepsAvisos } from "./rotas";
 
 /** Envio de push pelo service_role: inscrições ativas de alguém, enviar e desativar as vencidas. */
-export function pushReal(): Pick<DepsDisparo, "inscricoes" | "enviar" | "desativar"> {
+export function pushReal(opcoes: { ttl: number; urgency: "high" | "normal" } = { ttl: 600, urgency: "high" }): Pick<DepsDisparo, "inscricoes" | "enviar" | "desativar"> {
   const admin = criarClienteAdmin();
   const env = serverEnvParcial(["VAPID_PRIVATE_KEY", "NEXT_PUBLIC_VAPID_PUBLIC_KEY"]);
   webpush.setVapidDetails("mailto:suporte@creatorstaffy.com.br", env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
@@ -19,7 +19,7 @@ export function pushReal(): Pick<DepsDisparo, "inscricoes" | "enviar" | "desativ
     },
     async enviar(i, m) {
       try {
-        const r = await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, JSON.stringify(m), { TTL: 600, urgency: "high" });
+        const r = await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, JSON.stringify(m), { TTL: opcoes.ttl, urgency: opcoes.urgency });
         return r.statusCode;
       } catch (e) {
         return (e as { statusCode?: number }).statusCode ?? 500;

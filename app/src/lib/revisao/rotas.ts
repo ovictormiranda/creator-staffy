@@ -32,13 +32,18 @@ export type AcaoVideos = "revisar" | "textos" | "postar" | "iniciar" | "concluir
 export const ACOES_VIDEOS: readonly AcaoVideos[] = ["revisar", "textos", "postar", "iniciar", "concluir", "ia"];
 
 const id = z.uuid();
+/** Dia que existe e não está no futuro (um dia de folga para o fuso). */
+function diaValido(dia: string): boolean {
+  const t = Date.parse(`${dia}T12:00:00-03:00`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === dia && t <= Date.now() + 86_400_000;
+}
 const campo = z.enum(["headline", "legenda", "hashtags"]);
 const texto = z.string().max(2200);
 const slot = z.strictObject({ hist: z.array(texto).min(1).max(50), i: z.number().int().min(0).max(49), alts: z.array(texto).max(50).optional() });
 const esquemas = {
   revisar: z.strictObject({ videoId: id, status: z.enum(["aprovado", "reprovado", "pendente"]), motivo: z.string().max(500).optional(), tempoMs: z.number().int().min(0).max(3_600_000) }),
   textos: z.strictObject({ videoId: id, campo, slot, evento: z.strictObject({ acao: z.enum(["trocar", "editar", "ia"]), antes: texto, depois: texto }).optional() }),
-  postar: z.strictObject({ videoIds: z.array(id).min(1).max(200), dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() }),
+  postar: z.strictObject({ videoIds: z.array(id).min(1).max(200), dia: z.iso.date().refine(diaValido).nullable() }),
   iniciar: z.strictObject({ sessaoId: id }),
   concluir: z.strictObject({ sessaoId: id }),
   ia: z.strictObject({ videoId: id, campo }),

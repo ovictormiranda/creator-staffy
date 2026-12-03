@@ -65,4 +65,16 @@ it("data do post não vira o dia anterior por fuso", () => {
   expect(dataDoPost("2026-12-03")).toBe("2026-12-03T12:00:00-03:00");
   expect(diaDoPost(dataDoPost("2026-12-03"))).toBe("2026-12-03");
   expect(diaDoPost("2026-12-03T02:30:00Z")).toBe("2026-12-02");
+
+});
+
+describe("limite de versões", () => {
+  it("guarda no máximo 50 versões (as mais antigas saem)", () => {
+    const s = { hist: Array.from({ length: 50 }, (_, k) => `v${k}`), i: 49 };
+    const r = comIA(s, "nova");
+    expect(r.slot.hist).toHaveLength(50);
+    expect(r.slot.hist[0]).toBe("v1");
+    expect(r.slot.i).toBe(49);
+    expect(atual(r.slot)).toBe("nova");
+  });
 });

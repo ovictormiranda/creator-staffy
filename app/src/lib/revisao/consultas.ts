@@ -71,6 +71,7 @@ export async function videosDaCreator(creatorId: string): Promise<GrupoVideos[]>
     .select("id, n, nome, sessao_id, textos, postado_em, r2_key, capa_r2_key, arquivo_apagado_em")
     .eq("creator_id", creatorId)
     .eq("status", "aprovado")
+    .eq("arquivado", false)
     .is("deleted_at", null)
     .limit(2000);
   if (!vs?.length) return [];

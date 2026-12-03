@@ -38,12 +38,13 @@ export function Videos({ grupos: iniciais, podeEditar, hoje }: Props) {
 
   async function confirmar(ids: string[], dia: string | null) {
     setPostando(null);
-    const antes = grupos;
+    // desfaz só estes vídeos se falhar (outra marcação feita no meio continua)
+    const antes = new Map(grupos.flatMap((g) => g.videos).filter((v) => ids.includes(v.id)).map((v) => [v.id, v.postadoEm]));
     marcar(ids, dia ? dataDoPost(dia) : null);
     try {
       await postar(ids, dia);
     } catch {
-      setGrupos(antes);
+      setGrupos((gs) => gs.map((g) => ({ ...g, videos: g.videos.map((v) => (antes.has(v.id) ? { ...v, postadoEm: antes.get(v.id)! } : v)) })));
       setAviso("Não consegui salvar. Tente de novo.");
     }
   }

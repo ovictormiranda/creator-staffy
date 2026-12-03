@@ -167,4 +167,10 @@ describe("takes do 07c2", () => {
     d.paraLixeira = vi.fn(async () => false);
     expect((await tratarSessao("lixeira", pedido("lixeira", { brutoId: B }), d)).status).toBe(404);
   });
+
+  it("lixeira: só a dona manda bruto para a lixeira", async () => {
+    const d = montar({ papel: "operador" });
+    expect((await tratarSessao("lixeira", pedido("lixeira", { brutoId: B }), d)).status).toBe(403);
+    expect(d.paraLixeira).not.toHaveBeenCalled();
+  });
 });

@@ -53,6 +53,19 @@ describe("LiberarEspaco", () => {
     expect(await screen.findByText("Nada para liberar agora")).toBeInTheDocument();
   });
 
+  it("se a lista mudou (409), nada sai e a lista é recarregada", async () => {
+    const u = userEvent.setup();
+    cliente.liberarBrutos.mockRejectedValueOnce(Object.assign(new Error("regra"), { status: 409 }));
+    cliente.listarEspaco.mockResolvedValueOnce({ ...inicial, brutos: [inicial.brutos[1]] });
+    render(<LiberarEspaco inicial={inicial} podeApagar />);
+    await u.click(screen.getByRole("checkbox", { name: "Marcar IMG_1.MOV" }));
+    await u.click(screen.getByRole("button", { name: /Apagar os marcados/ }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Apagar" }));
+    expect(await screen.findByText(/nada foi apagado/)).toBeInTheDocument();
+    expect(screen.queryByText("IMG_1.MOV")).not.toBeInTheDocument();
+    expect(screen.getByText("IMG_2.MOV")).toBeInTheDocument();
+  });
+
   it("operador vê a lista sem apagar", () => {
     render(<LiberarEspaco inicial={inicial} podeApagar={false} />);
     expect(screen.getByText("IMG_1.MOV")).toBeInTheDocument();

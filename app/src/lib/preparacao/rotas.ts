@@ -144,6 +144,8 @@ export async function tratarSessao(acao: AcaoSessao, req: Request, deps: DepsSes
       return (await deps.marcarBoa(b.brutoId, b.boa)) ? json(200, { ok: true }) : json(404, { erro: "nao_encontrado" });
     }
     if (acao === "lixeira") {
+      // bruto só sai com a dona (07d); o banco também barra
+      if (creator.papel !== "dona") return json(403, { erro: "so_a_dona" });
       return (await deps.paraLixeira((lido.dados as { brutoId: string }).brutoId)) ? json(200, { ok: true }) : json(404, { erro: "nao_encontrado" });
     }
     if (acao === "mandar") {

@@ -4,7 +4,8 @@
 // fica guardado e o próximo toque abre o menu na hora ("tocar_de_novo").
 export type ResultadoSalvar = "compartilhado" | "baixado" | "cancelado" | "tocar_de_novo";
 export interface DepsSalvar {
-  buscar(url: string): Promise<Blob>;
+  /** null quando o arquivo é grande demais para a memória do Safari (aí baixa pelo link). */
+  buscar(url: string): Promise<Blob | null>;
   podeCompartilhar(arquivo: File): boolean;
   compartilhar(arquivo: File): Promise<void>;
   irPara(url: string): void;
@@ -14,6 +15,10 @@ const depsDoNavegador = (): DepsSalvar => ({
   async buscar(url) {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`mídia ${r.status}`);
+    if (Number(r.headers.get("content-length")) > MAX_NA_MEMORIA) {
+      await r.body?.cancel();
+      return null;
+    }
     return r.blob();
   },
   podeCompartilhar: (f) => typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [f] }),
@@ -23,6 +28,7 @@ const depsDoNavegador = (): DepsSalvar => ({
   },
 });
 
+const MAX_NA_MEMORIA = 150 * 1024 * 1024;
 let guardado: { id: string; arquivo: File } | null = null;
 
 export async function salvarNoIphone(item: { id: string; nome: string }, tipo: "video" | "bruto" = "video", deps: DepsSalvar = depsDoNavegador()): Promise<ResultadoSalvar> {
@@ -35,6 +41,10 @@ export async function salvarNoIphone(item: { id: string; nome: string }, tipo: "
   let arquivo = guardado?.id === item.id ? guardado.arquivo : null;
   if (!arquivo) {
     const blob = await deps.buscar(url);
+    if (!blob) {
+      deps.irPara(url);
+      return "baixado";
+    }
     const nome = /\.\w{2,4}$/.test(item.nome) ? item.nome : `${item.nome}.mp4`;
     arquivo = new File([blob], nome, { type: blob.type || "video/mp4" });
     guardado = { id: item.id, arquivo }; // só o último, para não acumular vídeos na memória

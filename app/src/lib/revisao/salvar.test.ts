@@ -38,6 +38,13 @@ describe("salvar no iPhone", () => {
     expect(d.buscar).toHaveBeenCalledTimes(1);
   });
 
+  it("vídeo grande demais para a memória baixa pelo link", async () => {
+    const d = montar({ buscar: vi.fn(async () => null) });
+    expect(await salvarNoIphone({ id: "v7", nome: "g" }, "video", d)).toBe("baixado");
+    expect(d.irPara).toHaveBeenCalledWith("/api/media/video/v7?baixar=1");
+    expect(d.compartilhar).not.toHaveBeenCalled();
+  });
+
   it("sem o menu, baixa o arquivo pela rota de mídia", async () => {
     const d = montar({ podeCompartilhar: vi.fn(() => false) });
     expect(await salvarNoIphone(V, "video", d)).toBe("baixado");

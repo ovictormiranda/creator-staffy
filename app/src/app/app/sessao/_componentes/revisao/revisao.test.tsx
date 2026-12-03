@@ -102,6 +102,32 @@ describe("Revisao", () => {
     expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "legenda", { hist: ["Vem ver", "Gira e balança 💃"], i: 1 }, { acao: "ia", antes: "Vem ver", depois: "Gira e balança 💃" });
   });
 
+  it("✨ IA que chega depois de uma edição não apaga a edição", async () => {
+    const u = userEvent.setup();
+    let soltar: (t: string) => void = () => {};
+    cliente.pedirIA.mockImplementationOnce(() => new Promise<string>((r) => (soltar = r)));
+    montar();
+    const legenda = screen.getByRole("group", { name: "Legenda" });
+    await u.click(within(legenda).getByRole("button", { name: "✨ IA" }));
+    await u.click(within(legenda).getByRole("button", { name: "Editar" }));
+    await u.clear(within(legenda).getByRole("textbox"));
+    await u.type(within(legenda).getByRole("textbox"), "Minha");
+    await u.click(within(legenda).getByRole("button", { name: "Salvar" }));
+    await act(async () => soltar("Da IA"));
+    expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "legenda", { hist: ["Vem ver", "Minha", "Da IA"], i: 2 }, { acao: "ia", antes: "Minha", depois: "Da IA" });
+  });
+
+  it("mudança recusada pelo servidor sai da fila e não trava as seguintes", async () => {
+    const u = userEvent.setup();
+    cliente.salvarRevisao.mockRejectedValueOnce(Object.assign(new Error("x"), { status: 400 }));
+    montar();
+    await u.click(screen.getByRole("button", { name: "Aprovar ✓" }));
+    expect(await screen.findByText(/não foi aceita/)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Aprovar ✓" }));
+    expect(cliente.salvarRevisao).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/não salvo/)).not.toBeInTheDocument();
+  });
+
   it("copiar legenda + hashtags", async () => {
     const u = userEvent.setup();
     const escrever = vi.fn(async () => {});

@@ -67,6 +67,15 @@ BEGIN
   PERFORM testes.como(oper);
   SELECT count(*) INTO n FROM brutos_liberaveis(ca); ASSERT n = 1, 'job não pronto não libera; operador lê a lista';
 
+  -- 5b. rotina diária: só service_role lista as donas com liberáveis
+  erro := testes.falha('SELECT * FROM donas_com_liberaveis()');
+  ASSERT erro IS NOT NULL, 'usuário comum não chama a lista das donas';
+  RESET ROLE;
+  SET LOCAL ROLE service_role;
+  SELECT count(*) INTO n FROM donas_com_liberaveis() d WHERE d.creator_id = ca AND d.user_id = dona AND d.bytes = 1000;
+  ASSERT n = 1, 'a dona aparece com os bytes liberáveis';
+  RESET ROLE;
+  PERFORM testes.como(oper);
   -- 6. liberar: só a dona, só os liberáveis
   erro := testes.falha(format('SELECT liberar_brutos(ARRAY[%L]::uuid[])', b1));
   ASSERT erro IS NOT NULL, 'operador não apaga bruto';

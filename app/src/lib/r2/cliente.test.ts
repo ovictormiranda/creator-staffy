@@ -106,4 +106,27 @@ describe("cliente do R2", () => {
     const baixar = new URL(await r2.assinarLeitura("c/a/final/s/v.mp4", { baixarComo: 'attachment; filename="a b.mp4"' }));
     expect(baixar.searchParams.get("response-content-disposition")).toBe('attachment; filename="a b.mp4"');
   });
+
+  it("listarTamanhos soma objetos de todas as páginas do prefixo", async () => {
+    const { r2, pedidos } = falso((req) => {
+      const token = new URL(req.url).searchParams.get("continuation-token");
+      return new Response(
+        token === "t/2"
+          ? `<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>c/b/raw/x.mov</Key><Size>7</Size></Contents></ListBucketResult>`
+          : `<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>t/2</NextContinuationToken>` +
+              `<Contents><Key>c/a/raw/1.mov</Key><LastModified>x</LastModified><Size>10</Size></Contents>` +
+              `<Contents><Key>c/a/final/&amp;.mp4</Key><Size>5</Size></Contents></ListBucketResult>`,
+      );
+    });
+    expect(await r2.listarTamanhos("c/")).toEqual([
+      { chave: "c/a/raw/1.mov", bytes: 10 },
+      { chave: "c/a/final/&.mp4", bytes: 5 },
+      { chave: "c/b/raw/x.mov", bytes: 7 },
+    ]);
+    expect(pedidos).toHaveLength(2);
+    expect(`${pedidos[0].url.origin}${pedidos[0].url.pathname}`).toBe(BASE);
+    expect(pedidos[0].url.searchParams.get("list-type")).toBe("2");
+    expect(pedidos[0].url.searchParams.get("prefix")).toBe("c/");
+    expect(pedidos[1].url.searchParams.get("continuation-token")).toBe("t/2");
+  });
 });

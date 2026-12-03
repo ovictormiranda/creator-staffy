@@ -24,6 +24,8 @@ const schema = z.object({
   // Modelos da IA (opcionais): rápido para a frase do dia e os itens do roteiro; mais forte para o roteiro inteiro.
   ANTHROPIC_MODEL: z.string().min(1).default("claude-haiku-5-5"),
   ANTHROPIC_MODEL_ROTEIRO: z.string().min(1).default("claude-sonnet-5-5"),
+  // Limite do espaço no R2 em GB (o grátis é 10); o aviso sai acima de 80%.
+  LIMITE_ESPACO_GB: z.coerce.number().positive().default(10),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

@@ -18,6 +18,8 @@ export interface R2 {
   tamanho(chave: string): Promise<number | null>;
   apagar(chave: string): Promise<void>;
   assinarLeitura(chave: string, opcoes?: { baixarComo?: string }): Promise<string>;
+  /** Todos os objetos sob o prefixo ("" = o bucket inteiro), seguindo a paginação. */
+  listarTamanhos(prefixo: string): Promise<{ chave: string; bytes: number }[]>;
 }
 
 export interface ConfigR2 {
@@ -132,6 +134,25 @@ export function criarR2(cfg: ConfigR2, buscar: typeof fetch = fetch): R2 {
     assinarLeitura(chave, opcoes = {}) {
       const params: Record<string, string> = opcoes.baixarComo ? { "response-content-disposition": opcoes.baixarComo } : {};
       return preAssinar("GET", url(chave, params), VALIDADE_LEITURA_S);
+    },
+
+    async listarTamanhos(prefixo) {
+      const itens: { chave: string; bytes: number }[] = [];
+      let token = "";
+      for (;;) {
+        const u = new URL(base);
+        u.searchParams.set("list-type", "2");
+        u.searchParams.set("prefix", prefixo);
+        if (token) u.searchParams.set("continuation-token", token);
+        const xml = await (await pedir("GET", u)).text();
+        for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+          itens.push({ chave: campo(m[1], "Key") ?? "", bytes: Number(campo(m[1], "Size")) });
+        }
+        if (campo(xml, "IsTruncated") !== "true") return itens;
+        const proximo = campo(xml, "NextContinuationToken");
+        if (!proximo || proximo === token) return itens;
+        token = proximo;
+      }
     },
   };
 }

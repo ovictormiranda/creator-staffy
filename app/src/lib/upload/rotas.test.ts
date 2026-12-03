@@ -32,6 +32,7 @@ function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<
     tamanho: vi.fn(async () => (opcoes.tamanhoNoR2 === undefined ? bruto?.tamanho ?? 0 : opcoes.tamanhoNoR2)),
     apagar: vi.fn(async () => {}),
     assinarLeitura: vi.fn(async () => "x"),
+    listarTamanhos: vi.fn(async () => []),
   } satisfies R2;
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const deps: DepsUpload = {

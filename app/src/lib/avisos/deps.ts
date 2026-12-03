@@ -7,11 +7,34 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { disparar, type DepsDisparo } from "./disparo";
 import type { DepsAvisos } from "./rotas";
 
-function depsDisparo(): DepsDisparo {
+/** Envio de push pelo service_role: inscrições ativas de alguém, enviar e desativar as vencidas. */
+export function pushReal(): Pick<DepsDisparo, "inscricoes" | "enviar" | "desativar"> {
   const admin = criarClienteAdmin();
   const env = serverEnvParcial(["VAPID_PRIVATE_KEY", "NEXT_PUBLIC_VAPID_PUBLIC_KEY"]);
   webpush.setVapidDetails("mailto:suporte@creatorstaffy.com.br", env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
   return {
+    async inscricoes(userId) {
+      const { data } = await admin.from("avisos_push").select("endpoint, p256dh, auth").eq("user_id", userId).eq("ativo", true);
+      return data ?? [];
+    },
+    async enviar(i, m) {
+      try {
+        const r = await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, JSON.stringify(m), { TTL: 600, urgency: "high" });
+        return r.statusCode;
+      } catch (e) {
+        return (e as { statusCode?: number }).statusCode ?? 500;
+      }
+    },
+    async desativar(endpoint) {
+      await admin.from("avisos_push").update({ ativo: false, ultima_falha: new Date().toISOString() }).eq("endpoint", endpoint);
+    },
+  };
+}
+
+function depsDisparo(): DepsDisparo {
+  const admin = criarClienteAdmin();
+  return {
+    ...pushReal(),
     async series() {
       const limite = new Date(Date.now() - 2 * 86_400_000).toISOString();
       const colunas = "id, criado_por, titulo, inicio, fim, dia_inteiro, rrule, aviso_min";
@@ -45,21 +68,6 @@ function depsDisparo(): DepsDisparo {
       const { data, error } = await admin.rpc("registrar_aviso", { p_compromisso: id, p_inicio: inicio.toISOString() });
       if (error) throw new Error("não deu para registrar o aviso");
       return data === true;
-    },
-    async inscricoes(userId) {
-      const { data } = await admin.from("avisos_push").select("endpoint, p256dh, auth").eq("user_id", userId).eq("ativo", true);
-      return data ?? [];
-    },
-    async enviar(i, m) {
-      try {
-        const r = await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, JSON.stringify(m), { TTL: 600, urgency: "high" });
-        return r.statusCode;
-      } catch (e) {
-        return (e as { statusCode?: number }).statusCode ?? 500;
-      }
-    },
-    async desativar(endpoint) {
-      await admin.from("avisos_push").update({ ativo: false, ultima_falha: new Date().toISOString() }).eq("endpoint", endpoint);
     },
     log: childLogger({ rota: "api/avisos" }),
   };

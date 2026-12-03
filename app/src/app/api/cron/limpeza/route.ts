@@ -1,5 +1,7 @@
 import { connection } from "next/server";
 import { serverEnvParcial } from "@/lib/env.server";
+import { depsEspacoRotina } from "@/lib/espaco/deps";
+import { avisarEspaco, medirEspaco } from "@/lib/espaco/medir";
 import { json } from "@/lib/http/pedido";
 import { autorizadoPeloCron, limparLixeira } from "@/lib/lixeira/limpeza";
 import { childLogger } from "@/lib/logger";
@@ -37,7 +39,17 @@ export async function GET(req: Request): Promise<Response> {
       },
       new Date(),
     );
-    return json(200, resultado);
+    // Medição do espaço e aviso para liberar brutos: falha aqui não desfaz a limpeza.
+    let espaco: { total: number; avisadas: number } | null = null;
+    try {
+      const d = depsEspacoRotina(r2, log);
+      const agora = new Date();
+      const { total } = await medirEspaco(d, agora);
+      espaco = { total, avisadas: await avisarEspaco(d, agora, total) };
+    } catch (e) {
+      log.error({ evento: "espaco_falha", tipo: e instanceof Error ? e.name : typeof e });
+    }
+    return json(200, { ...resultado, espaco });
   } catch (e) {
     log.error({ evento: "lixeira_falha_geral", tipo: e instanceof Error ? e.name : typeof e });
     return json(500, { erro: "interno" });

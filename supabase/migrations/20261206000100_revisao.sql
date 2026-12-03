@@ -131,20 +131,38 @@ CREATE POLICY espaco_le ON public.espaco_uso FOR SELECT TO authenticated
 ALTER TABLE public.creators ADD COLUMN aviso_espaco_em timestamptz;
 
 -- Brutos que podem ir embora: sessão revisada, sem vídeo pendente nem reprovado, edição concluída.
-CREATE FUNCTION public.brutos_liberaveis(p_creator uuid)
+CREATE FUNCTION privado.liberaveis(p_creator uuid)
 RETURNS TABLE (id uuid, sessao_id uuid, produto text, nome text, tamanho bigint, criado_em timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT b.id, b.sessao_id, coalesce(p.nome, s.config->>'produto_nome', 'Gravação'), b.nome, b.tamanho_bytes, b.created_at
   FROM public.brutos b
   JOIN public.sessoes s ON s.id = b.sessao_id
   LEFT JOIN public.produtos p ON p.id = s.produto_id
-  WHERE b.creator_id = p_creator AND p_creator IN (SELECT privado.minhas_creators())
+  WHERE b.creator_id = p_creator
     AND b.status = 'enviado' AND b.deleted_at IS NULL AND b.na_lixeira_em IS NULL
     AND s.status = 'validado' AND s.deleted_at IS NULL
     AND NOT EXISTS (SELECT 1 FROM public.videos v WHERE v.sessao_id = s.id AND v.deleted_at IS NULL AND v.status IN ('pendente', 'reprovado'))
     AND EXISTS (SELECT 1 FROM public.jobs j WHERE j.sessao_id = s.id AND j.status = 'pronto' AND j.deleted_at IS NULL)
   ORDER BY b.tamanho_bytes DESC NULLS LAST
 $$;
+REVOKE ALL ON FUNCTION privado.liberaveis(uuid) FROM public, anon, authenticated;
+
+CREATE FUNCTION public.brutos_liberaveis(p_creator uuid)
+RETURNS TABLE (id uuid, sessao_id uuid, produto text, nome text, tamanho bigint, criado_em timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT * FROM privado.liberaveis(p_creator) WHERE p_creator IN (SELECT privado.minhas_creators())
+$$;
+
+-- Só para a rotina diária (service_role): donas de creators com brutos liberáveis, e quando receberam o último aviso.
+CREATE FUNCTION public.donas_com_liberaveis()
+RETURNS TABLE (creator_id uuid, user_id uuid, aviso_espaco_em timestamptz, bytes bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT c.id, m.user_id, c.aviso_espaco_em, (SELECT coalesce(sum(l.tamanho), 0)::bigint FROM privado.liberaveis(c.id) l)
+  FROM public.creators c JOIN public.membros m ON m.creator_id = c.id AND m.papel = 'dona'
+  WHERE c.deleted_at IS NULL AND EXISTS (SELECT 1 FROM privado.liberaveis(c.id))
+$$;
+REVOKE ALL ON FUNCTION public.donas_com_liberaveis() FROM public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.donas_com_liberaveis() TO service_role;
 
 CREATE FUNCTION public.liberar_brutos(p_ids uuid[]) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
@@ -154,7 +172,7 @@ BEGIN
     IF NOT privado.dona_da_creator(b.creator_id) THEN
       RAISE EXCEPTION 'só a dona apaga brutos' USING ERRCODE = 'insufficient_privilege';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM public.brutos_liberaveis(b.creator_id) l WHERE l.id = b.id) THEN
+    IF NOT EXISTS (SELECT 1 FROM privado.liberaveis(b.creator_id) l WHERE l.id = b.id) THEN
       RAISE EXCEPTION 'este bruto ainda não pode ser apagado' USING ERRCODE = 'check_violation';
     END IF;
     UPDATE public.brutos SET na_lixeira_em = now() WHERE id = b.id;

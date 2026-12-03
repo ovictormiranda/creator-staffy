@@ -82,13 +82,27 @@ def pasta_confere(pasta: Pasta) -> bool:
     return all(a.exists() for a in arquivos)
 
 
+def pasta_do_job(raiz: Path, job: dict) -> Pasta:
+    """Pasta de trabalho da rodada atual do job (`<id>-<rodada>`). "Tentar de novo" (08b) sobe a rodada: as pastas
+    de outras rodadas (e a do 08a, só `<id>`) são apagadas e tudo recomeça do zero."""
+    import shutil
+
+    raiz = Path(raiz)
+    nome = f"{job['id']}-{int(job.get('rodada') or 0)}"
+    if raiz.exists():
+        for d in raiz.iterdir():
+            if d.is_dir() and d.name != nome and (d.name == job["id"] or d.name.startswith(f"{job['id']}-")):
+                shutil.rmtree(d, ignore_errors=True)
+    return Pasta(raiz, nome)
+
+
 def processar_job(job: dict, deps: Deps) -> None:
-    banco, pasta = deps.banco, Pasta(deps.work_dir, job["id"])
+    banco, pasta = deps.banco, pasta_do_job(deps.work_dir, job)
     if not pasta_confere(pasta):
         import shutil
 
         shutil.rmtree(pasta.dir, ignore_errors=True)  # estado aponta para arquivo que sumiu: recomeça do zero
-        pasta = Pasta(deps.work_dir, job["id"])
+        pasta = pasta_do_job(deps.work_dir, job)
     prog = Progresso(banco, job["id"])
     job = {**job, "_progresso": prog}
     sessao = banco.sessao(job["sessao_id"])
@@ -200,7 +214,6 @@ def processar_job(job: dict, deps: Deps) -> None:
 
     resultados = _etapa(deps, job, pasta, "conferir", lambda: conferir_videos(plano, por_i, finais, audio, pasta, deps, ao_avancar=prog.avanco),
                         lambda r: {"barrados": [x for x in r if not x["ok"]]})  # fmt: skip
-    bons = [x for x in resultados if x["ok"]]
     falas = {v.n: " ".join(por_i[i].texto for i in v.seq) for v in plano}
 
     def textos():
@@ -214,13 +227,16 @@ def processar_job(job: dict, deps: Deps) -> None:
             "reprovacoes": [e.get("motivo") for e in evs if e.get("tipo") == "reprovar" and e.get("motivo")],
         }  # fmt: skip
         erros: list[str] = []
-        r = escrever_textos(deps.ia, ctx, [{"n": x["n"], "fala": falas[x["n"]]} for x in bons], erros)
+        # 08b: textos de todos os vídeos montados — o barrado já fica pronto se o Victor liberar
+        r = escrever_textos(deps.ia, ctx, [{"n": x["n"], "fala": falas[x["n"]]} for x in resultados], erros)
         if erros:
-            banco.etapa(job["id"], "textos", {"sem_texto": len(bons) - len(r), "erros": "; ".join(erros[:4])[:400]})
+            banco.etapa(
+                job["id"], "textos", {"sem_texto": len(resultados) - len(r), "erros": "; ".join(erros[:4])[:400]}
+            )
         return {str(n): t for n, t in r.items()}
 
-    txt = _etapa(deps, job, pasta, "textos", textos) if bons else {}
-    # sem texto (o Claude não acertou aquele lote) o vídeo não sobe: conta na regra dos 80%
+    txt = _etapa(deps, job, pasta, "textos", textos) if resultados else {}
+    # sem texto (o Claude não acertou aquele lote) o vídeo vai barrado: conta na regra dos 80%
     resultados = [
         {**x, "ok": False, "motivo": "textos indisponíveis"} if x["ok"] and str(x["n"]) not in txt else x
         for x in resultados
@@ -228,20 +244,21 @@ def processar_job(job: dict, deps: Deps) -> None:
     bons = [x for x in resultados if x["ok"]]
     status = cf.decidir_saida([cf.Resultado(x["n"], x["ok"], x.get("motivo")) for x in resultados], nvid)
     por_n = {v.n: v for v in plano}
-    aprovados = [
+    videos = [
         {"n": x["n"], "final": finais[str(x["n"])], "capa": x["capa"], "nome": nome_do_video(por_n[x["n"]], por_i, lista),
-         "fala": falas[x["n"]], "duracao_s": round(duracao_video(Path(finais[str(x["n"])])), 2), "textos": txt.get(str(x["n"]), {})}
-        for x in bons
+         "fala": falas[x["n"]], "duracao_s": round(duracao_video(Path(finais[str(x["n"])])), 2), "textos": txt.get(str(x["n"]), {}),
+         "status": "pendente" if x["ok"] else "barrado", "motivo": None if x["ok"] else x["motivo"]}
+        for x in resultados
     ]  # fmt: skip
     barrados = [{"n": x["n"], "motivo": x["motivo"]} for x in resultados if not x["ok"]]
     resumo = {
-        "videos": len(aprovados), "pedidos": nvid, "barrados": barrados, "avisos": baixado["avisos"] + r_it["avisos"],
+        "videos": len(bons), "pedidos": nvid, "barrados": barrados, "avisos": baixado["avisos"] + r_it["avisos"],
         "custo_ia_usd": round(getattr(deps.ia, "custo_usd", 0.0), 4),
-        "motivo": None if status == "pronto" else f"só {len(aprovados)} de {nvid} vídeos passaram nas conferências",
+        "motivo": None if status == "pronto" else f"só {len(bons)} de {nvid} vídeos passaram nas conferências",
     }  # fmt: skip
     prog.etapa("publicar")
     banco.etapa(job["id"], "publicar", {})
-    publicar(job, status, aprovados, resumo, deps.r2, banco, pasta)
+    publicar(job, status, videos, resumo, deps.r2, banco, pasta)
     limpar(pasta)
 
 

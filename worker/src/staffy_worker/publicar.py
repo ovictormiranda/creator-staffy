@@ -35,7 +35,8 @@ def ids_dos_videos(pasta: Pasta, ns: list[int]) -> dict[int, str]:
 
 
 def publicar(job: dict, status: str, aprovados: list[dict], resumo: dict, r2, banco, pasta: Pasta) -> int:
-    """aprovados = [{n, final: Path, capa: Path, nome, fala, duracao_s, textos}]."""
+    """aprovados = [{n, final: Path, capa: Path, nome, fala, duracao_s, textos, status?, motivo?}]. 08b: barrados também
+    sobem (`status="barrado"` + motivo); o banco os esconde da creator até o operador liberar."""
     ids = ids_dos_videos(pasta, [a["n"] for a in aprovados])
     subidos = set(pasta.ler("subidos")) if pasta.feito("subidos") else set()
     c, s = job["creator_id"], job["sessao_id"]
@@ -49,5 +50,6 @@ def publicar(job: dict, status: str, aprovados: list[dict], resumo: dict, r2, ba
             subidos.add(vid)
             pasta.marcar("subidos", sorted(subidos))
         videos.append({"id": vid, "n": a["n"], "nome": a["nome"], "fala": a["fala"], "duracao_s": a["duracao_s"],
-                       "r2_key": k_final, "capa_r2_key": k_capa, "textos": a["textos"]})  # fmt: skip
+                       "r2_key": k_final, "capa_r2_key": k_capa, "textos": a["textos"],
+                       "status": a.get("status", "pendente"), "motivo": a.get("motivo")})  # fmt: skip
     return banco.publicar(job["id"], status, videos, resumo)

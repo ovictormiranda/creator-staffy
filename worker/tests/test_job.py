@@ -142,12 +142,12 @@ def test_sessao_inteira_publica_e_retomar_nao_duplica(tmp_path, bruto):
     banco.falhar_publicar = 1
     with pytest.raises(RuntimeError):
         processar_job(JOB, d)
-    trecho = next((tmp_path / "w" / "job1" / "trechos").glob("c000.mp4"))
+    trecho = next((tmp_path / "w" / "job1-0" / "trechos").glob("c000.mp4"))
     antes = trecho.stat().st_mtime
     banco.ao_publicar = lambda: trecho.stat().st_mtime == antes  # retomou sem refazer o render
     processar_job(JOB, d)
     assert banco.retomou_sem_refazer
-    assert not (tmp_path / "w" / "job1").exists()  # pasta do job apagada do Mac depois de publicar
+    assert not (tmp_path / "w" / "job1-0").exists()  # pasta do job apagada do Mac depois de publicar
     status, videos, resumo = banco.publicados[0]
     assert status == "pronto" and len(videos) == 4 and resumo["barrados"] == []
     assert len(r2.subidos) == 8 and len(set(r2.subidos)) == 8  # 4 finais + 4 capas, nada duplicado
@@ -168,9 +168,13 @@ def test_dois_brutos_e_um_video_barrado(tmp_path, bruto, monkeypatch):
     dp = deps(tmp_path, banco, R2({"k1": d1, "k2": d2}), w, falhar_folha=2)
     processar_job(JOB, dp)
     status, videos, resumo = banco.publicados[0]
-    assert status == "precisa_ajuda" and len(videos) == 3
+    assert status == "precisa_ajuda" and len(videos) == 4  # 08b: o barrado sobe também, escondido dela
+    assert [(v["n"], v["status"], v["motivo"]) for v in videos if v["status"] == "barrado"] == [
+        (1, "barrado", "revisão automática indisponível")
+    ]
+    assert all(v["status"] == "pendente" and v["motivo"] is None for v in videos if v["n"] != 1)
     assert resumo["barrados"] == [{"n": 1, "motivo": "revisão automática indisponível"}]
-    itens = json.loads((tmp_path / "w" / "job1" / "estado.json").read_text())["segmentar"]["itens"]
+    itens = json.loads((tmp_path / "w" / "job1-0" / "estado.json").read_text())["segmentar"]["itens"]
     assert {x["fonte"] for x in itens if x["tipo"] == "F"} == {"x2"} and all(x["s"] < 8 for x in itens)
 
 
@@ -214,3 +218,14 @@ def test_estado_que_cita_arquivo_sumido_recomeca(tmp_path):
     (p.dir / "transcricao" / "b.wav").write_text("x")
     (p.dir / "transcricao" / "b.json").write_text("[]")
     assert pasta_confere(p)
+
+
+def test_rodada_nova_comeca_do_zero(tmp_path):
+    from staffy_worker.job import pasta_do_job
+
+    velha = pasta_do_job(tmp_path, {"id": "j9", "rodada": 0})
+    velha.marcar("baixar", {"arquivos": {}, "avisos": []})
+    nova = pasta_do_job(tmp_path, {"id": "j9", "rodada": 1})
+    assert nova.dir.name == "j9-1" and not nova.feito("baixar")
+    assert not (tmp_path / "j9-0").exists()
+    assert pasta_do_job(tmp_path, {"id": "j9"}).dir.name == "j9-0"

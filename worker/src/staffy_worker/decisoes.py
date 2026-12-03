@@ -146,3 +146,33 @@ def alinhar_cenas(ia: IA, beats: list[dict], frases: list[dict]) -> list[tuple[s
             s, e = round(a["e"] + 0.1, 3), round(b["s"] - 0.1, 3)
             out.append((a["fonte"], s, e, "") if e - s >= 0.5 else None)
     return out
+
+
+class CortesAvulso(BaseModel):
+    ficam: list[int]
+    nao_atendido: str | None = None
+
+
+def cortes_avulso(ia: IA, frases: list[dict], obs: str) -> tuple[list[int], str | None]:
+    """08b, avulso com "cortar pausas e erros": quais frases ficam (erros, repetições e falsos começos saem), sempre
+    na ordem em que ela falou. `nao_atendido`: parte das observações que um corte não resolve (ex.: trocar música)."""
+    linhas = "\n".join(f'[{f["i"]}] "{f["texto"]}"' for f in frases)
+    p = (
+        "Você edita um vídeo avulso de uma creator de TikTok Shop. Corte erros, repetições, falsos começos e frases "
+        "pela metade; quando ela repete uma frase, fica a última versão completa. Não reordene nada.\n"
+        + (f'Observações dela (seguir à risca): "{obs}"\n' if obs.strip() else "")
+        + f"Frases, na ordem:\n{linhas}\n\n"
+        'Formato: {"ficam": [<índices das frases que ficam>], "nao_atendido": "<o que das observações um corte não '
+        'resolve, ou null>"}'
+    )
+    validos = {f["i"] for f in frases}
+
+    def validar(o: CortesAvulso) -> str | None:
+        if not o.ficam:
+            return "pelo menos uma frase fica"
+        if any(i not in validos for i in o.ficam):
+            return "use só índices listados"
+        return None
+
+    r = ia.json(p, CortesAvulso, validar=validar, max_tokens=1200)
+    return sorted(set(r.ficam)), (r.nao_atendido or None)

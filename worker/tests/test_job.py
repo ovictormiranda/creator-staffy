@@ -229,3 +229,12 @@ def test_rodada_nova_comeca_do_zero(tmp_path):
     assert nova.dir.name == "j9-1" and not nova.feito("baixar")
     assert not (tmp_path / "j9-0").exists()
     assert pasta_do_job(tmp_path, {"id": "j9"}).dir.name == "j9-0"
+
+
+def test_avulso_sem_cortes_ponta_a_ponta(tmp_path, bruto):
+    pedido = {"o_que": {"cortes": False, "audio": True, "textos": True, "curto": False}, "obs": ""}
+    banco = Banco([bruto_row("b1", "k1")], {"pedido": pedido, "produto_nome": "Blusa"}, tipo="avulso")
+    processar_job(JOB, deps(tmp_path, banco, R2({"k1": bruto}), Whisper({"b1": palavras(FALA)})))
+    status, videos, _ = banco.publicados[0]
+    assert status == "pronto" and len(videos) == 1
+    assert videos[0]["nome"] == "Avulso" and videos[0]["status"] == "pendente" and videos[0]["textos"]

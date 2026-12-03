@@ -66,6 +66,7 @@ def _contexto(ctx: dict) -> str:
         f'Creator de TikTok Shop, nicho {ctx.get("nicho") or "moda"}, produto "{ctx["produto"]}".'
         + (f"\n\nComo ela costuma editar os textos:\n{eds}" if eds else "")
         + (f"\n\nMotivos de vídeos que ela reprovou:\n{reps}" if reps else "")
+        + (f'\n\nPedido da creator (seguir à risca): "{ctx["observacoes"]}"' if ctx.get("observacoes") else "")
     )
 
 

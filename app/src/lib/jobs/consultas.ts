@@ -6,11 +6,12 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 export async function jobDaSessao(sessaoId: string): Promise<JobDaSessao | null> {
   const sb = await criarClienteServidor();
   const [{ data: j }, { data: sinal }] = await Promise.all([
-    sb.from("jobs").select("status, etapa, progresso, iniciado_em, proxima_em").eq("sessao_id", sessaoId).is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    sb.from("jobs").select("id, status, etapa, progresso, iniciado_em, proxima_em").eq("sessao_id", sessaoId).is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     sb.rpc("worker_vivo"),
   ]);
   if (!j) return null;
-  const { count } = await sb.from("videos").select("id", { count: "exact", head: true }).eq("sessao_id", sessaoId).is("deleted_at", null);
+  // 07h: só os vídeos desta edição (a anterior continua na sessão)
+  const { count } = await sb.from("videos").select("id", { count: "exact", head: true }).eq("job_id", j.id).is("deleted_at", null);
   return {
     status: j.status,
     etapa: j.etapa,

@@ -1,5 +1,6 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { abrirEdicao } from "@/lib/acervo/regras";
 import { atual, type Campo, type Slot, type VideoRev } from "./regras";
 
 export interface VideoDaSessao extends VideoRev {
@@ -22,27 +23,43 @@ export function textosDe(j: unknown): Partial<Record<Campo, Slot>> {
   return r;
 }
 
-/** Vídeos editados da sessão (fora da lixeira), na ordem em que o editor numerou. */
-export async function videosDaSessao(sessaoId: string): Promise<VideoDaSessao[]> {
+/**
+ * Vídeos editados de uma edição da sessão (fora da lixeira), na ordem em que o editor numerou. 07h: a sessão pode
+ * ter várias edições; abre a pedida (jobId ou "sem-job") ou a mais recente.
+ */
+export async function videosDaSessao(sessaoId: string, edicao: string | null = null): Promise<{ videos: VideoDaSessao[]; edicoes: { chave: string; numero: number }[]; atual: string | null }> {
   const sb = await criarClienteServidor();
-  const { data } = await sb
-    .from("videos")
-    .select("id, n, nome, status, motivo, fala, duracao_s, textos, r2_key, capa_r2_key, arquivo_apagado_em")
-    .eq("sessao_id", sessaoId)
-    .is("deleted_at", null)
-    .order("n", { ascending: true, nullsFirst: false });
-  return (data ?? []).map((v, i) => ({
-    id: v.id,
-    n: v.n ?? i + 1,
-    nome: v.nome,
-    status: (STATUS.has(v.status) ? v.status : "pendente") as VideoRev["status"],
-    motivo: v.motivo,
-    fala: v.fala,
-    duracaoS: v.duracao_s,
-    textos: textosDe(v.textos),
-    temArquivo: !!v.r2_key && !v.arquivo_apagado_em,
-    temCapa: !!v.capa_r2_key && !v.arquivo_apagado_em,
-  }));
+  const [{ data }, { data: jobs }] = await Promise.all([
+    sb
+      .from("videos")
+      .select("id, job_id, n, nome, status, motivo, fala, duracao_s, textos, r2_key, capa_r2_key, arquivo_apagado_em")
+      .eq("sessao_id", sessaoId)
+      .is("deleted_at", null)
+      .order("n", { ascending: true, nullsFirst: false }),
+    sb.from("jobs").select("id, created_at").eq("sessao_id", sessaoId).is("deleted_at", null),
+  ]);
+  const linhas = data ?? [];
+  const r = abrirEdicao(
+    linhas.map((v) => ({ id: v.id, jobId: v.job_id })),
+    (jobs ?? []).map((j) => ({ id: j.id, criadoEm: j.created_at })),
+    edicao,
+  );
+  const desta = new Set(r.ids);
+  const videos = linhas
+    .filter((v) => desta.has(v.id))
+    .map((v, i) => ({
+      id: v.id,
+      n: v.n ?? i + 1,
+      nome: v.nome,
+      status: (STATUS.has(v.status) ? v.status : "pendente") as VideoRev["status"],
+      motivo: v.motivo,
+      fala: v.fala,
+      duracaoS: v.duracao_s,
+      textos: textosDe(v.textos),
+      temArquivo: !!v.r2_key && !v.arquivo_apagado_em,
+      temCapa: !!v.capa_r2_key && !v.arquivo_apagado_em,
+    }));
+  return { videos, edicoes: r.edicoes, atual: r.atual };
 }
 
 export interface VideoParaPostar {

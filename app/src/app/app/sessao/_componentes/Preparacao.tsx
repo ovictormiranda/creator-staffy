@@ -14,12 +14,13 @@ import { CenasUnico } from "./CenasUnico";
 import { ComoGravar } from "./ComoGravar";
 import { Cronometro } from "./Cronometro";
 import { EnvioBruto } from "./EnvioBruto";
-import { Mandado } from "./Mandado";
+import { Mandado, type DetalhesDaSessao } from "./Mandado";
 import { MudarPlano } from "./MudarPlano";
 import { PainelPlano } from "./PainelPlano";
 import { RoteiroGravacao } from "./RoteiroGravacao";
 import { GravarPeloApp } from "./gravar/GravarPeloApp";
 import { Revisao } from "./revisao/Revisao";
+import { SeletorEdicao } from "./revisao/SeletorEdicao";
 import type { JobDaSessao } from "./JobEstado";
 
 export interface ProdutoPrep {
@@ -36,6 +37,11 @@ interface Props {
   videos?: VideoDaSessao[];
   /** 08a: estado da edição automática. */
   job?: JobDaSessao | null;
+  /** 07h: edições da sessão e a aberta na revisão. */
+  edicoes?: { chave: string; numero: number }[];
+  edicaoAtual?: string | null;
+  /** 07h: só para o operador. */
+  detalhes?: DetalhesDaSessao | null;
 }
 const pausar = () => ({ t: "pausar" as const, agora: Date.now() });
 /** Atualiza entre aparelhos a cada 5 s (marcações do iPad aparecem no iPhone; a mentora acompanha). */
@@ -54,7 +60,7 @@ const ESTADO: Record<EstadoSalvamento, string> = {
 /** Preparação: plano pronto, blocos sob demanda e "Começar a gravar". */
 const nada = () => () => {};
 
-export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job = null }: Props) {
+export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job = null, edicoes = [], edicaoAtual = null, detalhes = null }: Props) {
   const { sessao, despachar, estado, salvarAgora, recarregar } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar, atualizarCadaMs: ATUALIZAR_MS });
   const [mudando, setMudando] = useState(false);
   const [mensagemPlano, setMensagemPlano] = useState<string | null>(null);
@@ -106,6 +112,8 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
 
   const avisar = (a: string | undefined) => a && setAviso(a);
   const st = sessao.status;
+  // 07h: re-edição andando tem prioridade sobre a revisão da edição anterior
+  const andando = !!job && (job.status === "na_fila" || job.status === "processando");
   const comCronometro = (st === "preparando" || st === "gravando") && !(podeEditar && jeitoDeste === 1);
 
   return (
@@ -157,10 +165,13 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
           adicionando={adicionando}
           aoConcluirAdicao={() => setAdicionando(false)}
         />
-      ) : st === "validando" || st === "validado" || (st === "gravado" && videos.length) ? (
-        <Revisao sessao={sessao} videos={videos} podeEditar={podeEditar} aoMudarEtapa={() => void recarregar()} />
+      ) : !andando && (st === "validando" || st === "validado" || (st === "gravado" && videos.length)) ? (
+        <>
+          <SeletorEdicao edicoes={edicoes} atual={edicaoAtual} />
+          <Revisao sessao={sessao} videos={videos} podeEditar={podeEditar} aoMudarEtapa={() => void recarregar()} />
+        </>
       ) : st !== "preparando" ? (
-        <Mandado sessao={sessao} podeEditar={podeEditar} aoAdicionar={() => setAdicionando(true)} job={job} />
+        <Mandado sessao={sessao} podeEditar={podeEditar} aoAdicionar={() => setAdicionando(true)} job={job} detalhes={detalhes} />
       ) : sessao.tipo === "unico" ? (
         <CenasUnico sessao={sessao} ctx={ctx} podeEditar={podeEditar} despachar={despachar} />
       ) : (

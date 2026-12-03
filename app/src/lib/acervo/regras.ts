@@ -63,6 +63,25 @@ export function edicoes(sessaoId: string, jobs: JobA[], videos: VideoA[]): Edica
   return r.map((e, i) => ({ ...e, numero: i + 1, videos: [...e.videos].sort((a, b) => a.n - b.n) }));
 }
 
+/** Revisão por edição (07h): as edições da sessão, a que abre (a pedida ou a mais recente) e os vídeos dela. */
+export function abrirEdicao(
+  videos: { id: string; jobId: string | null }[],
+  jobs: { id: string; criadoEm: string }[],
+  pedida: string | null,
+): { edicoes: { chave: string; numero: number }[]; atual: string | null; ids: string[] } {
+  const js = [...jobs].sort(porData);
+  const dos = new Set(js.map((j) => j.id));
+  const grupos: { chave: string; ids: string[] }[] = [];
+  const sem = videos.filter((v) => !v.jobId || !dos.has(v.jobId)).map((v) => v.id);
+  if (sem.length) grupos.push({ chave: "sem-job", ids: sem });
+  for (const j of js) {
+    const ids = videos.filter((v) => v.jobId === j.id).map((v) => v.id);
+    if (ids.length) grupos.push({ chave: j.id, ids });
+  }
+  const aberta = grupos.find((g) => g.chave === pedida) ?? grupos.at(-1);
+  return { edicoes: grupos.map((g, i) => ({ chave: g.chave, numero: i + 1 })), atual: aberta?.chave ?? null, ids: aberta?.ids ?? [] };
+}
+
 const visiveis = (a: Acervo) => {
   const ss = a.sessoes.filter((s) => !s.teste && !s.naLixeira);
   const ids = new Set(ss.map((s) => s.id));

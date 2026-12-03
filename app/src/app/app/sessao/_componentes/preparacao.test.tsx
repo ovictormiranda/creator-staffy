@@ -6,6 +6,8 @@ import { novaSessao } from "@/lib/preparacao/sessao";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { Preparacao } from "./Preparacao";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
+
 const S = "44444444-4444-4444-8444-444444444444";
 const ctx = { roteiro: roteiroExemplo(), curadoria: curadoriaExemplo() };
 const produto = { nome: "Blusa canelada", fotoUrl: null, curadoria: true };
@@ -76,5 +78,23 @@ describe("Preparacao", () => {
   it("sessão já pronta abre em Preparação concluída", () => {
     montar(sessao({ cen: 2, status: "pronto", prep_fim: Date.now() }));
     expect(screen.getByRole("heading", { name: /Preparação concluída/ })).toBeInTheDocument();
+  });
+});
+
+describe("re-edição (07h)", () => {
+  const job = { status: "processando", etapa: "montar", progresso: { pct: 40 }, iniciadoEm: new Date().toISOString(), proximaEm: null, prontos: 0, sinalEm: new Date().toISOString(), agoraIso: new Date().toISOString() };
+  const videos = [{ id: "v1", n: 1, nome: null, status: "aprovado" as const, motivo: null, fala: null, duracaoS: 20, temArquivo: true, temCapa: false, textos: {} }];
+  const detalhes = { job: null, brutos: [], detalhe: "Montagem: aleatório" };
+  it("com a Edição 2 andando, mostra a barra e não a revisão da Edição 1", () => {
+    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={videos} job={job} />);
+    expect(screen.getByText("Editando seus vídeos")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Iniciar revisão" })).not.toBeInTheDocument();
+  });
+  it("detalhes técnicos só quando vierem (operador)", () => {
+    const { unmount } = render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={[]} job={job} detalhes={detalhes} />);
+    expect(screen.getByText("Detalhes técnicos")).toBeInTheDocument();
+    unmount();
+    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={[]} job={job} />);
+    expect(screen.queryByText("Detalhes técnicos")).not.toBeInTheDocument();
   });
 });

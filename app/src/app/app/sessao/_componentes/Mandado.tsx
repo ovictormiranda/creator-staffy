@@ -8,9 +8,17 @@ import type { BrutoDaSessao } from "@/lib/preparacao/rotas";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { mmss } from "./formato";
 import { JobEstado, type JobDaSessao } from "./JobEstado";
+import { DetalhesTecnicos } from "@/app/app/acervo/_componentes/DetalhesTecnicos";
+import type { BrutoA, JobA } from "@/lib/acervo/tipos";
+
+export interface DetalhesDaSessao {
+  job: JobA | null;
+  brutos: BrutoA[];
+  detalhe: string;
+}
 
 /** Depois de mandar para edição: resumo e "Adicionar outro arquivo" enquanto o pedido está na fila. */
-export function Mandado({ sessao, podeEditar, aoAdicionar, job = null }: { sessao: Sessao; podeEditar: boolean; aoAdicionar(): void; job?: JobDaSessao | null }) {
+export function Mandado({ sessao, podeEditar, aoAdicionar, job = null, detalhes = null }: { sessao: Sessao; podeEditar: boolean; aoAdicionar(): void; job?: JobDaSessao | null; detalhes?: DetalhesDaSessao | null }) {
   const [brutos, setBrutos] = useState<BrutoDaSessao[] | null>(null);
   useEffect(() => {
     listarBrutos(sessao.id)
@@ -30,6 +38,7 @@ export function Mandado({ sessao, podeEditar, aoAdicionar, job = null }: { sessa
         </p>
       ) : null}
       {job ? <JobEstado job={job} /> : null}
+      {detalhes ? <DetalhesTecnicos job={detalhes.job} brutos={detalhes.brutos} detalhe={detalhes.detalhe} /> : null}
       <p className="body">Os vídeos aparecem aqui quando ficarem prontos, e você recebe um aviso no iPhone.</p>
       {podeEditar && sessao.status === "gravado" && !(job && (job.status === "na_fila" || job.status === "processando")) ? (
         <Button size="auto" variant="secondary" onClick={aoAdicionar}>

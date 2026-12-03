@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { curadoria, roteiroAtual } from "@/lib/preparacao/consultas";
 import { juntar } from "@/lib/preparacao/sessao";
+import { detalhesDaSessao } from "@/lib/acervo/consultas";
 import { jobDaSessao } from "@/lib/jobs/consultas";
 import { videosDaSessao } from "@/lib/revisao/consultas";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -26,7 +27,7 @@ function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
+async function Conteudo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edicao?: string | string[] }> }) {
   await connection();
   const { id } = await params;
   const creator = await creatorAtual();
@@ -50,8 +51,12 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   }
   const roteiro = rot?.conteudo ?? { nome: String(sessao.produto_nome ?? "Vídeo avulso"), nicho: "Moda", contexto: [], ganchos: [], ganchos_alt: [], modulos: [], ctas: [], ctas_alt: [] };
   const cur = rot ? await curadoria(creator.id, roteiro.nicho) : { exemplos: [], modulosBase: [], templates: [], ctax: [], formatos: {} };
-  const videos = ["gravado", "validando", "validado"].includes(sessao.status) ? await videosDaSessao(linha.id) : [];
+  const pedida = (await searchParams).edicao;
+  const rev = ["gravado", "validando", "validado"].includes(sessao.status)
+    ? await videosDaSessao(linha.id, (Array.isArray(pedida) ? pedida[0] : pedida) ?? null)
+    : { videos: [], edicoes: [], atual: null };
   const job = sessao.status === "gravado" ? await jobDaSessao(linha.id) : null;
+  const detalhes = creator.papel === "operador" && sessao.status === "gravado" ? await detalhesDaSessao(linha.id) : null;
   const foto = (produto?.dados as { foto_video_id?: unknown } | null)?.foto_video_id;
   return (
     <Preparacao
@@ -59,13 +64,16 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       ctx={{ roteiro, curadoria: cur }}
       produto={{ nome: String(sessao.produto_nome || produto?.nome || roteiro.nome), fotoUrl: typeof foto === "string" ? `/api/media/capa/${foto}` : null, curadoria: !!produto?.curadoria_profunda }}
       podeEditar={creator.papel !== "mentora"}
-      videos={videos}
+      videos={rev.videos}
+      edicoes={rev.edicoes}
+      edicaoAtual={rev.atual}
       job={job}
+      detalhes={detalhes}
     />
   );
 }
 
-export default function SessaoPage(props: { params: Promise<{ id: string }> }) {
+export default function SessaoPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ edicao?: string | string[] }> }) {
   return (
     <Suspense>
       <Conteudo {...props} />

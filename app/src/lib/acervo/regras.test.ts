@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
+import { abrirEdicao, contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
 import type { Acervo, BrutoA, JobA, SessaoA, VideoA } from "./tipos";
 
 const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "bruto", produto: "Saia Midí", criadaEm: "2026-12-01T12:00:00Z", teste: false, naLixeira: false, detalhe: "", ...o });
@@ -120,5 +120,21 @@ describe("detalheDoPedido", () => {
   it("avulso mostra o pedido; normal mostra a montagem", () => {
     expect(detalheDoPedido("avulso", { pedido: { o_que: { cortes: true, audio: true, textos: false, curto: false }, obs: "tirar o começo" } })).toBe("Pedido: cortes, áudio · “tirar o começo”");
     expect(detalheDoPedido("normal", { modo: "aleatorio" })).toBe("Montagem: aleatório");
+  });
+});
+
+describe("abrirEdicao", () => {
+  const vs = [{ id: "a", jobId: null }, { id: "b", jobId: "j1" }, { id: "c", jobId: "j2" }, { id: "d", jobId: "j-sumiu" }];
+  const js = [{ id: "j2", criadoEm: "2026-12-03T10:00:00Z" }, { id: "j1", criadoEm: "2026-12-02T10:00:00Z" }];
+  it("sem pedido abre a mais recente", () => {
+    const r = abrirEdicao(vs, js, null);
+    expect(r.edicoes).toEqual([{ chave: "sem-job", numero: 1 }, { chave: "j1", numero: 2 }, { chave: "j2", numero: 3 }]);
+    expect(r.atual).toBe("j2");
+    expect(r.ids).toEqual(["c"]);
+  });
+  it("pedida existente abre ela; inexistente cai na mais recente", () => {
+    expect(abrirEdicao(vs, js, "sem-job").ids).toEqual(["a", "d"]);
+    expect(abrirEdicao(vs, js, "xx").atual).toBe("j2");
+    expect(abrirEdicao([], [], null)).toEqual({ edicoes: [], atual: null, ids: [] });
   });
 });

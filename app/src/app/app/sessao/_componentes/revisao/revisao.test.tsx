@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { VideoDaSessao } from "@/lib/revisao/consultas";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { Revisao } from "./Revisao";
+import { SeletorEdicao } from "./SeletorEdicao";
 
 const cliente = vi.hoisted(() => ({
   salvarRevisao: vi.fn(async () => ({ ok: true })),
@@ -189,5 +190,17 @@ describe("Revisao", () => {
     montar();
     await act(async () => u.click(screen.getByRole("button", { name: "Salvar no iPhone" })));
     expect(salvarNoIphone).toHaveBeenCalledWith({ id: "v1", nome: "saia-1" }, "video");
+  });
+});
+
+describe("edições (07h)", () => {
+  it("mostra qual edição e leva para a outra", () => {
+    render(<SeletorEdicao edicoes={[{ chave: "sem-job", numero: 1 }, { chave: "j1", numero: 2 }]} atual="j1" />);
+    expect(screen.getByText("Edição 2 de 2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver Edição 1" })).toHaveAttribute("href", "?edicao=sem-job");
+  });
+  it("uma edição só: nada a escolher", () => {
+    render(<SeletorEdicao edicoes={[{ chave: "j1", numero: 1 }]} atual="j1" />);
+    expect(screen.queryByText(/Edição 1 de/)).not.toBeInTheDocument();
   });
 });

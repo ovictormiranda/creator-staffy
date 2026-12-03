@@ -11,7 +11,10 @@ from staffy_worker.erros import ErroIA
 from staffy_worker.render import duracao_video, nome_trecho
 
 
-def conferir_videos(plano, por_i, finais: dict[str, str], audio: dict, pasta, deps, ao_avancar=None) -> list[dict]:
+def conferir_videos(
+    plano, por_i, finais: dict[str, str], audio: dict, pasta, deps, ao_avancar=None, checar_palavras: bool = True
+) -> list[dict]:
+    """`checar_palavras=False` (avulso sem cortes): pula a 1ª/última palavra; trecho sem texto nunca confere palavra."""
     dc = pasta.dir / "conferir"
     dc.mkdir(exist_ok=True)
     ver_trecho: dict[str, str | None] = {}
@@ -30,8 +33,10 @@ def conferir_videos(plano, por_i, finais: dict[str, str], audio: dict, pasta, de
             sr = audio[por_i[v.seq[0]].fonte][1]
             if all(audio[por_i[i].fonte][1] == sr for i in v.seq):
                 motivo = cf.checar_lag(final, inicios, fontes, sr, dc, durs)
-        if not motivo:
+        if not motivo and checar_palavras:
             for i, t in zip(v.seq, trechos, strict=True):
+                if not por_i[i].texto.strip():
+                    continue
                 if t.name not in ver_trecho:
                     ver_trecho[t.name] = deps.ver(t, por_i[i].texto)
                 motivo = motivo or ver_trecho[t.name]

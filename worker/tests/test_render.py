@@ -55,3 +55,14 @@ def test_video_de_tres_trechos_sincronizado_e_retomavel(video, tmp_path):
     antes = out.stat().st_mtime
     render_todos(plano, itens, srcs, tmp_path / "job", 2)
     assert out.stat().st_mtime == antes
+
+
+def test_render_sem_normalizar_mantem_nivel(video, tmp_path):
+    srcs = {"b": video("b.mp4", dur=3.0)}
+    itens = [Item(0, "C", "A", "b", 0.2, 2.6, "")]
+    plano = [Video(1, "unico", [0], [0], "A", 2.4)]
+    fonte = loudness(srcs["b"])
+    sem = render_todos(plano, itens, srcs, tmp_path / "sem", 1, normalizar=False)[1]
+    assert abs(loudness(sem) - fonte) <= 2
+    com = render_todos(plano, itens, srcs, tmp_path / "com", 1)[1]
+    assert abs(loudness(com) + 14) <= 1

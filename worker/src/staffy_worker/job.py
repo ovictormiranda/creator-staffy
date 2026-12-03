@@ -12,6 +12,7 @@ from staffy_worker import decisoes, midia
 from staffy_worker.apertar import apertar
 from staffy_worker.cenarios import separar_cenarios
 from staffy_worker.erros import ErroDefinitivo, ErroIA
+from staffy_worker.fluxo import Fluxo, fluxo_de_json, fluxo_para_json
 from staffy_worker.itens import Item, de_json, para_json
 from staffy_worker.pasta import Pasta
 from staffy_worker.planejar import corpo_da_sessao, planejar
@@ -106,8 +107,9 @@ def processar_job(job: dict, deps: Deps) -> None:
     prog = Progresso(banco, job["id"])
     job = {**job, "_progresso": prog}
     sessao = banco.sessao(job["sessao_id"])
-    if sessao.get("tipo") != "normal":
-        raise ErroDefinitivo("vídeo único e avulso entram no plano 08b")
+    tipo = sessao.get("tipo") or "normal"
+    if tipo not in ("normal", "unico", "avulso"):
+        raise ErroDefinitivo(f"tipo de sessão desconhecido: {tipo}")
     cfg = sessao.get("config") or {}
     brutos = banco.brutos(job["sessao_id"])
     if not brutos:
@@ -162,59 +164,82 @@ def processar_job(job: dict, deps: Deps) -> None:
     palavras = {b["id"]: carregar(dt / f"{b['id']}.json") for b in brutos}
     audio = {b["id"]: midia.ler_wav(dt / f"{b['id']}.wav") for b in brutos}
 
-    def itens():
-        longos = [b for b in brutos if not (b.get("meta") or {}).get("take")]
-        takes = [b for b in brutos if (b.get("meta") or {}).get("take")]
-        ws = [p for b in longos for p in palavras[b["id"]]]
-        fal, cen = segmentar(ws, lambda f, a, b: midia.rms_db(*audio[f], a, b)) if longos else ([], [])
-        tk, avisos = (
-            itens_dos_takes(takes, palavras, lambda c: decisoes.escolher_take(deps.ia, c)) if takes else ([], [])
+    if tipo == "normal":
+
+        def itens():
+            longos = [b for b in brutos if not (b.get("meta") or {}).get("take")]
+            takes = [b for b in brutos if (b.get("meta") or {}).get("take")]
+            ws = [p for b in longos for p in palavras[b["id"]]]
+            fal, cen = segmentar(ws, lambda f, a, b: midia.rms_db(*audio[f], a, b)) if longos else ([], [])
+            tk, avisos = (
+                itens_dos_takes(takes, palavras, lambda c: decisoes.escolher_take(deps.ia, c)) if takes else ([], [])
+            )
+            todos = juntar_itens(fal, tk)
+            for n, x in enumerate(todos):
+                p = _pausas_longas(x, palavras[x.fonte])
+                if p is not None:
+                    try:
+                        todos[n] = decisoes.trecho_com_pausa(deps.ia, x, palavras[x.fonte], p)
+                    except ErroIA:
+                        avisos.append(f"item {x.i}: pausa longa mantida (Claude não respondeu)")
+            n_cen = int(cfg.get("cen") or 1)
+            if n_cen > 1 and longos and not cen:
+                fala = [x for x in todos if x.origem == "fala"]
+                dq = pasta.dir / "quadros"
+                dq.mkdir(exist_ok=True)
+
+                def duvida(xs):
+                    qs = [midia.salvar_quadro(origens[x.fonte], x.s + x.dur / 2, dq / f"{x.i}.jpg") for x in xs]
+                    return decisoes.agrupar_cenarios(deps.ia, qs, n_cen)
+
+                sep = separar_cenarios(fala, n_cen, lambda f, t: midia.quadro(origens[f], t), duvida)
+                por = {x.i: x for x in sep}
+                todos = [por.get(x.i, x) for x in todos]
+            energia = {f: midia.energia_db(*audio[f]) for f in {x.fonte for x in todos}}
+            return {"itens": para_json(apertar(todos, energia)), "avisos": avisos}
+
+        r_it = _etapa(deps, job, pasta, "segmentar", itens, lambda r: {"itens": len(r["itens"]), "avisos": r["avisos"]})
+        lista = de_json(r_it["itens"])
+        if not any(x.tipo == "G" for x in lista):
+            raise ErroDefinitivo("não achei nenhum gancho na gravação")
+
+        minimo, maximo = corpo_da_sessao(cfg.get("corpo"))
+        plano = plano_de_json(
+            _etapa(deps, job, pasta, "planejar",
+                   lambda: plano_para_json(planejar(lista, str(cfg.get("modo") or "aleatorio"), minimo, maximo, job["sessao_id"])),
+                   lambda r: {"videos": len(r)})
+        )  # fmt: skip
+        nvid = int(cfg.get("nvid") or len(plano))
+        fluxo = Fluxo(itens=lista, plano=plano, avisos=r_it["avisos"], nvid=nvid)
+    else:
+
+        def outro():
+            if tipo == "unico":
+                from staffy_worker.unico import fluxo_unico
+
+                return fluxo_para_json(fluxo_unico(sessao, brutos, palavras, origens, pasta, deps))
+            from staffy_worker.avulso import fluxo_avulso
+
+            return fluxo_para_json(fluxo_avulso(sessao, brutos, palavras, audio, origens, pasta, deps))
+
+        fluxo = fluxo_de_json(
+            _etapa(deps, job, pasta, "segmentar", outro, lambda r: {"itens": len(r["itens"]), "avisos": r["avisos"]})
         )
-        todos = juntar_itens(fal, tk)
-        for n, x in enumerate(todos):
-            p = _pausas_longas(x, palavras[x.fonte])
-            if p is not None:
-                try:
-                    todos[n] = decisoes.trecho_com_pausa(deps.ia, x, palavras[x.fonte], p)
-                except ErroIA:
-                    avisos.append(f"item {x.i}: pausa longa mantida (Claude não respondeu)")
-        n_cen = int(cfg.get("cen") or 1)
-        if n_cen > 1 and longos and not cen:
-            fala = [x for x in todos if x.origem == "fala"]
-            dq = pasta.dir / "quadros"
-            dq.mkdir(exist_ok=True)
-
-            def duvida(xs):
-                qs = [midia.salvar_quadro(origens[x.fonte], x.s + x.dur / 2, dq / f"{x.i}.jpg") for x in xs]
-                return decisoes.agrupar_cenarios(deps.ia, qs, n_cen)
-
-            sep = separar_cenarios(fala, n_cen, lambda f, t: midia.quadro(origens[f], t), duvida)
-            por = {x.i: x for x in sep}
-            todos = [por.get(x.i, x) for x in todos]
-        energia = {f: midia.energia_db(*audio[f]) for f in {x.fonte for x in todos}}
-        return {"itens": para_json(apertar(todos, energia)), "avisos": avisos}
-
-    r_it = _etapa(deps, job, pasta, "segmentar", itens, lambda r: {"itens": len(r["itens"]), "avisos": r["avisos"]})
-    lista = de_json(r_it["itens"])
-    if not any(x.tipo == "G" for x in lista):
-        raise ErroDefinitivo("não achei nenhum gancho na gravação")
-
-    minimo, maximo = corpo_da_sessao(cfg.get("corpo"))
-    plano = plano_de_json(
-        _etapa(deps, job, pasta, "planejar",
-               lambda: plano_para_json(planejar(lista, str(cfg.get("modo") or "aleatorio"), minimo, maximo, job["sessao_id"])),
-               lambda r: {"videos": len(r)})
-    )  # fmt: skip
-    nvid = int(cfg.get("nvid") or len(plano))
+    lista, plano, nvid = fluxo.itens, fluxo.plano, fluxo.nvid or len(fluxo.plano)
 
     finais = _etapa(deps, job, pasta, "montar",
-                    lambda: {str(n): str(f) for n, f in render_todos(plano, lista, origens, pasta.dir, deps.paralelo, ao_avancar=prog.avanco).items()})  # fmt: skip
+                    lambda: {str(n): str(f) for n, f in render_todos(plano, lista, origens, pasta.dir, deps.paralelo, ao_avancar=prog.avanco, normalizar=fluxo.normalizar).items()})  # fmt: skip
     por_i = {x.i: x for x in lista}
     from staffy_worker.conferir_job import conferir_videos
 
-    resultados = _etapa(deps, job, pasta, "conferir", lambda: conferir_videos(plano, por_i, finais, audio, pasta, deps, ao_avancar=prog.avanco),
+    resultados = _etapa(deps, job, pasta, "conferir", lambda: conferir_videos(plano, por_i, finais, audio, pasta, deps, ao_avancar=prog.avanco, checar_palavras=fluxo.checar_palavras),
                         lambda r: {"barrados": [x for x in r if not x["ok"]]})  # fmt: skip
-    falas = {v.n: " ".join(por_i[i].texto for i in v.seq) for v in plano}
+    # cena do único não achada etc.: barra mesmo tendo passado nas conferências
+    resultados = [
+        {**x, "ok": False, "motivo": fluxo.forcar_barrado[x["n"]]} if x["ok"] and x["n"] in fluxo.forcar_barrado else x
+        for x in resultados
+    ]
+    falas = {v.n: " ".join(por_i[i].texto for i in v.seq if por_i[i].texto) for v in plano}
 
     def textos():
         produto = banco.produto(sessao.get("produto_id")) or {}
@@ -225,6 +250,7 @@ def processar_job(job: dict, deps: Deps) -> None:
             "edicoes": [{"campo": (e.get("depois") or {}).get("campo"), "antes": e.get("antes"), "depois": (e.get("depois") or {}).get("texto")}
                         for e in evs if e.get("tipo") == "editar" and isinstance(e.get("depois"), dict)],
             "reprovacoes": [e.get("motivo") for e in evs if e.get("tipo") == "reprovar" and e.get("motivo")],
+            **fluxo.contexto_textos,
         }  # fmt: skip
         erros: list[str] = []
         # 08b: textos de todos os vídeos montados — o barrado já fica pronto se o Victor liberar
@@ -235,24 +261,25 @@ def processar_job(job: dict, deps: Deps) -> None:
             )
         return {str(n): t for n, t in r.items()}
 
-    txt = _etapa(deps, job, pasta, "textos", textos) if resultados else {}
+    txt = _etapa(deps, job, pasta, "textos", textos) if resultados and fluxo.textos else {}
     # sem texto (o Claude não acertou aquele lote) o vídeo vai barrado: conta na regra dos 80%
-    resultados = [
-        {**x, "ok": False, "motivo": "textos indisponíveis"} if x["ok"] and str(x["n"]) not in txt else x
-        for x in resultados
-    ]
+    if fluxo.textos:
+        resultados = [
+            {**x, "ok": False, "motivo": "textos indisponíveis"} if x["ok"] and str(x["n"]) not in txt else x
+            for x in resultados
+        ]
     bons = [x for x in resultados if x["ok"]]
     status = cf.decidir_saida([cf.Resultado(x["n"], x["ok"], x.get("motivo")) for x in resultados], nvid)
     por_n = {v.n: v for v in plano}
     videos = [
-        {"n": x["n"], "final": finais[str(x["n"])], "capa": x["capa"], "nome": nome_do_video(por_n[x["n"]], por_i, lista),
+        {"n": x["n"], "final": finais[str(x["n"])], "capa": x["capa"], "nome": fluxo.nomes.get(x["n"]) or nome_do_video(por_n[x["n"]], por_i, lista),
          "fala": falas[x["n"]], "duracao_s": round(duracao_video(Path(finais[str(x["n"])])), 2), "textos": txt.get(str(x["n"]), {}),
          "status": "pendente" if x["ok"] else "barrado", "motivo": None if x["ok"] else x["motivo"]}
         for x in resultados
     ]  # fmt: skip
     barrados = [{"n": x["n"], "motivo": x["motivo"]} for x in resultados if not x["ok"]]
     resumo = {
-        "videos": len(bons), "pedidos": nvid, "barrados": barrados, "avisos": baixado["avisos"] + r_it["avisos"],
+        "videos": len(bons), "pedidos": nvid, "barrados": barrados, "avisos": baixado["avisos"] + fluxo.avisos,
         "custo_ia_usd": round(getattr(deps.ia, "custo_usd", 0.0), 4),
         "motivo": None if status == "pronto" else f"só {len(bons)} de {nvid} vídeos passaram nas conferências",
     }  # fmt: skip

@@ -3,7 +3,8 @@
 from dataclasses import asdict, dataclass, replace
 from typing import Literal
 
-Tipo = Literal["G", "M", "F"]
+#: G gancho, M módulo, F final/CTA; C cena do único ou trecho do avulso (sem numeração G/M/F) — 08b
+Tipo = Literal["G", "M", "F", "C"]
 
 
 @dataclass(frozen=True)

@@ -89,3 +89,32 @@ def test_regra_dos_80():
     assert c.decidir_saida(rs, 30) == "pronto"
     assert c.decidir_saida(rs[1:], 30) == "precisa_ajuda"
     assert c.decidir_saida([], 0) == "precisa_ajuda"
+
+
+def test_conferir_pula_palavra(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from staffy_worker import conferir_job
+    from staffy_worker.itens import Item
+    from staffy_worker.pasta import Pasta
+    from staffy_worker.planejar import Video
+
+    chamadas = []
+    monkeypatch.setattr(conferir_job.cf, "checar_sync", lambda f: None)
+    monkeypatch.setattr(conferir_job.cf, "checar_lag", lambda *a, **k: None)
+    monkeypatch.setattr(conferir_job.cf, "capa", lambda f, d: d)
+    monkeypatch.setattr(conferir_job.cf, "folha_de_contato", lambda f, d: d)
+    monkeypatch.setattr(conferir_job.decisoes, "revisar_folha", lambda ia, f: (True, ""))
+    monkeypatch.setattr(conferir_job, "duracao_video", lambda t: 1.0)
+    pasta = Pasta(tmp_path, "j")
+    deps = SimpleNamespace(ia=None, ver=lambda t, e: chamadas.append(e))
+    import numpy as np
+
+    audio = {"b": (np.zeros(16000), 16000)}
+    plano = [Video(1, "x", [0, 1], [0, 0], "AA", 2.0)]
+    por_i = {0: Item(0, "C", "A", "b", 0.0, 1.0, "tem fala"), 1: Item(1, "C", "A", "b", 1.0, 2.0, "")}
+    finais = {"1": str(tmp_path / "f.mp4")}
+    r = conferir_job.conferir_videos(plano, por_i, finais, audio, pasta, deps, checar_palavras=False)
+    assert r[0]["ok"] and chamadas == []
+    conferir_job.conferir_videos(plano, por_i, finais, audio, pasta, deps)
+    assert chamadas == ["tem fala"]  # trecho sem texto nunca confere palavra

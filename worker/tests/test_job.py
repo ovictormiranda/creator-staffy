@@ -196,9 +196,9 @@ def test_so_takes_do_app(tmp_path, bruto):
     assert status == "pronto" and len(videos) == 2
 
 
-def test_unico_e_sem_bruto_sao_definitivos(tmp_path):
-    with pytest.raises(ErroDefinitivo, match="08b"):
-        processar_job(JOB, deps(tmp_path, Banco([], tipo="unico"), R2({}), None))
+def test_tipo_desconhecido_e_sem_bruto_sao_definitivos(tmp_path):
+    with pytest.raises(ErroDefinitivo, match="tipo"):
+        processar_job(JOB, deps(tmp_path, Banco([bruto_row("b1", "k")], tipo="xyz"), R2({}), None))
     with pytest.raises(ErroDefinitivo, match="bruto"):
         processar_job(JOB, deps(tmp_path, Banco([]), R2({}), None))
 

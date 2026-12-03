@@ -98,7 +98,7 @@ def _loudnorm(src: Path, dst: Path) -> None:
     )  # fmt: skip
 
 
-def montar(trechos: list[Path], destino: Path) -> Path:
+def montar(trechos: list[Path], destino: Path, normalizar: bool = True) -> Path:
     if destino.exists():
         return destino
     tmpd = destino.parent / f".{destino.stem}"
@@ -138,7 +138,16 @@ def montar(trechos: list[Path], destino: Path) -> Path:
         timeout=1800,
     )  # fmt: skip
     tmp = destino.with_suffix(".tmp.mp4")
-    _loudnorm(cat, tmp)
+    if normalizar:
+        _loudnorm(cat, tmp)
+    else:  # 08b: avulso sem "melhorar o áudio" — mantém o nível dela, só no formato de saída
+        subprocess.run(
+            [midia.FFMPEG, "-v", "error", "-y", "-i", str(cat), "-c:v", "copy", "-tag:v", "hvc1",
+             "-af", "aformat=channel_layouts=stereo,aresample=48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k",
+             "-movflags", "+faststart", str(tmp)],
+            check=True,
+            timeout=1800,
+        )  # fmt: skip
     tmp.replace(destino)
     for f in tmpd.iterdir():
         f.unlink()
@@ -159,13 +168,19 @@ def _audio48(args):
 
 
 def _video(args):
-    trechos, destino, ff, fp = args
+    trechos, destino, normalizar, ff, fp = args
     midia.FFMPEG, midia.FFPROBE = ff, fp
-    return montar(trechos, destino)
+    return montar(trechos, destino, normalizar)
 
 
 def render_todos(
-    plano: list[Video], itens: list[Item], origens: dict[str, Path], pasta: Path, paralelo: int, ao_avancar=None
+    plano: list[Video],
+    itens: list[Item],
+    origens: dict[str, Path],
+    pasta: Path,
+    paralelo: int,
+    ao_avancar=None,
+    normalizar: bool = True,
 ) -> dict[int, Path]:
     """Trechos usados (uma vez cada) e depois os vídeos, em paralelo. Devolve n → arquivo final."""
     dt, dv = pasta / "trechos", pasta / "videos"
@@ -182,7 +197,7 @@ def render_todos(
         (por_i[i], z, origens[por_i[i].fonte], dt / nome_trecho(i, z), audios[por_i[i].fonte], *ff) for i, z in precisa
     ]
     vids = [
-        ([dt / nome_trecho(i, z) for i, z in zip(v.seq, v.zoom, strict=True)], dv / f"{v.n:02d}.mp4", *ff)
+        ([dt / nome_trecho(i, z) for i, z in zip(v.seq, v.zoom, strict=True)], dv / f"{v.n:02d}.mp4", normalizar, *ff)
         for v in plano
     ]
     total, feito = len(tarefas) + len(vids), 0

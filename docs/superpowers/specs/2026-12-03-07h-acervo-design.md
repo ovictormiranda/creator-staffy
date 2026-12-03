@@ -39,6 +39,8 @@ Ordem combinada com o Victor em 03/12: 08a (reteste → prod) → **07h Acervo**
 - Uma edição é um pedido de edição (`jobs`) de uma sessão. Os vídeos publicados por um job ficam com `videos.job_id = job.id` (o worker passa a gravar isso em `publicar_videos`).
 - Vídeos que já existem (migrados do protótipo e os da Clea) recebem `job_id` do job `pronto` mais recente da sessão quando houver; os que não tiverem job ficam com `job_id` nulo e aparecem como "Edição 1" da sessão.
 - Numeração: "Edição N" pela ordem de criação dos jobs da sessão que geraram vídeos (o grupo sem job conta como a primeira).
+- Duas edições convivem sem mudar o worker: `publicar_videos` só insere; cada vídeo tem id novo e arquivo `c/<creator>/final/<sessao>/<video>.mp4`; o `n` não é único (cada edição recomeça em 1 e a tela mostra o `n` dentro da edição); a pasta de trabalho do worker é por job.
+- Datas usadas no painel: bruto = `brutos.created_at` (minutos = `duracao_s`); editado = `jobs.terminado_em` (sem job: `videos.created_at`); revisão = data dos eventos `aprovar`/`reprovar` em `eventos`; postado = `videos.postado_em`. Nada novo para guardar.
 
 ### Painel (dashboard)
 - Período: **Dia / Semana (seg–dom) / Mês** com ◀ ▶ para voltar e avançar, ou **De–Até** escolhido; padrão = mês atual. Fuso America/Sao_Paulo. O período vai na URL (volta igual ao recarregar).
@@ -55,13 +57,15 @@ Ordem combinada com o Victor em 03/12: 08a (reteste → prod) → **07h Acervo**
 - Grupos por edição (mais recentes primeiro): capa, produto, "Edição N · dd/mm", "28 vídeos · 12 aprovados · 5 postados".
 - Filtro: **Todos / Não postados / Postados** (o "postar" do 07d vira este filtro) e por revisão (**Para revisar**).
 - Tocando num grupo, abre a lista dos vídeos daquela edição: capa, n.º, headline, selo de revisão (pendente/aprovado/reprovado) e de postado ("Postado dd/mm"), **Salvar**, **Postei** (como no 07d) e o botão **Revisar esta edição**.
-- **Revisar esta edição** abre a revisão do 07d só com os vídeos daquela edição (`/app/sessao/<id>?edicao=<job>`). O cronômetro e o "Iniciar/Concluir revisão" continuam valendo para a sessão; numa edição nova, a revisão abre direto nos vídeos (sem iniciar de novo).
+- **Revisar esta edição** abre a revisão do 07d só com os vídeos daquela edição (`/app/sessao/<id>?edicao=<job>`; sem `edicao`, a mais recente).
+- Estado da sessão numa nova edição (decisão minha): "Editar de novo" faz o mesmo que "Mandar para edição" hoje — a sessão volta para `gravado` (a barra do 08a aparece, a revisão espera os vídeos). Quando a Edição 2 chega, ela toca "Iniciar revisão" de novo; o cronômetro **soma** ao tempo já gravado na sessão, e "Concluir revisão" fecha de novo. Os vídeos da Edição 1 mantêm aprovação e postagem.
 
 ### Busca
 - Campo no topo do Acervo, filtra por nome do produto (sem acento, sem maiúsculas) em Painel, Brutos e Editados; fica na URL.
 
 ### Estúdio
-- Os 4 contadores ficam sempre (0 quando vazio) e levam a: Falta enviar → Brutos filtrado; Em edição → Brutos filtrado; Para revisar → Editados filtrado "Para revisar"; Falta postar → Editados filtrado "Não postados" (só aprovados).
+- Os 4 contadores ficam sempre (0 quando vazio) e levam a: Falta enviar → Brutos filtrado; Em edição → Brutos filtrado; Para revisar → Editados filtrado "Para revisar"; Falta postar → Editados filtrado "Não postados".
+- O que cada um conta (decisão minha): **Falta enviar** e **Em edição** contam gravações; **Para revisar** conta vídeos pendentes; **Falta postar** conta vídeos aprovados e não postados. O filtro "Não postados" mostra exatamente esses (reprovado não se posta), então o número bate com a lista.
 - O cartão "Falta enviar" e o "Em edição" (com produtos) do 08a viram esses contadores (sem lista separada).
 
 ### Operador
@@ -71,8 +75,12 @@ Ordem combinada com o Victor em 03/12: 08a (reteste → prod) → **07h Acervo**
 
 ### Rotas e banco
 - `/app/videos` → `/app/acervo` (o endereço antigo redireciona). Aba do menu: "Acervo".
-- Banco: `videos.job_id` (FK, índice) + backfill; `publicar_videos` grava `job_id`; `jobs.motivo` (re-edição); `reeditar_sessao(p_sessao, p_motivo)` (dona/operador; sessão com pelo menos uma edição terminada e nenhuma andando; cria job `na_fila`; evento `reeditar`); consultas do painel numa função por período (`painel_acervo(p_creator, p_de, p_ate, p_busca)` → jsonb) para não trazer tudo para o app.
+- Banco: `videos.job_id` (FK, índice) + backfill; `publicar_videos` grava `job_id`; `jobs.motivo` (re-edição); `reeditar_sessao(p_sessao, p_motivo)` (dona/operador; sessão com pelo menos uma edição terminada e nenhuma andando; cria job `na_fila`; evento `reeditar`). O painel é calculado no app sobre o acervo lido página por página (decisão do plano: o período muda sem ir ao servidor).
 - `POST /api/sessao/reeditar {sessaoId, motivo}`.
+
+### De quem é o Acervo
+- Igual à aba Vídeos hoje: o Acervo mostra a creator atual (`creatorAtual()`); operador e mentora trocam de creator como já trocam. Mentora só vê.
+- Avulso e vídeo único são sessões (`sessoes.tipo`), então aparecem em Brutos com as mesmas regras; como gravar e editar esses dois tipos é do 08b.
 
 ## Restrições
 

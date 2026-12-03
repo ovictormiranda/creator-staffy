@@ -6,6 +6,7 @@ import { exigirUsuario, minhasCreators } from "@/lib/auth/usuario";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { BotaoSair } from "../_componentes/BotaoSair";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { criarClienteServidor } from "@/lib/supabase/server";
 import { brutosParaEditar } from "@/lib/preparacao/fila";
 import { testesDaCreator } from "@/lib/aparelho/consultas";
 import { Avisos } from "./_componentes/Avisos";
@@ -19,7 +20,9 @@ export const metadata: Metadata = { title: "Mais", robots: { index: false, follo
 async function Conteudo() {
   const [usuario, lista, atual] = await Promise.all([exigirUsuario(), minhasCreators(), creatorAtual()]);
   const operador = atual?.papel === "operador";
-  const [fila, testes] = operador ? await Promise.all([brutosParaEditar(atual.id), testesDaCreator(atual.id)]) : [null, null];
+  const [fila, testes, sinal] = operador
+    ? await Promise.all([brutosParaEditar(atual.id), testesDaCreator(atual.id), criarClienteServidor().then((sb) => sb.rpc("worker_vivo")).then((r) => r.data ?? null)])
+    : [null, null, null];
   const token = atual ? (await criarClienteAdmin().rpc("token_feed", { p_user: usuario.id, p_creator: atual.id })).data ?? null : null;
   return (
     <main className="app-pagina">
@@ -36,7 +39,7 @@ async function Conteudo() {
           </form>
         </Card>
       ) : null}
-      {fila ? <BrutosParaEditar pedidos={fila} /> : null}
+      {fila ? <BrutosParaEditar pedidos={fila} sinalEm={sinal} agoraIso={new Date().toISOString()} /> : null}
       {testes ? <TestesDosAparelhos testes={testes} /> : null}
       <Card>
         <h2 className="h3">Testar meu aparelho</h2>

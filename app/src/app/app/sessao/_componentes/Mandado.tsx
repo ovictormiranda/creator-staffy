@@ -7,9 +7,10 @@ import { listarBrutos, tamanhoLegivel } from "@/lib/preparacao/brutos";
 import type { BrutoDaSessao } from "@/lib/preparacao/rotas";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { mmss } from "./formato";
+import { JobEstado, type JobDaSessao } from "./JobEstado";
 
 /** Depois de mandar para edição: resumo e "Adicionar outro arquivo" enquanto o pedido está na fila. */
-export function Mandado({ sessao, podeEditar, aoAdicionar }: { sessao: Sessao; podeEditar: boolean; aoAdicionar(): void }) {
+export function Mandado({ sessao, podeEditar, aoAdicionar, job = null }: { sessao: Sessao; podeEditar: boolean; aoAdicionar(): void; job?: JobDaSessao | null }) {
   const [brutos, setBrutos] = useState<BrutoDaSessao[] | null>(null);
   useEffect(() => {
     listarBrutos(sessao.id)
@@ -28,7 +29,8 @@ export function Mandado({ sessao, podeEditar, aoAdicionar }: { sessao: Sessao; p
           {rec ? ` · gravação ${mmss(rec)}` : ""}
         </p>
       ) : null}
-      <p className="body">Os vídeos aparecem em Revisar quando ficarem prontos.</p>
+      {job ? <JobEstado job={job} /> : null}
+      <p className="body">Os vídeos aparecem aqui quando ficarem prontos, e você recebe um aviso no iPhone.</p>
       {podeEditar && sessao.status === "gravado" ? (
         <Button size="auto" variant="secondary" onClick={aoAdicionar}>
           Adicionar outro arquivo

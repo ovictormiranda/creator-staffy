@@ -1,5 +1,6 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { barradosDoLog } from "@/lib/jobs/estado";
 import { MODOS } from "./regras";
 import type { PedidoAvulso } from "./rotas";
 
@@ -9,6 +10,11 @@ export interface PedidoNaFila {
   produto: string;
   criadoEm: string;
   detalhe: string;
+  /** 08a: estado da edição automática. */
+  status: string;
+  etapa: string | null;
+  log: string[];
+  barrados: { n: number; motivo: string }[];
   brutos: { id: string; nome: string; tamanho: number }[];
 }
 
@@ -17,9 +23,9 @@ export async function brutosParaEditar(creatorId: string): Promise<PedidoNaFila[
   const supabase = await criarClienteServidor();
   const { data: jobs } = await supabase
     .from("jobs")
-    .select("id, sessao_id, created_at")
+    .select("id, sessao_id, created_at, status, etapa, log")
     .eq("creator_id", creatorId)
-    .eq("status", "na_fila")
+    .in("status", ["na_fila", "processando", "precisa_ajuda", "erro"])
     .is("deleted_at", null)
     .order("created_at");
   if (!jobs?.length) return [];
@@ -43,7 +49,24 @@ export async function brutosParaEditar(creatorId: string): Promise<PedidoNaFila[
       produto: config.produto_nome ?? "Sessão",
       criadoEm: j.created_at,
       detalhe,
+      status: j.status,
+      etapa: j.etapa,
+      log: linhasDoLog(j.log),
+      barrados: barradosDoLog(j.log),
       brutos: (brutos ?? []).filter((b) => b.sessao_id === j.sessao_id).map((b) => ({ id: b.id, nome: b.nome ?? "bruto", tamanho: Number(b.tamanho_bytes ?? 0) })),
     };
+  });
+}
+
+/** Últimas 5 linhas do log do worker, legíveis ("transcrever · bloco 3"). */
+export function linhasDoLog(log: unknown): string[] {
+  if (!Array.isArray(log)) return [];
+  return log.slice(-5).map((l) => {
+    const o = (l ?? {}) as Record<string, unknown>;
+    const resto = Object.entries(o)
+      .filter(([k, v]) => k !== "etapa" && k !== "em" && (typeof v === "string" || typeof v === "number"))
+      .map(([k, v]) => `${k} ${v}`)
+      .join(", ");
+    return `${String(o.etapa ?? "?")}${resto ? ` · ${resto}` : ""}`;
   });
 }

@@ -3,12 +3,16 @@
 import { useState } from "react";
 import { Button, Card } from "@/design-system";
 import { tamanhoLegivel } from "@/lib/preparacao/brutos";
+import { estadoDoJob } from "@/lib/jobs/estado";
 import type { PedidoNaFila } from "@/lib/preparacao/fila";
 
 const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-/** Até o worker (plano 08): o operador baixa os brutos mandados para edição e tira da fila depois de editar no Mac. */
-export function BrutosParaEditar({ pedidos: iniciais }: { pedidos: PedidoNaFila[] }) {
+/**
+ * Pedidos de edição: o estado da edição automática (08a), o log e os vídeos barrados. Plano B: o operador baixa
+ * os brutos, edita no Mac e marca como editado (na fila ou quando precisa de ajuda).
+ */
+export function BrutosParaEditar({ pedidos: iniciais, sinalEm = null, agoraIso }: { pedidos: PedidoNaFila[]; sinalEm?: string | null; agoraIso: string }) {
   const [pedidos, setPedidos] = useState(iniciais);
   const [erro, setErro] = useState("");
   async function editado(jobId: string) {
@@ -30,6 +34,31 @@ export function BrutosParaEditar({ pedidos: iniciais }: { pedidos: PedidoNaFila[
               <span className="caption">
                 {quando(p.criadoEm)} · {p.detalhe}
               </span>
+              {(() => {
+                const e = estadoDoJob({ status: p.status, etapa: p.etapa }, sinalEm ? new Date(sinalEm) : null, new Date(agoraIso));
+                return e ? <span className="body-sm">{e.rotulo === "Precisa de ajuda: o Victor foi avisado." ? "Precisa de ajuda" : e.rotulo}{e.detalhe ? ` · ${e.detalhe}` : ""}</span> : null;
+              })()}
+              {p.log.length ? (
+                <details>
+                  <summary className="caption">Log</summary>
+                  <ul className="fila-log">
+                    {p.log.map((l, i) => (
+                      <li key={i} className="caption">
+                        {l}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+              {p.barrados.length ? (
+                <ul className="fila-log">
+                  {p.barrados.map((b) => (
+                    <li key={b.n} className="caption">
+                      Vídeo {b.n} barrado: {b.motivo}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <ul className="fila-brutos">
                 {p.brutos.map((b) => (
                   <li key={b.id}>
@@ -42,9 +71,11 @@ export function BrutosParaEditar({ pedidos: iniciais }: { pedidos: PedidoNaFila[
                   </li>
                 ))}
               </ul>
-              <Button size="sm" variant="primary" onClick={() => editado(p.jobId)}>
-                Marcar como editado
-              </Button>
+              {p.status !== "processando" ? (
+                <Button size="sm" variant="primary" onClick={() => editado(p.jobId)}>
+                  Marcar como editado
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>

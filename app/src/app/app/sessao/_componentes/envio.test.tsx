@@ -77,7 +77,7 @@ describe("enviar o bruto", () => {
     expect(screen.getByText("Montagem: mesmo cenário")).toBeInTheDocument();
     await userEvent.click(mandar);
     expect(await screen.findByRole("heading", { name: "Mandado para edição" })).toBeInTheDocument();
-    expect(screen.getByText("Os vídeos aparecem em Revisar quando ficarem prontos.")).toBeInTheDocument();
+    expect(screen.getByText("Os vídeos aparecem aqui quando ficarem prontos, e você recebe um aviso no iPhone.")).toBeInTheDocument();
   });
 
   it("servidor recusa (sem bruto pronto) → mensagem", async () => {

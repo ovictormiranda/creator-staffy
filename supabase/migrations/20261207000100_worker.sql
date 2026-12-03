@@ -139,3 +139,14 @@ GRANT EXECUTE ON FUNCTION public.worker_sinal(text, text), public.claim_job(text
   public.job_falhou(uuid, text, boolean), public.publicar_videos(uuid, text, jsonb, jsonb),
   public.avisos_job_pendentes(), public.marcar_aviso_job(uuid), public.worker_vivo() TO service_role;
 GRANT EXECUTE ON FUNCTION public.worker_vivo() TO authenticated;
+
+-- Plano B do operador (editar à mão no Mac) também vale para o que a edição automática não resolveu.
+CREATE OR REPLACE FUNCTION public.marcar_editado(p_job uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.jobs WHERE id = p_job AND creator_id IN (SELECT privado.minhas_creators_escrita())) THEN
+    RAISE EXCEPTION 'sem permissão' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  UPDATE public.jobs SET status = 'pronto', terminado_em = now(), etapa = NULL
+    WHERE id = p_job AND status IN ('na_fila', 'precisa_ajuda', 'erro');
+END $$;

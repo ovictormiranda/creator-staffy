@@ -5,6 +5,7 @@ import { childLogger } from "@/lib/logger";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { disparar, type DepsDisparo } from "./disparo";
+import { dispararJobs } from "./jobs";
 import type { DepsAvisos } from "./rotas";
 
 /** Envio de push pelo service_role: inscrições ativas de alguém, enviar e desativar as vencidas. */
@@ -88,7 +89,24 @@ export function depsAvisosReais(): DepsAvisos {
       const supabase = await criarClienteServidor();
       await supabase.from("avisos_push").update({ ativo: false }).eq("endpoint", endpoint);
     },
-    disparar: () => disparar(depsDisparo(), new Date()),
+    async disparar() {
+      const a = await disparar(depsDisparo(), new Date());
+      const admin = criarClienteAdmin();
+      const j = await dispararJobs({
+        ...pushReal(),
+        async pendentes() {
+          const { data, error } = await admin.rpc("avisos_job_pendentes");
+          if (error) throw new Error("não deu para ler os avisos de job");
+          return data ?? [];
+        },
+        async marcar(jobId) {
+          const { data } = await admin.rpc("marcar_aviso_job", { p_job: jobId });
+          return data === true;
+        },
+        log: childLogger({ rota: "api/avisos" }),
+      });
+      return { avisos: a.avisos + j.avisos, enviados: a.enviados + j.enviados };
+    },
     segredo() {
       try {
         return serverEnvParcial(["AVISOS_SECRET"]).AVISOS_SECRET;

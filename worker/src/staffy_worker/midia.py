@@ -125,3 +125,37 @@ def possivelmente_recomprimido(s: Sonda, enviado_em: datetime) -> bool:
     if s.codec_v != "h264" or not s.criado_em:
         return False
     return abs(enviado_em - s.criado_em) <= timedelta(minutes=10)
+
+
+def quadro(arquivo: Path, t: float) -> np.ndarray:
+    """Um quadro (BGR, 360x640) no tempo t — para separar cenários pela cor do fundo."""
+    r = subprocess.run(
+        [FFMPEG, "-v", "error", "-ss", f"{max(0.0, t):.2f}", "-i", str(arquivo), "-frames:v", "1", "-vf", "scale=360:640",
+         "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
+        capture_output=True,
+    )  # fmt: skip
+    if len(r.stdout) != 360 * 640 * 3:
+        return np.zeros((640, 360, 3), np.uint8)
+    return np.frombuffer(r.stdout, np.uint8).reshape(640, 360, 3)
+
+
+def salvar_quadro(arquivo: Path, t: float, destino: Path) -> Path:
+    subprocess.run(
+        [
+            FFMPEG,
+            "-v",
+            "error",
+            "-y",
+            "-ss",
+            f"{max(0.0, t):.2f}",
+            "-i",
+            str(arquivo),
+            "-frames:v",
+            "1",
+            "-vf",
+            "scale=270:-2",
+            str(destino),
+        ],
+        check=True,
+    )
+    return destino

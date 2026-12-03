@@ -1,0 +1,174 @@
+import json
+import re
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from staffy_worker.erros import ErroDefinitivo
+from staffy_worker.ia import IA
+from staffy_worker.job import Deps, processar_job
+from tests.conftest import gerar_video
+
+FALA = [
+    (0.2, "Gancho."), (1.0, "Esse vestido é lindo demais."), (2.9, "Gancho."), (3.7, "Olha que saia linda agora."),
+    (5.6, "Módulo."), (6.4, "O tecido é leve e fresco."), (8.3, "Módulo."), (9.1, "A fenda valoriza demais mesmo."),
+    (11.0, "Módulo."), (11.8, "Eu uso P e visto 36."), (13.7, "Final."), (14.5, "Corre no carrinho laranja."),
+]  # fmt: skip
+
+
+def palavras(frases, desloc=0.0):
+    out = []
+    for t, f in frases:
+        for n, w in enumerate(f.split()):
+            out.append(SimpleNamespace(word=" " + w, start=t - desloc + n * 0.3, end=t - desloc + n * 0.3 + 0.25, probability=0.9))
+    return out
+
+
+class Whisper:
+    def __init__(self, por_arquivo):
+        self.por_arquivo = por_arquivo
+        self.atual = None
+
+    def transcribe(self, arq, **kw):
+        fonte = Path(arq).name.split(".b")[0]
+        return [SimpleNamespace(words=self.por_arquivo[fonte])], None
+
+
+class Cliente:
+    def __init__(self, falhar_folha=0):
+        self.falhar_folha = falhar_folha
+        self.messages = self
+
+    def create(self, **kw):
+        p = kw["messages"][0]["content"][-1]["text"]
+        if "folha de contato" in p:
+            if self.falhar_folha:
+                self.falhar_folha -= 1
+                txt = "não sei"
+            else:
+                txt = '{"ok": true}'
+        else:
+            ns = re.findall(r"Vídeo (\d+):", p)
+            op = {"headline": ["Saia linda", "Outra", "Mais"], "legenda": ["Corre no carrinho laranja"] * 3,
+                  "hashtags": ["#saiamidi #saiaplissada #saiafluida #lookverao #achadinhos"] * 3}  # fmt: skip
+            txt = json.dumps({"videos": {n: op for n in ns}})
+        return SimpleNamespace(content=[SimpleNamespace(text=txt)], usage=SimpleNamespace(input_tokens=10, output_tokens=10))
+
+
+class Banco:
+    def __init__(self, brutos, config=None, tipo="normal"):
+        self._brutos = brutos
+        self.config = {"nvid": 4, "corpo": "12", "modo": "mesmo", "cen": 1, "produto_nome": "Saia", **(config or {})}
+        self.tipo = tipo
+        self.etapas, self.publicados = [], []
+        self.falhar_publicar = 0
+
+    def sessao(self, sid):
+        return {"id": sid, "tipo": self.tipo, "config": self.config, "produto_id": None}
+
+    def brutos(self, sid):
+        return self._brutos
+
+    def etapa(self, job, nome, log):
+        self.etapas.append(nome)
+
+    def publicar(self, job, status, videos, resumo):
+        if self.falhar_publicar:
+            self.falhar_publicar -= 1
+            raise RuntimeError("rede")
+        self.publicados.append((status, videos, resumo))
+        return len(videos)
+
+    def produto(self, pid):
+        return None
+
+    def eventos_texto(self, cid):
+        return []
+
+
+class R2:
+    def __init__(self, arquivos):
+        self.arquivos = arquivos
+        self.subidos = []
+
+    def baixar(self, chave, destino):
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(self.arquivos[chave], destino)
+
+    def subir(self, origem, chave, tipo):
+        assert Path(origem).exists()
+        self.subidos.append(chave)
+
+
+JOB = {"id": "job1", "sessao_id": "11111111-1111-4111-8111-111111111111", "creator_id": "c1"}
+
+
+def deps(tmp, banco, r2, whisper, falhar_folha=0, ver=lambda t, e: None):
+    return Deps(banco=banco, r2=r2, ia=IA(Cliente(falhar_folha), "claude-haiku-5-5", "claude-sonnet-5-5"),
+                whisper=lambda: whisper, ver=ver, work_dir=tmp / "w", paralelo=4)  # fmt: skip
+
+
+@pytest.fixture(scope="module")
+def bruto(tmp_path_factory):
+    d = tmp_path_factory.mktemp("b")
+    return gerar_video(d / "b1.mov", dur=16.0, ruido=True)
+
+
+def bruto_row(id, chave, **meta):
+    return {"id": id, "nome": f"{id}.MOV", "r2_key": chave, "meta": meta or {}, "created_at": "2026-12-01T10:00:00Z", "updated_at": "2026-12-01T10:00:00Z"}
+
+
+def test_sessao_inteira_publica_e_retomar_nao_duplica(tmp_path, bruto):
+    banco = Banco([bruto_row("b1", "c/c1/raw/s/b1.mov")])
+    r2 = R2({"c/c1/raw/s/b1.mov": bruto})
+    d = deps(tmp_path, banco, r2, Whisper({"b1": palavras(FALA)}))
+    banco.falhar_publicar = 1
+    with pytest.raises(RuntimeError):
+        processar_job(JOB, d)
+    trecho = next((tmp_path / "w" / "job1" / "trechos").glob("c000.mp4"))
+    antes = trecho.stat().st_mtime
+    processar_job(JOB, d)
+    assert trecho.stat().st_mtime == antes
+    status, videos, resumo = banco.publicados[0]
+    assert status == "pronto" and len(videos) == 4 and resumo["barrados"] == []
+    assert len(r2.subidos) == 8 and len(set(r2.subidos)) == 8  # 4 finais + 4 capas, nada duplicado
+    v = videos[0]
+    assert v["r2_key"] == f"c/c1/final/{JOB['sessao_id']}/{v['id']}.mp4" and v["nome"].startswith("G1 · M")
+    assert v["textos"]["headline"] == {"hist": ["Saia linda"], "i": 0, "alts": ["Outra", "Mais"]}
+    assert {"baixar", "transcrever", "segmentar", "planejar", "montar", "conferir", "textos", "publicar"} <= set(banco.etapas)
+
+
+def test_dois_brutos_e_um_video_barrado(tmp_path, bruto):
+    d1 = gerar_video(tmp_path / "x1.mov", dur=8.0, ruido=True)
+    d2 = gerar_video(tmp_path / "x2.mov", dur=8.0, ruido=True, cor="blue")
+    banco = Banco([bruto_row("x1", "k1"), bruto_row("x2", "k2")])
+    w = Whisper({"x1": palavras(FALA[:6]), "x2": palavras(FALA[6:], desloc=8.0)})
+    dp = deps(tmp_path, banco, R2({"k1": d1, "k2": d2}), w, falhar_folha=2)
+    processar_job(JOB, dp)
+    status, videos, resumo = banco.publicados[0]
+    assert status == "precisa_ajuda" and len(videos) == 3
+    assert resumo["barrados"] == [{"n": 1, "motivo": "revisão automática indisponível"}]
+    itens = json.loads((tmp_path / "w" / "job1" / "estado.json").read_text())["segmentar"]["itens"]
+    assert {x["fonte"] for x in itens if x["tipo"] == "F"} == {"x2"} and all(x["s"] < 8 for x in itens)
+
+
+def test_so_takes_do_app(tmp_path, bruto):
+    tk = lambda k, parte, n: {"jeito": 1, "cenario": 1, "parte": parte, "k": k, "n": k, "tentativa": 1, "boa": True}  # noqa: E731
+    arqs = {f"t{n}": gerar_video(tmp_path / f"t{n}.mov", dur=2.5, ruido=True) for n in range(4)}
+    brutos = [bruto_row("t0", "t0", take=tk("g1", "gancho", 0)), bruto_row("t1", "t1", take=tk("m1", "corpo", 1)),
+              bruto_row("t2", "t2", take=tk("m2", "corpo", 2)), bruto_row("t3", "t3", take=tk("c1", "final", 3))]  # fmt: skip
+    textos = ["Esse vestido é lindo demais.", "O tecido é leve e fresco.", "A fenda valoriza demais.", "Corre no carrinho laranja."]
+    w = Whisper({f"t{n}": palavras([(0.4, t)]) for n, t in enumerate(textos)})
+    banco = Banco(brutos, {"nvid": 2})
+    processar_job(JOB, deps(tmp_path, banco, R2(arqs), w))
+    status, videos, _ = banco.publicados[0]
+    assert status == "pronto" and len(videos) == 2
+
+
+def test_unico_e_sem_bruto_sao_definitivos(tmp_path):
+    with pytest.raises(ErroDefinitivo, match="08b"):
+        processar_job(JOB, deps(tmp_path, Banco([], tipo="unico"), R2({}), None))
+    with pytest.raises(ErroDefinitivo, match="bruto"):
+        processar_job(JOB, deps(tmp_path, Banco([]), R2({}), None))

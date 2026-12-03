@@ -58,10 +58,14 @@ def checar_sync(arquivo: Path) -> str | None:
         return "ilegível"
 
 
-def atraso(fonte: np.ndarray, final: np.ndarray, sr: int, s: float, t: float) -> float:
-    """Desvio (s) do trecho que começa em `s` na fonte e em `t` no final; correlação de 2 s a partir de +0,5 s."""
-    a = fonte[int((s + 0.5) * sr) : int((s + 2.5) * sr)]
-    b = final[max(0, int((t + 0.25) * sr)) : int((t + 2.75) * sr)]
+def atraso(fonte: np.ndarray, final: np.ndarray, sr: int, s: float, t: float, dur: float = 9e9) -> float:
+    """Desvio (s) do trecho que começa em `s` na fonte e em `t` no final; correlação de até 2 s a partir de +0,5 s,
+    sem passar do fim do trecho (senão o trecho seguinte, de outro lugar do bruto, entra na conta)."""
+    janela = min(2.0, dur - 0.8)
+    if janela < 0.5:
+        return 0.0
+    a = fonte[int((s + 0.5) * sr) : int((s + 0.5 + janela) * sr)]
+    b = final[max(0, int((t + 0.25) * sr)) : int((t + 0.75 + janela) * sr)]
     if len(a) < sr // 2 or len(b) <= len(a):
         return 0.0
     c = np.correlate(b, a, "valid")
@@ -69,12 +73,18 @@ def atraso(fonte: np.ndarray, final: np.ndarray, sr: int, s: float, t: float) ->
 
 
 def checar_lag(
-    final: Path, inicios: list[float], fontes: list[tuple[np.ndarray, float]], sr: int, pasta: Path
+    final: Path,
+    inicios: list[float],
+    fontes: list[tuple[np.ndarray, float]],
+    sr: int,
+    pasta: Path,
+    duracoes: list[float] | None = None,
 ) -> str | None:
-    """inicios = tempo de cada trecho no final; fontes = (áudio da fonte, s do item) na mesma ordem."""
+    """inicios = tempo de cada trecho no final; fontes = (áudio da fonte, s do item); duracoes de cada trecho."""
     wav = midia.extrair_wav_simples(final, pasta / f"{final.stem}.lag.wav", sr)
     fin, _ = midia.ler_wav(wav)
-    piores = [abs(atraso(a, fin, sr, s, t)) for (a, s), t in zip(fontes, inicios, strict=True)]
+    durs = duracoes or [9e9] * len(inicios)
+    piores = [abs(atraso(a, fin, sr, s, t, d)) for (a, s), t, d in zip(fontes, inicios, durs, strict=True)]
     wav.unlink(missing_ok=True)
     pior = max(piores, default=0.0)
     return f"áudio adiantado/atrasado ({pior * 1000:.0f} ms)" if pior > LAG_S else None

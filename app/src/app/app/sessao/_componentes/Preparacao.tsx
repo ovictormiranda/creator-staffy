@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { assinarJeito, guardarJeito, jeitosDisponiveis, lerJeito } from "@/lib/gravacao/jeito";
+import { filaDosTakes } from "@/lib/gravacao/registro";
 import { Toast } from "@/design-system";
 import type { Contexto } from "@/lib/preparacao/acoes";
 import { validarFinal } from "@/lib/preparacao/regras";
@@ -15,6 +17,7 @@ import { Mandado } from "./Mandado";
 import { MudarPlano } from "./MudarPlano";
 import { PainelPlano } from "./PainelPlano";
 import { RoteiroGravacao } from "./RoteiroGravacao";
+import { GravarPeloApp } from "./gravar/GravarPeloApp";
 
 export interface ProdutoPrep {
   nome: string;
@@ -42,6 +45,8 @@ const ESTADO: Record<EstadoSalvamento, string> = {
 };
 
 /** Preparação: plano pronto, blocos sob demanda e "Começar a gravar". */
+const nada = () => () => {};
+
 export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
   const { sessao, despachar, estado, salvarAgora, recarregar } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar, atualizarCadaMs: ATUALIZAR_MS });
   const [mudando, setMudando] = useState(false);
@@ -49,6 +54,16 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
   const [aberto, setAberto] = useState<BlocoId | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [adicionando, setAdicionando] = useState(false);
+  // 07c2: jeitos que este aparelho aguenta e o jeito escolhido aqui (no servidor não há aparelho: jeito 3)
+  const jeitosTxt = useSyncExternalStore(nada, () => jeitosDisponiveis().map((j) => j.jeito).join(","), () => "3");
+  const jeitos = jeitosTxt.split(",").map(Number) as (1 | 2 | 3)[];
+  const jeitoDeste = useSyncExternalStore(assinarJeito, () => lerJeito(inicial.sessao.id), () => null);
+  const sid = sessao.id;
+  const etapaAtual = sessao.status;
+  // takes do app guardados neste aparelho (app fechou, sem internet): voltam para a fila ao abrir a sessão
+  useEffect(() => {
+    if (podeEditar && (etapaAtual === "gravando" || etapaAtual === "bruto")) void filaDosTakes(sid).catch(() => {});
+  }, [podeEditar, etapaAtual, sid]);
 
   // cronômetro: pausa quando ela sai da tela (o salvamento leva a pausa junto), continua quando volta
   useEffect(() => {
@@ -84,7 +99,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
 
   const avisar = (a: string | undefined) => a && setAviso(a);
   const st = sessao.status;
-  const comCronometro = st === "preparando" || st === "gravando";
+  const comCronometro = (st === "preparando" || st === "gravando") && !(podeEditar && jeitoDeste === 1);
 
   return (
     <main className="app-pagina prep-pagina">
@@ -106,11 +121,26 @@ export function Preparacao({ inicial, ctx, produto, podeEditar }: Props) {
         <ComoGravar
           sessao={sessao}
           podeEditar={podeEditar}
-          aoGravar={() => despachar({ t: "gravar", agora: Date.now() })}
+          jeitos={jeitos}
+          aoGravar={(j) => {
+            guardarJeito(sessao.id, j);
+            despachar({ t: "gravar", agora: Date.now() });
+          }}
           aoAjustar={() => despachar({ t: "ajustar", agora: Date.now() })}
         />
       ) : st === "gravando" ? (
-        <RoteiroGravacao sessao={sessao} podeEditar={podeEditar} despachar={despachar} />
+        podeEditar && jeitoDeste === 1 ? (
+          <GravarPeloApp sessao={sessao} podeEditar={podeEditar} despachar={despachar} aoJeitoDeSempre={() => guardarJeito(sessao.id, 3)} />
+        ) : (
+          <>
+            {podeEditar && jeitos.includes(1) ? (
+              <button type="button" className="cs-btn cs-btn-secondary" onClick={() => guardarJeito(sessao.id, 1)}>
+                Gravar pelo app
+              </button>
+            ) : null}
+            <RoteiroGravacao sessao={sessao} podeEditar={podeEditar} despachar={despachar} />
+          </>
+        )
       ) : st === "bruto" || adicionando ? (
         <EnvioBruto
           sessao={sessao}

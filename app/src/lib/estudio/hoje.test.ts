@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { emPreparo, enviosPendentes, montarHistorico, montarProdutos, paraRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
+import { emPreparo, enviosPendentes, faltaPostar, montarHistorico, montarProdutos, paraRevisar, sessaoParaRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
 
 const prod = (id: string, extra = {}) => ({ id, nome: `Produto ${id}`, dados: {}, ...extra });
 const ses = (id: string, produtoId: string | null, criada: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({
@@ -107,5 +107,17 @@ describe("enviosPendentes", () => {
       { id: "a", titulo: "Vídeo avulso" },
       { id: "b", titulo: "Blusa" },
     ]);
+  });
+});
+
+describe("faltaPostar e sessaoParaRevisar", () => {
+  it("conta aprovados não postados, fora da lixeira e dos arquivados", () => {
+    expect(faltaPostar([vid("1", "s"), vid("2", "s", { postado: true }), vid("3", "s", { status: "pendente" }), vid("4", "s", { naLixeira: true }), vid("5", "s", { arquivado: true })])).toBe(1);
+  });
+  it("leva à sessão mais antiga com vídeo pendente", () => {
+    const sessoes = [ses("nova", "a", "2026-12-02T10:00:00Z"), ses("velha", "a", "2026-11-20T10:00:00Z"), ses("sem", "a", "2026-11-01T10:00:00Z")];
+    const videos = [vid("1", "nova", { status: "pendente" }), vid("2", "velha", { status: "pendente" }), vid("3", "sem")];
+    expect(sessaoParaRevisar(videos, sessoes)).toBe("velha");
+    expect(sessaoParaRevisar([vid("3", "sem")], sessoes)).toBeNull();
   });
 });

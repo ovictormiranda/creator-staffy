@@ -105,6 +105,18 @@ export function paraRevisar(videos: VideoHoje[]): number {
   return videos.filter((v) => v.status === "pendente" && !v.naLixeira && !v.arquivado).length;
 }
 
+/** Aprovados que ainda não foram marcados como postados (o cartão "Falta postar"). */
+export function faltaPostar(videos: VideoHoje[]): number {
+  return videos.filter((v) => v.status === "aprovado" && !v.postado && !v.naLixeira && !v.arquivado).length;
+}
+
+/** Sessão mais antiga com vídeo esperando revisão (o cartão "Para revisar" leva até ela). */
+export function sessaoParaRevisar(videos: VideoHoje[], sessoes: SessaoHoje[]): string | null {
+  const com = new Set(videos.filter((v) => v.status === "pendente" && !v.naLixeira && !v.arquivado).map((v) => v.sessaoId));
+  const s = sessoes.filter((x) => com.has(x.id) && !x.naLixeira && !x.teste).sort((a, b) => a.criadaEm.localeCompare(b.criadaEm))[0];
+  return s?.id ?? null;
+}
+
 const EM_ANDAMENTO = new Set(["preparando", "pronto", "gravando", "bruto"]);
 /** Produto → sessão normal mais recente ainda antes de ir para edição (para o card do produto levar à etapa certa). */
 export function emPreparo(sessoes: SessaoHoje[]): Record<string, { id: string; status: string }> {

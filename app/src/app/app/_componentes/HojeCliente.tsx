@@ -16,6 +16,10 @@ interface Props {
   itensHoje: ItemJson[];
   semana: { dia: string; programadas: number; feitas: number }[];
   revisar: number;
+  /** 07d: sessão mais antiga com vídeo pendente, aprovados sem postar e aviso de espaço (> 80%). */
+  revisarSessao?: string | null;
+  faltaPostar?: number;
+  espacoCheio?: boolean;
   produtos: CardProduto[];
   capasPorProduto: Record<string, string[]>;
   podeEditar: boolean;
@@ -25,9 +29,29 @@ interface Props {
   pendentes?: { id: string; titulo: string }[];
 }
 
+/** Cartão de número; vira link quando há para onde ir. */
+function Cartao({ href, titulo, numero, legenda }: { href: string | null; titulo: string; numero: number; legenda: string }) {
+  const corpo = (
+    <Card>
+      <h2 className="h3">{titulo}</h2>
+      <p className="display" style={{ margin: "var(--space-2) 0 0" }}>
+        {numero}
+      </p>
+      <p className="caption">{legenda}</p>
+    </Card>
+  );
+  return href ? (
+    <Link href={href} className="hoje-cartao-link">
+      {corpo}
+    </Link>
+  ) : (
+    corpo
+  );
+}
+
 type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
 
-export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produtos, capasPorProduto, podeEditar, emPreparo = {}, pendentes = [] }: Props) {
+export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, revisarSessao = null, faltaPostar = 0, espacoCheio = false, produtos, capasPorProduto, podeEditar, emPreparo = {}, pendentes = [] }: Props) {
   const agora = useAgora(agoraIso);
   const [ficha, setFicha] = useState<Ficha>(null);
   const [produto, setProduto] = useState<CardProduto | null>(null);
@@ -46,6 +70,14 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
 
   return (
     <>
+      {espacoCheio ? (
+        <div className="hoje-espaco" role="status">
+          <p className="body">Seu espaço está quase cheio. Libere os vídeos brutos que já foram editados.</p>
+          <Link className="cs-btn cs-btn-primary cs-btn-auto" href="/app/espaco">
+            Liberar espaço
+          </Link>
+        </div>
+      ) : null}
       {podeEditar ? (
         <div className="hoje-botoes">
           <Button size="auto" icon="calendar" onClick={() => setFicha({ novo: { tipo: "gravacao", dia: hoje } })}>
@@ -131,13 +163,8 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, produt
               {totalFeitas} de {totalProg} gravações feitas
             </p>
           </Card>
-          <Card>
-            <h2 className="h3">Para revisar</h2>
-            <p className="display" style={{ margin: "var(--space-2) 0 0" }}>
-              {revisar}
-            </p>
-            <p className="caption">{revisar === 1 ? "vídeo esperando você" : "vídeos esperando você"}</p>
-          </Card>
+          <Cartao href={revisar && revisarSessao ? `/app/sessao/${revisarSessao}` : null} titulo="Para revisar" numero={revisar} legenda={revisar === 1 ? "vídeo esperando você" : "vídeos esperando você"} />
+          <Cartao href={faltaPostar ? "/app/videos" : null} titulo="Falta postar" numero={faltaPostar} legenda={faltaPostar === 1 ? "vídeo aprovado" : "vídeos aprovados"} />
         </div>
       </div>
 

@@ -1,0 +1,12 @@
+/* ============ Liberar espaço (07d) ============ */
+.espaco { display: grid; gap: 14px; }
+.espaco-uso { display: grid; gap: 6px; }
+.espaco-barra { height: 10px; border-radius: 99px; background: var(--line, #e7e5f0); overflow: hidden; }
+.espaco-barra span { display: block; height: 100%; background: var(--ink, #0c0a26); }
+.espaco-barra .espaco-cheio { background: #e0a100; }
+.espaco-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.espaco-item { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line, #d9d7e6); border-radius: 14px; padding: 10px 12px; }
+.espaco-item input[type="checkbox"] { width: 24px; height: 24px; flex: none; }
+.espaco-info { display: grid; gap: 2px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.espaco-item .cs-btn { min-height: 44px; flex: none; }
+.espaco-vazio { color: var(--muted, #6b6880); }

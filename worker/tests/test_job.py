@@ -31,13 +31,13 @@ def palavras(frases, desloc=0.0):
 
 
 class Whisper:
-    def __init__(self, por_arquivo):
-        self.por_arquivo = por_arquivo
-        self.atual = None
+    """Recebe o áudio como array (como o faster-whisper real); responde na ordem dos brutos (1 bloco cada)."""
 
-    def transcribe(self, arq, **kw):
-        fonte = Path(arq).name.split(".b")[0]
-        return [SimpleNamespace(words=self.por_arquivo[fonte])], None
+    def __init__(self, por_arquivo):
+        self.fila = list(por_arquivo.values())
+
+    def transcribe(self, audio, **kw):
+        return [SimpleNamespace(words=self.fila.pop(0))], None
 
 
 class Cliente:

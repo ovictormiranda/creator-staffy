@@ -2,9 +2,9 @@
 
 import json
 import re
-from difflib import SequenceMatcher
 import subprocess
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import numpy as np

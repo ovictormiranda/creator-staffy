@@ -53,6 +53,8 @@ chmod 600 "$COPIA"
 
 (cd "$APP" && "$UV" sync -q --frozen && set -a && source "$COPIA" && set +a && "$UV" run --frozen staffy-worker check-config)
 echo "$PLIST" > "$DESTINO"
+# desliga a versão anterior e espera o launchd soltar o serviço (sem isso: "Bootstrap failed: 5: Input/output error")
 launchctl bootout "$ROTULO" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$DESTINO"
+for _ in 1 2 3 4 5 6 7 8 9 10; do launchctl print "$ROTULO" >/dev/null 2>&1 || break; sleep 1; done
+launchctl bootstrap "gui/$(id -u)" "$DESTINO" || { sleep 3; launchctl bootstrap "gui/$(id -u)" "$DESTINO"; }
 echo "Worker instalado e ligado. Logs em $LOGS (worker.log e worker.err)."

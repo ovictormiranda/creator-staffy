@@ -108,3 +108,27 @@ def test_check_config_aponta_ffmpeg_e_modelos(tmp_path: Path):
     assert conferir_ambiente(cfg, which=lambda p: "/usr/bin/" + p) == []
     sem = load_config(COMPLETO)
     assert any("WHISPER_LARGE_DIR" in x for x in conferir_ambiente(sem, which=lambda p: "/x"))
+
+
+def test_nomes_do_credentials_env_por_ambiente():
+    env = {
+        "SUPABASE_STAGING_URL": "https://stg", "SUPABASE_PROD_URL": "https://prod",
+        "SUPABASE_SERVICE_ROLE_KEY": "sb_secret_stg", "SUPABASE_PROD_SECRET_KEY_WORKER_MAC": "sb_secret_prod",
+        "R2_ACCOUNT_ID": "conta", "R2_ACCESS_KEY_ID": "app", "R2_SECRET_ACCESS_KEY": "app",
+        "R2_ACCESS_KEY_ID_WORKER_MAC": "w", "R2_SECRET_ACCESS_KEY_WORKER_MAC": "ws",
+        "R2_STAGING_BUCKET": "creatorstaffy-staging", "R2_PROD_BUCKET": "creatorstaffy-prod", "R2_BUCKET": "outro",
+        "ANTHROPIC_API_KEY_WORKER_MAC": "a", "WHISPER_LARGE_DIR": "/l", "WHISPER_SMALL_DIR": "/s", "WORK_DIR": "/w",
+    }  # fmt: skip
+    c = load_config(env)
+    assert (c.supabase_url, c.supabase_service_role_key, c.r2_access_key_id, c.r2_bucket) == (
+        "https://stg",
+        "sb_secret_stg",
+        "w",
+        "creatorstaffy-staging",
+    )
+    p = load_config({**env, "WORKER_AMBIENTE": "prod"})
+    assert (p.supabase_url, p.supabase_service_role_key, p.r2_bucket) == (
+        "https://prod",
+        "sb_secret_prod",
+        "creatorstaffy-prod",
+    )

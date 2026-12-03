@@ -19,7 +19,7 @@ O worker pega os pedidos de "Mandar para edição", edita sozinho e publica os v
    - `WORK_DIR`: `…/creatorstaffy/dados/worker/trabalho`;
    - opcionais: `WORKER_ID` (padrão: nome do Mac), `PARALELO` (vídeos ao mesmo tempo; padrão metade dos núcleos), `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_IMAGEM`.
 3. `worker/scripts/instalar.sh` — confere tudo (`staffy-worker check-config`) e liga. Logs: `dados/worker/worker.log` e `worker.err`.
-4. Para desligar: `worker/scripts/instalar.sh --parar`. Para trocar de ambiente (staging ↔ prod): edite o `credentials.env` e rode o `instalar.sh` de novo.
+4. Para desligar: `worker/scripts/instalar.sh --parar`. Para trocar de ambiente: `WORKER_AMBIENTE=prod` (ou `staging`) no `credentials.env` e o `instalar.sh` de novo. Os nomes aceitos por ambiente estão em `worker/.env.example`; o `check-config` mostra qual nome foi usado em cada variável (nunca o valor).
 5. Teste de referência (sem banco nem R2, com os brutos reais de `creatoros`): `cd worker && set -a && source ../_secrets/credentials.env && set +a && uv run staffy-worker referencia clea` (também `vestido-estampado`, `morcego`, `vestido-longo`). Retoma se for interrompido; o relatório fica em `WORK_DIR/referencia/<nome>.json`.
 
 As contas que faltam (Resend, Modal) entram aqui nos planos 09 e 11.

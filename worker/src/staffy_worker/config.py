@@ -47,10 +47,45 @@ class WorkerConfig:
     paralelo: int = 4
 
 
+def _nomes(nome: str, amb: str) -> list[str]:
+    """Nomes aceitos para cada variável, do mais específico ao genérico. O credentials.env do Victor guarda os
+    dois ambientes lado a lado (SUPABASE_STAGING_URL, R2_PROD_BUCKET…) e chaves só do worker (…_WORKER_MAC);
+    WORKER_AMBIENTE (staging | prod) escolhe o ambiente."""
+    A = amb.upper()
+    return {
+        "SUPABASE_URL": ["SUPABASE_URL_WORKER_MAC", f"SUPABASE_{A}_URL", "SUPABASE_URL"],
+        "SUPABASE_SERVICE_ROLE_KEY": [
+            f"SUPABASE_{A}_SECRET_KEY_WORKER_MAC",
+            "SUPABASE_SECRET_KEY_WORKER_MAC",
+            "SUPABASE_SERVICE_ROLE_KEY",
+        ],
+        "R2_ACCESS_KEY_ID": [f"R2_{A}_ACCESS_KEY_ID_WORKER_MAC", "R2_ACCESS_KEY_ID_WORKER_MAC", "R2_ACCESS_KEY_ID"],
+        "R2_SECRET_ACCESS_KEY": [
+            f"R2_{A}_SECRET_ACCESS_KEY_WORKER_MAC",
+            "R2_SECRET_ACCESS_KEY_WORKER_MAC",
+            "R2_SECRET_ACCESS_KEY",
+        ],
+        "R2_BUCKET": ["R2_BUCKET_WORKER_MAC", f"R2_{A}_BUCKET", "R2_BUCKET"],
+        "ANTHROPIC_API_KEY": ["ANTHROPIC_API_KEY_WORKER_MAC", "ANTHROPIC_API_KEY"],
+    }.get(nome, [nome])
+
+
+def resolver(env: Mapping[str, str]) -> tuple[dict[str, str], dict[str, str]]:
+    """(valores, de onde veio cada um) — check-config mostra os nomes usados, nunca os valores."""
+    amb = (env.get("WORKER_AMBIENTE") or "staging").lower()
+    valores, origem = dict(env), {}
+    for nome in REQUIRED_VARS:
+        for n in _nomes(nome, amb):
+            if env.get(n):
+                valores[nome], origem[nome] = env[n], n
+                break
+    return valores, origem
+
+
 def load_config(env: Mapping[str, str] = os.environ) -> WorkerConfig:
-    # a chave da Anthropic só do worker pode ter nome próprio no credentials.env (separada da do app)
-    if env.get("ANTHROPIC_API_KEY_WORKER_MAC"):
-        env = {**env, "ANTHROPIC_API_KEY": env["ANTHROPIC_API_KEY_WORKER_MAC"]}
+    if (env.get("WORKER_AMBIENTE") or "staging").lower() not in ("staging", "prod"):
+        raise ConfigError(["WORKER_AMBIENTE (staging ou prod)"])
+    env, _ = resolver(env)
     missing = [nome for nome in REQUIRED_VARS if not env.get(nome)]
     if missing:
         raise ConfigError(missing)

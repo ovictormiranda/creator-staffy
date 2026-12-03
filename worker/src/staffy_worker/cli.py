@@ -47,8 +47,15 @@ def main(argv: list[str] | None = None) -> int:
         if problemas:
             print("\n".join(problemas), file=sys.stderr)
             return 3
+        import os
+
+        from staffy_worker.config import resolver
+
         v = subprocess.run([cfg.ffmpeg, "-version"], capture_output=True, text=True).stdout.splitlines()[:1]
-        print("Configuração ok.", *v)
+        amb = (os.environ.get("WORKER_AMBIENTE") or "staging").lower()
+        _, origem = resolver(os.environ)
+        print(f"Configuração ok. Ambiente: {amb} · Supabase {cfg.supabase_url} · bucket {cfg.r2_bucket}", *v)
+        print("Variáveis usadas: " + ", ".join(f"{k} ← {n}" for k, n in origem.items() if k != n))
         return 0
     from staffy_worker.app import comando  # carrega whisper, R2 etc. só quando precisa
 

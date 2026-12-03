@@ -1,0 +1,175 @@
+import { diaDaSemana, somarDias } from "@/lib/agenda/tempo";
+import { diaDoPost } from "@/lib/revisao/regras";
+import type { Acervo, BrutoA, JobA, SessaoA, VideoA } from "./tipos";
+
+export type EstadoGravacao = "falta_enviar" | "pronto_para_editar" | "em_edicao" | "editado" | "precisa_ajuda";
+export const ROTULO_ESTADO: Record<EstadoGravacao, string> = {
+  falta_enviar: "Falta enviar",
+  pronto_para_editar: "Pronto para editar",
+  em_edicao: "Em edição",
+  editado: "Editado",
+  precisa_ajuda: "Precisa de ajuda",
+};
+const ANDANDO = new Set(["na_fila", "processando"]);
+const porData = (a: { criadoEm: string }, b: { criadoEm: string }) => a.criadoEm.localeCompare(b.criadoEm);
+
+/** Estado de uma gravação na lista de Brutos; null = ainda em preparação (não aparece). */
+export function estadoDaGravacao(s: SessaoA, brutos: BrutoA[], jobs: JobA[], videos: VideoA[]): EstadoGravacao | null {
+  const js = jobs.filter((j) => j.sessaoId === s.id).sort(porData);
+  if (js.some((j) => ANDANDO.has(j.status))) return "em_edicao";
+  const ultimoPronto = js.filter((j) => j.status === "pronto").at(-1);
+  const ajuda = js.filter((j) => j.status === "precisa_ajuda" || j.status === "erro").at(-1);
+  if (ajuda && (!ultimoPronto || ajuda.criadoEm > ultimoPronto.criadoEm)) return "precisa_ajuda";
+  if (videos.some((v) => v.sessaoId === s.id)) return "editado";
+  if (s.status !== "bruto") return null;
+  const bs = brutos.filter((b) => b.sessaoId === s.id);
+  return bs.some((b) => b.status === "enviado") && !bs.some((b) => b.status === "enviando") ? "pronto_para_editar" : "falta_enviar";
+}
+
+export interface Edicao {
+  /** jobId, ou "sem-job" para os vídeos de antes do 07h */
+  chave: string;
+  numero: number;
+  sessaoId: string;
+  data: string;
+  videos: VideoA[];
+}
+
+/** Edições de uma gravação, na ordem: "sem-job" (Edição 1), depois os jobs com vídeo por data de criação. */
+export function edicoes(sessaoId: string, jobs: JobA[], videos: VideoA[]): Edicao[] {
+  const vs = videos.filter((v) => v.sessaoId === sessaoId);
+  const r: Edicao[] = [];
+  const sem = vs.filter((v) => !v.jobId);
+  if (sem.length) r.push({ chave: "sem-job", numero: 0, sessaoId, data: sem.map((v) => v.criadoEm).sort()[0], videos: sem });
+  for (const j of jobs.filter((x) => x.sessaoId === sessaoId).sort(porData)) {
+    const dela = vs.filter((v) => v.jobId === j.id);
+    if (dela.length) r.push({ chave: j.id, numero: 0, sessaoId, data: j.terminadoEm ?? j.criadoEm, videos: dela });
+  }
+  return r.map((e, i) => ({ ...e, numero: i + 1, videos: [...e.videos].sort((a, b) => a.n - b.n) }));
+}
+
+const visiveis = (a: Acervo) => {
+  const ss = a.sessoes.filter((s) => !s.teste && !s.naLixeira);
+  const ids = new Set(ss.map((s) => s.id));
+  return { ss, ids, vs: a.videos.filter((v) => ids.has(v.sessaoId)) };
+};
+
+export function contadores(a: Acervo): { faltaEnviar: number; emEdicao: number; paraRevisar: number; faltaPostar: number } {
+  const { ss, ids, vs } = visiveis(a);
+  const andando = new Set(a.jobs.filter((j) => ANDANDO.has(j.status) && ids.has(j.sessaoId)).map((j) => j.sessaoId));
+  return {
+    faltaEnviar: ss.filter((s) => s.status === "bruto").length,
+    emEdicao: andando.size,
+    paraRevisar: vs.filter((v) => v.status === "pendente").length,
+    faltaPostar: vs.filter((v) => v.status === "aprovado" && !v.postadoEm).length,
+  };
+}
+
+export const normalizar = (t: string): string => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+/** Só as gravações cujo produto contém a busca (sem acento, sem maiúsculas), com seus brutos, jobs e vídeos. */
+export function filtrar(a: Acervo, busca: string): Acervo {
+  const b = normalizar(busca);
+  if (!b) return a;
+  const sessoes = a.sessoes.filter((s) => normalizar(s.produto).includes(b));
+  const ids = new Set(sessoes.map((s) => s.id));
+  return { sessoes, brutos: a.brutos.filter((x) => ids.has(x.sessaoId)), jobs: a.jobs.filter((x) => ids.has(x.sessaoId)), videos: a.videos.filter((x) => ids.has(x.sessaoId)) };
+}
+
+// ---------- período ----------
+export type Periodo = { tipo: "dia" | "semana" | "mes"; ref: string } | { tipo: "de"; de: string; ate: string };
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+const valido = (d: string | null): d is string => !!d && DIA.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const fimDoMes = (ref: string) => {
+  const [a, m] = ref.split("-").map(Number);
+  return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+};
+
+export function intervalo(p: Periodo): { de: string; ate: string } {
+  if (p.tipo === "de") return { de: p.de, ate: p.ate };
+  if (p.tipo === "dia") return { de: p.ref, ate: p.ref };
+  if (p.tipo === "semana") {
+    const seg = somarDias(p.ref, -((diaDaSemana(p.ref) + 6) % 7));
+    return { de: seg, ate: somarDias(seg, 6) };
+  }
+  return { de: `${p.ref.slice(0, 7)}-01`, ate: fimDoMes(p.ref) };
+}
+
+export function mover(p: Periodo, passo: 1 | -1): Periodo {
+  if (p.tipo !== "de") {
+    if (p.tipo === "dia") return { tipo: "dia", ref: somarDias(p.ref, passo) };
+    if (p.tipo === "semana") return { tipo: "semana", ref: somarDias(p.ref, 7 * passo) };
+    const [a, m] = p.ref.split("-").map(Number);
+    return { tipo: "mes", ref: new Date(Date.UTC(a, m - 1 + passo, 1)).toISOString().slice(0, 10) };
+  }
+  const dias = Math.round((Date.parse(p.ate) - Date.parse(p.de)) / 86_400_000) + 1;
+  return { tipo: "de", de: somarDias(p.de, dias * passo), ate: somarDias(p.ate, dias * passo) };
+}
+
+export function lerPeriodo(sp: URLSearchParams, hoje: string): Periodo {
+  const p = sp.get("p");
+  const d = sp.get("d");
+  if (p === "de") {
+    const ate = sp.get("ate");
+    if (valido(d) && valido(ate) && d <= ate) return { tipo: "de", de: d, ate };
+  } else if (p === "dia" || p === "semana" || p === "mes") {
+    return { tipo: p, ref: valido(d) ? d : hoje };
+  }
+  return { tipo: "mes", ref: hoje };
+}
+
+// ---------- painel ----------
+export interface Painel {
+  brutos: number;
+  minutos: number;
+  editados: number;
+  postados: number;
+  faltaPostar: number;
+  produtos: number;
+  aprovacao: number | null;
+  porDia: { dia: string; n: number }[];
+  porProduto: { produto: string; n: number }[];
+  funil: { brutos: number; editados: number; aprovados: number; postados: number };
+}
+
+export function painel(a: Acervo, p: Periodo): Painel {
+  const { de, ate } = intervalo(p);
+  const dentro = (iso: string | null) => {
+    if (!iso) return false;
+    const d = diaDoPost(iso);
+    return d >= de && d <= ate;
+  };
+  const { ss, ids, vs } = visiveis(a);
+  const produto = new Map(ss.map((s) => [s.id, s.produto]));
+  const fim = new Map(a.jobs.map((j) => [j.id, j.terminadoEm]));
+
+  const brutosNo = a.brutos.filter((b) => ids.has(b.sessaoId) && b.status === "enviado" && dentro(b.criadoEm));
+  const editados = vs.filter((v) => dentro((v.jobId && fim.get(v.jobId)) || v.criadoEm));
+  const aprovados = editados.filter((v) => v.status === "aprovado").length;
+  const reprovados = editados.filter((v) => v.status === "reprovado").length;
+  const postados = vs.filter((v) => dentro(v.postadoEm));
+
+  const dias: { dia: string; n: number }[] = [];
+  for (let d = de; d <= ate && dias.length < 400; d = somarDias(d, 1)) dias.push({ dia: d, n: 0 });
+  for (const v of postados) {
+    const x = dias.find((y) => y.dia === diaDoPost(v.postadoEm!));
+    if (x) x.n++;
+  }
+  const cont = new Map<string, number>();
+  for (const v of editados) cont.set(produto.get(v.sessaoId)!, (cont.get(produto.get(v.sessaoId)!) ?? 0) + 1);
+  const porProduto = [...cont.entries()].map(([produto, n]) => ({ produto, n })).sort((x, y) => y.n - x.n).slice(0, 8);
+
+  const nBrutos = new Set(brutosNo.map((b) => b.sessaoId)).size;
+  return {
+    brutos: nBrutos,
+    minutos: Math.round(brutosNo.reduce((t, b) => t + (b.duracaoS ?? 0), 0) / 60),
+    editados: editados.length,
+    postados: postados.length,
+    faltaPostar: vs.filter((v) => v.status === "aprovado" && !v.postadoEm).length,
+    produtos: cont.size,
+    aprovacao: aprovados + reprovados ? aprovados / (aprovados + reprovados) : null,
+    porDia: dias,
+    porProduto,
+    funil: { brutos: nBrutos, editados: editados.length, aprovados, postados: postados.length },
+  };
+}

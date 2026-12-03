@@ -6,4 +6,20 @@
 4. Rode `make check` na raiz: tudo deve ficar verde, mesmo sem nenhuma credencial.
 5. `cd app && npm run dev` e abra http://localhost:3000.
 
-O worker no Mac (launchd) e as contas (Supabase, Cloudflare, Resend, Modal) entram aqui nos planos 03, 06, 08, 09 e 11.
+## Worker de edição no Mac (plano 08a)
+
+O worker pega os pedidos de "Mandar para edição", edita sozinho e publica os vídeos na revisão. Ele roda pelo launchd, volta se cair e mantém o Mac acordado enquanto roda (`caffeinate`). Com o Mac desligado, o pedido espera na fila e a sessão mostra "o computador do Victor está desligado".
+
+1. `brew install ffmpeg uv` (o ffmpeg precisa ter `libx265`: `ffmpeg -encoders | grep x265`).
+2. No `_secrets/credentials.env`, acrescente as variáveis de `worker/.env.example`:
+   - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` do projeto (**staging** primeiro; prod só com aprovação);
+   - `R2_*` do bucket do mesmo ambiente;
+   - `ANTHROPIC_API_KEY`;
+   - `WHISPER_LARGE_DIR` e `WHISPER_SMALL_DIR`: as pastas `whisper-large` e `whisper-small` que já estão em `creatoros` (só leitura);
+   - `WORK_DIR`: `…/creatorstaffy/dados/worker/trabalho`;
+   - opcionais: `WORKER_ID` (padrão: nome do Mac), `PARALELO` (vídeos ao mesmo tempo; padrão metade dos núcleos), `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_IMAGEM`.
+3. `worker/scripts/instalar.sh` — confere tudo (`staffy-worker check-config`) e liga. Logs: `dados/worker/worker.log` e `worker.err`.
+4. Para desligar: `worker/scripts/instalar.sh --parar`. Para trocar de ambiente (staging ↔ prod): edite o `credentials.env` e rode o `instalar.sh` de novo.
+5. Teste de referência (sem banco nem R2, com os brutos reais de `creatoros`): `cd worker && set -a && source ../_secrets/credentials.env && set +a && uv run staffy-worker referencia clea` (também `vestido-estampado`, `morcego`, `vestido-longo`). Retoma se for interrompido; o relatório fica em `WORK_DIR/referencia/<nome>.json`.
+
+As contas que faltam (Resend, Modal) entram aqui nos planos 09 e 11.

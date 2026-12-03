@@ -50,4 +50,5 @@ markers = ["referencia: usa os brutos reais de creatoros (CREATOROS_DIR); lento"
 "src/staffy_worker/job.py" = ["E501"]
 "src/staffy_worker/midia.py" = ["E501"]
 "src/staffy_worker/render.py" = ["E501"]
+"src/staffy_worker/referencia.py" = ["E501"]
 "tests/*" = ["E501"]

@@ -22,7 +22,11 @@ def palavras(frases, desloc=0.0):
     out = []
     for t, f in frases:
         for n, w in enumerate(f.split()):
-            out.append(SimpleNamespace(word=" " + w, start=t - desloc + n * 0.3, end=t - desloc + n * 0.3 + 0.25, probability=0.9))
+            out.append(
+                SimpleNamespace(
+                    word=" " + w, start=t - desloc + n * 0.3, end=t - desloc + n * 0.3 + 0.25, probability=0.9
+                )
+            )
     return out
 
 
@@ -54,7 +58,9 @@ class Cliente:
             op = {"headline": ["Saia linda", "Outra", "Mais"], "legenda": ["Corre no carrinho laranja"] * 3,
                   "hashtags": ["#saiamidi #saiaplissada #saiafluida #lookverao #achadinhos"] * 3}  # fmt: skip
             txt = json.dumps({"videos": {n: op for n in ns}})
-        return SimpleNamespace(content=[SimpleNamespace(text=txt)], usage=SimpleNamespace(input_tokens=10, output_tokens=10))
+        return SimpleNamespace(
+            content=[SimpleNamespace(text=txt)], usage=SimpleNamespace(input_tokens=10, output_tokens=10)
+        )
 
 
 class Banco:
@@ -117,7 +123,14 @@ def bruto(tmp_path_factory):
 
 
 def bruto_row(id, chave, **meta):
-    return {"id": id, "nome": f"{id}.MOV", "r2_key": chave, "meta": meta or {}, "created_at": "2026-12-01T10:00:00Z", "updated_at": "2026-12-01T10:00:00Z"}
+    return {
+        "id": id,
+        "nome": f"{id}.MOV",
+        "r2_key": chave,
+        "meta": meta or {},
+        "created_at": "2026-12-01T10:00:00Z",
+        "updated_at": "2026-12-01T10:00:00Z",
+    }
 
 
 def test_sessao_inteira_publica_e_retomar_nao_duplica(tmp_path, bruto):
@@ -137,7 +150,9 @@ def test_sessao_inteira_publica_e_retomar_nao_duplica(tmp_path, bruto):
     v = videos[0]
     assert v["r2_key"] == f"c/c1/final/{JOB['sessao_id']}/{v['id']}.mp4" and v["nome"].startswith("G1 · M")
     assert v["textos"]["headline"] == {"hist": ["Saia linda"], "i": 0, "alts": ["Outra", "Mais"]}
-    assert {"baixar", "transcrever", "segmentar", "planejar", "montar", "conferir", "textos", "publicar"} <= set(banco.etapas)
+    assert {"baixar", "transcrever", "segmentar", "planejar", "montar", "conferir", "textos", "publicar"} <= set(
+        banco.etapas
+    )
 
 
 def test_dois_brutos_e_um_video_barrado(tmp_path, bruto):
@@ -159,7 +174,12 @@ def test_so_takes_do_app(tmp_path, bruto):
     arqs = {f"t{n}": gerar_video(tmp_path / f"t{n}.mov", dur=2.5, ruido=True) for n in range(4)}
     brutos = [bruto_row("t0", "t0", take=tk("g1", "gancho", 0)), bruto_row("t1", "t1", take=tk("m1", "corpo", 1)),
               bruto_row("t2", "t2", take=tk("m2", "corpo", 2)), bruto_row("t3", "t3", take=tk("c1", "final", 3))]  # fmt: skip
-    textos = ["Esse vestido é lindo demais.", "O tecido é leve e fresco.", "A fenda valoriza demais.", "Corre no carrinho laranja."]
+    textos = [
+        "Esse vestido é lindo demais.",
+        "O tecido é leve e fresco.",
+        "A fenda valoriza demais.",
+        "Corre no carrinho laranja.",
+    ]
     w = Whisper({f"t{n}": palavras([(0.4, t)]) for n, t in enumerate(textos)})
     banco = Banco(brutos, {"nvid": 2})
     processar_job(JOB, deps(tmp_path, banco, R2(arqs), w))

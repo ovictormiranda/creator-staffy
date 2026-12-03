@@ -55,6 +55,8 @@ export interface DepsSessao {
   marcarBoa(brutoId: string, boa: boolean): Promise<boolean>;
   /** 07c2: manda um bruto enviado para a lixeira; false se não achou. */
   paraLixeira(brutoId: string): Promise<boolean>;
+  /** 07h: "editar de novo" — nova edição da sessão com o motivo; erro = recusa do banco. */
+  reeditar(sessaoId: string, motivo: string): Promise<{ jobId: string } | { erro: ErroReeditar }>;
   log: Pick<Logger, "info" | "warn" | "error">;
 }
 export interface BrutoDaSessao {
@@ -69,8 +71,10 @@ export interface PedidoAvulso {
   o_que: { cortes: boolean; audio: boolean; textos: boolean; curto: boolean };
   obs: string;
 }
-export type AcaoSessao = "criar" | "salvar" | "mandar" | "editado" | "avulso" | "ler" | "brutos" | "boa" | "lixeira";
-export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar", "mandar", "editado", "avulso", "ler", "brutos", "boa", "lixeira"];
+export type AcaoSessao = "criar" | "salvar" | "mandar" | "editado" | "avulso" | "ler" | "brutos" | "boa" | "lixeira" | "reeditar";
+export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar", "mandar", "editado", "avulso", "ler", "brutos", "boa", "lixeira", "reeditar"];
+export type ErroReeditar = "edicao_andando" | "sem_edicao" | "bruto_apagado";
+export const ERROS_REEDITAR: readonly ErroReeditar[] = ["edicao_andando", "sem_edicao", "bruto_apagado"];
 
 const id = z.uuid();
 const objeto = z.record(z.string(), z.unknown());
@@ -117,6 +121,7 @@ const esquemas = {
   brutos: z.object({ id }),
   boa: z.object({ brutoId: id, boa: z.boolean() }),
   lixeira: z.object({ brutoId: id }),
+  reeditar: z.object({ id, motivo: z.string().trim().min(3).max(500) }),
 };
 
 /**
@@ -153,6 +158,13 @@ export async function tratarSessao(acao: AcaoSessao, req: Request, deps: DepsSes
       if (!jobId) return json(409, { erro: "sem_bruto" });
       deps.log.info({ evento: "sessao_mandada" });
       return json(200, { jobId });
+    }
+    if (acao === "reeditar") {
+      const d = lido.dados as { id: string; motivo: string };
+      const r = await deps.reeditar(d.id, d.motivo);
+      if ("erro" in r) return json(409, { erro: r.erro });
+      deps.log.info({ evento: "sessao_reeditada" });
+      return json(200, { jobId: r.jobId });
     }
     if (acao === "editado") {
       await deps.editado((lido.dados as { jobId: string }).jobId);

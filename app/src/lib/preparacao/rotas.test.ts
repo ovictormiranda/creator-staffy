@@ -12,7 +12,7 @@ const S = "44444444-4444-4444-8444-444444444444";
 const pedido = (acao: string, corpo: unknown, extra: Record<string, string> = {}) =>
   new Request(`${ORIGEM}/api/sessao/${acao}`, { method: "POST", headers: { origin: ORIGEM, "content-type": "application/json", ...extra }, body: JSON.stringify(corpo) });
 
-function montar(o: { papel?: string; roteiro?: boolean; mandar?: boolean; salvar?: Awaited<ReturnType<DepsSessao["salvar"]>> } = {}) {
+function montar(o: { papel?: string; roteiro?: boolean; mandar?: boolean; salvar?: Awaited<ReturnType<DepsSessao["salvar"]>>; reeditar?: Awaited<ReturnType<DepsSessao["reeditar"]>> } = {}) {
   const deps: DepsSessao = {
     usuario: async () => ({ id: "u" }),
     creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
@@ -28,6 +28,7 @@ function montar(o: { papel?: string; roteiro?: boolean; mandar?: boolean; salvar
     brutos: vi.fn(async () => [{ id: "b1", nome: "IMG_1.MOV", tamanho: 1000, status: "enviado" as const, ordem: 1 }]),
     marcarBoa: vi.fn(async () => true),
     paraLixeira: vi.fn(async () => true),
+    reeditar: vi.fn(async () => o.reeditar ?? { jobId: "job-2" }),
     ler: vi.fn(async (id: string) => (id === S ? { id: S, status: "gravando", config: {}, roteiro: {}, tempos: {}, updated_at: "v9" } : null)),
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
@@ -172,5 +173,24 @@ describe("takes do 07c2", () => {
     const d = montar({ papel: "operador" });
     expect((await tratarSessao("lixeira", pedido("lixeira", { brutoId: B }), d)).status).toBe(403);
     expect(d.paraLixeira).not.toHaveBeenCalled();
+  });
+});
+
+describe("reeditar (07h)", () => {
+  it("cria a nova edição com o motivo sem espaços nas pontas", async () => {
+    const d = montar();
+    const r = await tratarSessao("reeditar", pedido("reeditar", { id: S, motivo: "  cortes ruins  " }), d);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ jobId: "job-2" });
+    expect(d.reeditar).toHaveBeenCalledWith(S, "cortes ruins");
+  });
+  it("recusa do banco vira 409 com o código", async () => {
+    const r = await tratarSessao("reeditar", pedido("reeditar", { id: S, motivo: "cortes ruins" }), montar({ reeditar: { erro: "bruto_apagado" } }));
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ erro: "bruto_apagado" });
+  });
+  it("motivo curto → 400; mentora → 403", async () => {
+    expect((await tratarSessao("reeditar", pedido("reeditar", { id: S, motivo: "  a " }), montar())).status).toBe(400);
+    expect((await tratarSessao("reeditar", pedido("reeditar", { id: S, motivo: "cortes ruins" }), montar({ papel: "mentora" }))).status).toBe(403);
   });
 });

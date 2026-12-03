@@ -6,7 +6,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { curadoria, roteiroAtual } from "./consultas";
 import type { DepsMontagem } from "./montagem";
 import type { MarcaTake } from "@/lib/gravacao/tentativas";
-import type { DepsSessao, LinhaConflito } from "./rotas";
+import { ERROS_REEDITAR, type DepsSessao, type LinhaConflito } from "./rotas";
 
 /** Tudo com o cliente de quem está logado: o RLS e as funções do banco decidem o acesso. */
 export function depsSessaoReais(): DepsSessao {
@@ -66,6 +66,16 @@ export function depsSessaoReais(): DepsSessao {
         throw new Error("não deu para mandar para edição");
       }
       return data;
+    },
+    async reeditar(sessaoId, motivo) {
+      const supabase = await criarClienteServidor();
+      const { data, error } = await supabase.rpc("reeditar_sessao", { p_sessao: sessaoId, p_motivo: motivo });
+      if (error) {
+        const codigo = ERROS_REEDITAR.find((e) => e === error.message);
+        if (error.code === "23514" && codigo) return { erro: codigo };
+        throw new Error("não deu para editar de novo");
+      }
+      return { jobId: data };
     },
     async editado(jobId) {
       const supabase = await criarClienteServidor();

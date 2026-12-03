@@ -9,11 +9,12 @@ type Secao = "estudio" | "agenda" | "videos" | "mais";
 const SECOES: { valor: Secao; rotulo: string; icone: IconName; rota: string }[] = [
   { valor: "estudio", rotulo: "Estúdio", icone: "home", rota: "/app" },
   { valor: "agenda", rotulo: "Agenda", icone: "calendar", rota: "/app/agenda" },
-  { valor: "videos", rotulo: "Vídeos", icone: "video", rota: "/app/videos" },
+  { valor: "videos", rotulo: "Acervo", icone: "video", rota: "/app/acervo" },
   { valor: "mais", rotulo: "Mais", icone: "more", rota: "/app/mais" },
 ];
 
 export function secaoAtiva(rota: string): Secao {
+  if (rota === "/app/videos" || rota.startsWith("/app/videos/")) return "videos"; // endereço antigo do Acervo
   return SECOES.slice(1).find((s) => rota === s.rota || rota.startsWith(`${s.rota}/`))?.valor ?? "estudio";
 }
 

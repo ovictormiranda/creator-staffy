@@ -1,0 +1,75 @@
+"use client";
+
+import { useState } from "react";
+import { EmptyState, SearchField, SegmentedControl } from "@/design-system";
+import { filtrar, type Periodo } from "@/lib/acervo/regras";
+import type { Acervo as AcervoDados } from "@/lib/acervo/tipos";
+import { Painel } from "./Painel";
+import "./acervo.css";
+
+export type Parte = "painel" | "brutos" | "editados";
+export interface Inicial {
+  parte: Parte;
+  busca: string;
+  /** filtro da parte (Brutos: enviar|edicao|ajuda|editado; Editados: revisar|nao_postados|postados) */
+  filtro: string;
+  /** só uma gravação (Ver resultado) */
+  sessao: string | null;
+  periodo: Periodo;
+}
+const PARTES = [
+  { value: "painel", label: "Painel" },
+  { value: "brutos", label: "Brutos" },
+  { value: "editados", label: "Editados" },
+];
+
+/** O estado da tela vai para a URL (voltar e recarregar mostram o mesmo), sem ir ao servidor. */
+function paraUrl(e: Inicial): string {
+  const q = new URLSearchParams();
+  if (e.parte !== "painel") q.set("parte", e.parte);
+  if (e.busca) q.set("busca", e.busca);
+  if (e.filtro) q.set("filtro", e.filtro);
+  if (e.sessao) q.set("sessao", e.sessao);
+  if (e.parte === "painel") {
+    q.set("p", e.periodo.tipo);
+    if (e.periodo.tipo === "de") {
+      q.set("d", e.periodo.de);
+      q.set("ate", e.periodo.ate);
+    } else q.set("d", e.periodo.ref);
+  }
+  const s = q.toString();
+  return s ? `?${s}` : "?";
+}
+
+interface Props {
+  acervo: AcervoDados;
+  papel: "dona" | "mentora" | "operador";
+  /** hoje em Brasília (YYYY-MM-DD), vindo do servidor */
+  hoje: string;
+  inicial: Inicial;
+}
+
+/** Aba Acervo: tudo o que ela gravou (Brutos), o que virou (Editados) e os números (Painel), com busca por produto. */
+export function Acervo({ acervo, papel, hoje, inicial }: Props) {
+  const [e, setE] = useState(inicial);
+  function mudar(p: Partial<Inicial>) {
+    const novo = { ...e, ...p };
+    setE(novo);
+    window.history.replaceState(null, "", paraUrl(novo));
+  }
+  const visivel = filtrar(acervo, e.busca);
+  void papel;
+
+  return (
+    <main className="app-pagina acervo">
+      <h1 className="h2">Acervo</h1>
+      <SearchField placeholder="Buscar produto" aria-label="Buscar produto" value={e.busca} onChange={(ev) => mudar({ busca: ev.currentTarget.value })} />
+      <SegmentedControl label="Parte do acervo" options={PARTES} value={e.parte} onChange={(v) => mudar({ parte: v as Parte, filtro: "", sessao: null })} />
+      {e.parte === "painel" ? (
+        <Painel acervo={visivel} periodo={e.periodo} hoje={hoje} aoMudar={(periodo) => mudar({ periodo })} />
+      ) : (
+        <EmptyState icon="video" title="Em breve" />
+      )}
+    </main>
+  );
+}

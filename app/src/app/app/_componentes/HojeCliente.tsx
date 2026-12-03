@@ -181,7 +181,7 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, revisa
             </p>
           </Card>
           <Cartao href={revisar && revisarSessao ? `/app/sessao/${revisarSessao}` : null} titulo="Para revisar" numero={revisar} legenda={revisar === 1 ? "vídeo esperando você" : "vídeos esperando você"} />
-          <Cartao href={faltaPostar ? "/app/videos" : null} titulo="Falta postar" numero={faltaPostar} legenda={faltaPostar === 1 ? "vídeo aprovado" : "vídeos aprovados"} />
+          <Cartao href={faltaPostar ? "/app/acervo?parte=editados&filtro=nao_postados" : null} titulo="Falta postar" numero={faltaPostar} legenda={faltaPostar === 1 ? "vídeo aprovado" : "vídeos aprovados"} />
         </div>
       </div>
 

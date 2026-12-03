@@ -15,6 +15,7 @@ describe("Casca", () => {
     expect(secaoAtiva("/app/agenda")).toBe("agenda");
     expect(secaoAtiva("/app/agenda/semana")).toBe("agenda");
     expect(secaoAtiva("/app/videos")).toBe("videos");
+    expect(secaoAtiva("/app/acervo")).toBe("videos");
     expect(secaoAtiva("/app/mais")).toBe("mais");
   });
   it("marca a aba ativa e navega ao tocar", async () => {

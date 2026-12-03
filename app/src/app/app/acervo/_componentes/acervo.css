@@ -1,0 +1,17 @@
+.acervo { display: grid; gap: var(--space-4); }
+.acv-painel { display: grid; gap: var(--space-4); }
+.acv-periodo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.acv-periodo .cs-btn { min-width: 44px; min-height: 44px; }
+.acv-periodo-titulo { text-transform: capitalize; }
+.acv-de-ate { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.acv-numeros-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
+@media (min-width: 720px) { .acv-numeros-grade { grid-template-columns: repeat(3, 1fr); } }
+.acv-grafico { width: 100%; height: auto; display: block; margin-top: var(--space-3); overflow: visible; }
+.acv-grafico .acv-eixo, .acv-grafico .acv-valor { font-size: 10px; fill: var(--muted); }
+.acv-grafico .acv-rotulo { font-size: 11px; fill: var(--text-2); }
+.acv-marca:hover path { opacity: 0.8; }
+.acv-vazio { margin: var(--space-3) 0 0; }
+.acv-numeros { margin-top: var(--space-2); }
+.acv-numeros table { width: 100%; font-size: var(--text-caption); border-collapse: collapse; }
+.acv-numeros th { text-align: left; font-weight: 400; }
+.acv-numeros td { text-align: right; }

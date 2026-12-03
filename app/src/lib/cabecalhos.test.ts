@@ -22,7 +22,7 @@ it("em /auth não vaza referrer e não indexa, e essa regra vem depois da geral"
 });
 
 it("não indexa as áreas privadas (o noindex precisa ser visto, então elas não ficam no disallow)", () => {
-  for (const fonte of ["/app/:path*", "/design-system/:path*", "/app", "/design-system"]) {
+  for (const fonte of ["/design-system/:path*", "/design-system"]) {
     expect(valores(fonte)).toEqual({ "X-Robots-Tag": "noindex" });
   }
   for (const fonte of ["/entrar", "/entrar/:path*"]) {
@@ -53,4 +53,13 @@ it("sem URL do Supabase no build, a CSP só libera o próprio site", () => {
   const regra = montarCabecalhos("").find((r) => r.source === "/entrar")!;
   const csp = regra.headers.find((h) => h.key === "Content-Security-Policy")!.value;
   expect(csp).toContain("connect-src 'self';");
+});
+
+it("libera câmera e microfone só dentro do app (teste do aparelho e gravação), depois da regra geral", () => {
+  for (const fonte of ["/app", "/app/:path*"]) {
+    expect(valores(fonte)).toEqual({ "X-Robots-Tag": "noindex", "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()" });
+  }
+  const ordem = CABECALHOS.map((r) => r.source);
+  expect(ordem.indexOf("/app/:path*")).toBeGreaterThan(ordem.indexOf("/:path*"));
+  expect(valores("/:path*")["Permissions-Policy"]).toBe("camera=(), microphone=(), geolocation=()");
 });

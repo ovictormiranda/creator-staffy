@@ -1,0 +1,38 @@
+"""Item da montagem: um gancho (G), módulo (M) ou final/CTA (F), cortado de um bruto (fonte)."""
+
+from dataclasses import asdict, dataclass, replace
+from typing import Literal
+
+Tipo = Literal["G", "M", "F"]
+
+
+@dataclass(frozen=True)
+class Item:
+    i: int
+    tipo: Tipo
+    canto: str
+    fonte: str
+    s: float
+    e: float
+    texto: str
+    k: str | None = None
+    origem: Literal["fala", "take"] = "fala"
+
+    @property
+    def dur(self) -> float:
+        return round(self.e - self.s, 3)
+
+    def com(self, **kw) -> "Item":
+        return replace(self, **kw)
+
+
+def para_json(itens: list[Item]) -> list[dict]:
+    return [asdict(x) for x in itens]
+
+
+def de_json(xs: list[dict]) -> list[Item]:
+    return [Item(**x) for x in xs]
+
+
+def renumerar(itens: list[Item]) -> list[Item]:
+    return [x.com(i=n) for n, x in enumerate(itens)]

@@ -40,3 +40,8 @@ Depois da preparação, a sessão segue as etapas do protótipo (`pronto` → `g
 - Transcrição pelo Whisper dentro do worker (faster-whisper large/small), igual no Mac e na nuvem.
 - Ambientes: Supabase staging + prod; um bucket R2 por ambiente.
 - Variáveis validadas com Zod em tempo de requisição; build sem credenciais; `check:bundle` garante que nenhum segredo vai para o navegador.
+
+### Teste do aparelho (07c0)
+
+Mais → "Testar meu aparelho" (`/app/mais/aparelho`) mede no próprio celular a câmera frontal (o máximo que ela entrega), grava uma amostra de 10 s (formato, resolução real e taxa; a amostra não sai do aparelho) e abre a janelinha flutuante (vídeo em picture-in-picture desenhado num canvas) para a pessoa conferir se ela fica por cima do app Câmera. O resultado vai para `testes_aparelho` (cada pessoa grava o próprio; o operador da creator lê todos, em Mais → "Testes dos aparelhos"). As regras ficam em `lib/aparelho/capacidades.ts` — inclusive `jeitosDeGravar`, que o 07c2/07c3 usam para só oferecer os jeitos que o aparelho aguenta. Câmera e microfone só são liberados dentro de `/app` (`Permissions-Policy`); no resto do site continuam bloqueados. Detalhes: `superpowers/specs/2026-12-02-07c0-teste-aparelho-design.md`.
+

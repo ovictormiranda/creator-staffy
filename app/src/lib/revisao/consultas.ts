@@ -1,6 +1,6 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import type { Campo, Slot, VideoRev } from "./regras";
+import { atual, type Campo, type Slot, type VideoRev } from "./regras";
 
 export interface VideoDaSessao extends VideoRev {
   n: number;
@@ -43,4 +43,68 @@ export async function videosDaSessao(sessaoId: string): Promise<VideoDaSessao[]>
     temArquivo: !!v.r2_key && !v.arquivo_apagado_em,
     temCapa: !!v.capa_r2_key && !v.arquivo_apagado_em,
   }));
+}
+
+export interface VideoParaPostar {
+  id: string;
+  n: number;
+  nome: string | null;
+  headline: string;
+  legenda: string;
+  hashtags: string;
+  postadoEm: string | null;
+  temArquivo: boolean;
+  temCapa: boolean;
+}
+export interface GrupoVideos {
+  sessaoId: string;
+  produto: string;
+  data: string;
+  videos: VideoParaPostar[];
+}
+
+/** Aba Vídeos: os aprovados da creator, agrupados por gravação (mais recente primeiro). */
+export async function videosDaCreator(creatorId: string): Promise<GrupoVideos[]> {
+  const sb = await criarClienteServidor();
+  const { data: vs } = await sb
+    .from("videos")
+    .select("id, n, nome, sessao_id, textos, postado_em, r2_key, capa_r2_key, arquivo_apagado_em")
+    .eq("creator_id", creatorId)
+    .eq("status", "aprovado")
+    .is("deleted_at", null)
+    .limit(2000);
+  if (!vs?.length) return [];
+  const ids = [...new Set(vs.map((v) => v.sessao_id))];
+  const { data: ss } = await sb.from("sessoes").select("id, created_at, config, produto_id").in("id", ids).is("deleted_at", null);
+  const pids = [...new Set((ss ?? []).map((s) => s.produto_id).filter((x): x is string => !!x))];
+  const { data: ps } = pids.length ? await sb.from("produtos").select("id, nome").in("id", pids) : { data: [] };
+  const nomeProduto = new Map((ps ?? []).map((p) => [p.id, p.nome as string]));
+  const grupos = new Map<string, GrupoVideos>();
+  for (const s of ss ?? []) {
+    const cfg = (s.config ?? {}) as { produto_nome?: unknown };
+    grupos.set(s.id, {
+      sessaoId: s.id,
+      produto: (s.produto_id && nomeProduto.get(s.produto_id)) || (typeof cfg.produto_nome === "string" ? cfg.produto_nome : "Gravação"),
+      data: s.created_at,
+      videos: [],
+    });
+  }
+  for (const [i, v] of vs.entries()) {
+    const t = textosDe(v.textos);
+    grupos.get(v.sessao_id)?.videos.push({
+      id: v.id,
+      n: v.n ?? i + 1,
+      nome: v.nome,
+      headline: atual(t.headline),
+      legenda: atual(t.legenda),
+      hashtags: atual(t.hashtags),
+      postadoEm: v.postado_em,
+      temArquivo: !!v.r2_key && !v.arquivo_apagado_em,
+      temCapa: !!v.capa_r2_key && !v.arquivo_apagado_em,
+    });
+  }
+  return [...grupos.values()]
+    .filter((g) => g.videos.length)
+    .map((g) => ({ ...g, videos: g.videos.sort((a, b) => a.n - b.n) }))
+    .sort((a, b) => b.data.localeCompare(a.data));
 }

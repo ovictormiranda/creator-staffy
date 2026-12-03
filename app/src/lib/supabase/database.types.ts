@@ -1003,6 +1003,18 @@ export type Database = {
         Args: { p_creator: string }
         Returns: { id: string; sessao_id: string; produto: string; nome: string; tamanho: number; criado_em: string }[]
       }
+      worker_vivo: {
+        Args: Record<PropertyKey, never>
+        Returns: string | null
+      }
+      avisos_job_pendentes: {
+        Args: Record<PropertyKey, never>
+        Returns: { job_id: string; tipo: string; sessao_id: string; creator_id: string; produto: string; n_videos: number; motivo: string | null; destinatarios: string[] }[]
+      }
+      marcar_aviso_job: {
+        Args: { p_job: string }
+        Returns: boolean
+      }
       pausa_revisao: {
         Args: { p_sessao: string; p_pausar: boolean }
         Returns: undefined

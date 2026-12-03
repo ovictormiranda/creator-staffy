@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import unicodedata
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -108,13 +109,24 @@ def _parecido(x: str, y: str) -> bool:
     return SequenceMatcher(None, x, y).ratio() >= 0.7
 
 
+_NUMEROS = {"um": "1", "uma": "1", "dois": "2", "duas": "2", "tres": "3", "quatro": "4", "cinco": "5", "seis": "6",
+            "sete": "7", "oito": "8", "nove": "9", "dez": "10"}  # fmt: skip
+
+
+def _palavras(texto: str) -> list[str]:
+    """Sem acento e com número em algarismo: o Whisper escreve "3" para "três" e "prêmio" para "premium"."""
+    sem = "".join(ch for ch in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(ch))
+    return [_NUMEROS.get(p, p) for p in _w.findall(sem)]
+
+
 def palavras_conferem(esperado: str, ouvido: str) -> bool:
-    a, b = _w.findall(esperado.lower()), _w.findall(ouvido.lower())
+    a, b = _palavras(esperado), _palavras(ouvido)
     if not a or not b:
         return False
     ja, jb = "".join(a), "".join(b)
     inicio = a[:1] == b[:1] or a[:2] == b[1:3] or _parecido(ja[:8], jb[:8])
-    fim = a[-1:] == b[-1:] or a[-1] in b[-3:] or _parecido(ja[-8:], jb[-8:])
+    # palavra final curta ("3") só confere exata: senão "por 3" vs "por" passaria pelas 8 letras do fim
+    fim = a[-1] in b[-3:] or (len(a[-1]) >= 3 and (_parecido(a[-1], b[-1]) or _parecido(ja[-8:], jb[-8:])))
     return inicio and fim
 
 

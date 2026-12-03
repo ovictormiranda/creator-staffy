@@ -47,6 +47,16 @@ def test_palavras():
     assert not c.palavras_conferem("Corre no carrinho laranja", "Corre no carrinho")
 
 
+def test_palavras_conferem_numero_por_extenso_e_acento():
+    # reteste da Clea, 03/12: barrados por engano
+    assert c.palavras_conferem("Amiga, tudo bem? Leva aqui por três", "Amiga, tudo bem? Leva aqui por 3.")
+    assert c.palavras_conferem(
+        "Essa t-shirt é de algodão penteado premium.", "Essa t-shirt é de algodão penteado prêmio."
+    )
+    assert c.palavras_conferem("São 2 cores lindas", "São duas cores lindas")
+    assert not c.palavras_conferem("Leva aqui por três", "Leva aqui por")
+
+
 def test_checar_palavras_com_modelo_falso(video, tmp_path):
     falso = SimpleNamespace(transcribe=lambda *a, **k: ([SimpleNamespace(text=" vestido é lindo")], None))
     assert c.checar_palavras(video(dur=1.0), "Esse vestido é lindo", falso, tmp_path).startswith(

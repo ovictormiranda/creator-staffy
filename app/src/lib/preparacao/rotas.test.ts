@@ -26,6 +26,8 @@ function montar(o: { papel?: string; roteiro?: boolean; mandar?: boolean; salvar
     nomeDoProduto: vi.fn(async (id: string) => (id === P ? "Blusa" : null)),
     criarAvulso: vi.fn(async () => S),
     brutos: vi.fn(async () => [{ id: "b1", nome: "IMG_1.MOV", tamanho: 1000, status: "enviado" as const, ordem: 1 }]),
+    marcarBoa: vi.fn(async () => true),
+    paraLixeira: vi.fn(async () => true),
     ler: vi.fn(async (id: string) => (id === S ? { id: S, status: "gravando", config: {}, roteiro: {}, tempos: {}, updated_at: "v9" } : null)),
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
@@ -147,5 +149,22 @@ describe("brutos da sessão", () => {
     const r = await tratarSessao("brutos", pedido("brutos", { id: S }), montar({ papel: "mentora" }));
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ brutos: [{ id: "b1", nome: "IMG_1.MOV", tamanho: 1000, status: "enviado", ordem: 1 }] });
+  });
+});
+
+describe("takes do 07c2", () => {
+  const B = "33333333-3333-4333-8333-333333333333";
+  it("boa: marca no servidor; mentora não pode", async () => {
+    const d = montar();
+    expect((await tratarSessao("boa", pedido("boa", { brutoId: B, boa: true }), d)).status).toBe(200);
+    expect(d.marcarBoa).toHaveBeenCalledWith(B, true);
+    expect((await tratarSessao("boa", pedido("boa", { brutoId: B, boa: true }), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+  it("lixeira: tira um bruto enviado; inexistente 404", async () => {
+    const d = montar();
+    expect((await tratarSessao("lixeira", pedido("lixeira", { brutoId: B }), d)).status).toBe(200);
+    expect(d.paraLixeira).toHaveBeenCalledWith(B);
+    d.paraLixeira = vi.fn(async () => false);
+    expect((await tratarSessao("lixeira", pedido("lixeira", { brutoId: B }), d)).status).toBe(404);
   });
 });

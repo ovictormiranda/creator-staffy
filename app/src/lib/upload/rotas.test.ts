@@ -55,6 +55,18 @@ describe("iniciar", () => {
     expect((await tratarUpload("iniciar", pedido("iniciar", iniciar()), montar({ status: "bruto" }).deps)).status).toBe(200);
   });
 
+  it("07c2: aceita a sessão gravando e grava a marca do take que veio junto", async () => {
+    const take = { jeito: 1, cenario: 1, parte: "gancho", k: "g3", n: "G3", tentativa: 2, boa: false };
+    const { deps } = montar({ status: "gravando" });
+    const r = await tratarUpload("iniciar", pedido("iniciar", iniciar({ nome: "c1-gancho-G3-t2.mp4", take })), deps);
+    expect(r.status).toBe(200);
+    expect(deps.brutos.criar).toHaveBeenCalledWith(expect.objectContaining({ meta: { take } }));
+    expect((await tratarUpload("iniciar", pedido("iniciar", iniciar({ take: { ...take, extra: 1 } })), montar({ status: "gravando" }).deps)).status).toBe(400);
+    const sem = montar({ status: "bruto" });
+    await tratarUpload("iniciar", pedido("iniciar", iniciar()), sem.deps);
+    expect(sem.deps.brutos.criar).toHaveBeenCalledWith(expect.objectContaining({ meta: {} }));
+  });
+
   it("cria o envio e o bruto, com a chave gerada no servidor", async () => {
     const { deps, r2 } = montar();
     const r = await tratarUpload("iniciar", pedido("iniciar", iniciar()), deps);
@@ -62,7 +74,7 @@ describe("iniciar", () => {
     expect(await r.json()).toEqual({ brutoId: B, tamanhoParte: 67108864, partes: 32 });
     expect(r2.criarEnvio).toHaveBeenCalledWith(`c/${C}/raw/${S}/${B}.mov`, "video/quicktime");
     expect(deps.brutos.criar).toHaveBeenCalledWith({
-      id: B, creatorId: C, sessaoId: S, nome: "IMG_0001.MOV", tamanho: 2 * GB, chave: `c/${C}/raw/${S}/${B}.mov`, uploadId: "up", ordem: 1,
+      id: B, creatorId: C, sessaoId: S, nome: "IMG_0001.MOV", tamanho: 2 * GB, chave: `c/${C}/raw/${S}/${B}.mov`, uploadId: "up", ordem: 1, meta: {},
     });
   });
 

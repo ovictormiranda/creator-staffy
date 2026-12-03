@@ -1,5 +1,6 @@
 import type { Logger } from "pino";
 import { z } from "zod";
+import { esquemaMarcaTake } from "@/lib/gravacao/tentativas";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
 import type { R2 } from "@/lib/r2/cliente";
 import { chaveBruto, extensaoDeVideo } from "@/lib/r2/chaves";
@@ -27,7 +28,7 @@ export interface DepsUpload {
   /** Sessão em que quem está logado pode escrever (dona ou operador), com a etapa e se há pedido de edição na fila; ou null. */
   sessaoComEscrita(sessaoId: string): Promise<{ creatorId: string; status?: string; pedidoNaFila?: boolean } | null>;
   brutos: {
-    criar(b: { id: string; creatorId: string; sessaoId: string; nome: string; tamanho: number; chave: string; uploadId: string; ordem: number }): Promise<void>;
+    criar(b: { id: string; creatorId: string; sessaoId: string; nome: string; tamanho: number; chave: string; uploadId: string; ordem: number; meta: Record<string, unknown> }): Promise<void>;
     ler(id: string): Promise<BrutoLido | null>;
     marcar(id: string, status: "enviado" | "falhou"): Promise<void>;
   };
@@ -44,6 +45,8 @@ const esquemas = {
     tamanho: z.number().int(),
     tipo: z.string().max(100),
     ordem: z.number().int().min(1).max(999),
+    // 07c2: take gravado pelo app (cenário, parte, tentativa…); o servidor guarda em meta.take
+    take: esquemaMarcaTake.optional(),
   }),
   assinar: z.object({ brutoId: id, partes: z.array(z.number().int()).min(1).max(MAX_LINKS_POR_PEDIDO) }),
   estado: z.object({ brutoId: id }),
@@ -98,13 +101,14 @@ async function iniciar(d: z.infer<typeof esquemas.iniciar>, deps: DepsUpload): P
   }
   const sessao = await deps.sessaoComEscrita(d.sessaoId);
   if (!sessao) return naoEncontrado();
-  // 07c1: arquivo novo só com a sessão esperando o bruto, ou já mandada com o pedido ainda na fila
-  if (!(sessao.status === "bruto" || (sessao.status === "gravado" && sessao.pedidoNaFila))) return json(409, { erro: "etapa" });
+  // 07c1: arquivo novo com a sessão esperando o bruto, ou já mandada com o pedido ainda na fila;
+  // 07c2: também durante a gravação (cada take do app é registrado ao parar)
+  if (!(sessao.status === "gravando" || sessao.status === "bruto" || (sessao.status === "gravado" && sessao.pedidoNaFila))) return json(409, { erro: "etapa" });
   const brutoId = deps.novoId();
   const chave = chaveBruto(sessao.creatorId, d.sessaoId, brutoId, d.nome);
   const tipo = d.tipo.toLowerCase() || (ext === "mov" ? "video/quicktime" : "video/mp4");
   const uploadId = await deps.r2.criarEnvio(chave, tipo);
-  await deps.brutos.criar({ id: brutoId, creatorId: sessao.creatorId, sessaoId: d.sessaoId, nome: d.nome, tamanho: d.tamanho, chave, uploadId, ordem: d.ordem });
+  await deps.brutos.criar({ id: brutoId, creatorId: sessao.creatorId, sessaoId: d.sessaoId, nome: d.nome, tamanho: d.tamanho, chave, uploadId, ordem: d.ordem, meta: d.take ? { take: d.take } : {} });
   const partes = totalDePartes(d.tamanho);
   deps.log.info({ evento: "upload_iniciado", brutoId, partes });
   return json(200, { brutoId, tamanhoParte: TAMANHO_PARTE, partes });

@@ -1,6 +1,7 @@
 import type { Logger } from "pino";
 import { z } from "zod";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
+import type { MarcaTake } from "@/lib/gravacao/tentativas";
 import { novaSessao, novaSessaoUnica, separar, type SessaoNova } from "./sessao";
 import type { Curadoria, RoteiroProduto, Sessao } from "./tipos";
 
@@ -50,6 +51,10 @@ export interface DepsSessao {
   criarAvulso(creatorId: string, a: { produtoId: string | null; produtoNome: string; pedido: PedidoAvulso }): Promise<string>;
   ler(id: string): Promise<LinhaConflito | null>;
   brutos(sessaoId: string): Promise<BrutoDaSessao[]>;
+  /** 07c2: marca (ou desmarca) a tentativa boa e desmarca as outras do mesmo take; false se o bruto não existe. */
+  marcarBoa(brutoId: string, boa: boolean): Promise<boolean>;
+  /** 07c2: manda um bruto enviado para a lixeira; false se não achou. */
+  paraLixeira(brutoId: string): Promise<boolean>;
   log: Pick<Logger, "info" | "warn" | "error">;
 }
 export interface BrutoDaSessao {
@@ -58,13 +63,14 @@ export interface BrutoDaSessao {
   tamanho: number;
   status: "enviando" | "enviado" | "falhou";
   ordem: number;
+  take?: MarcaTake;
 }
 export interface PedidoAvulso {
   o_que: { cortes: boolean; audio: boolean; textos: boolean; curto: boolean };
   obs: string;
 }
-export type AcaoSessao = "criar" | "salvar" | "mandar" | "editado" | "avulso" | "ler" | "brutos";
-export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar", "mandar", "editado", "avulso", "ler", "brutos"];
+export type AcaoSessao = "criar" | "salvar" | "mandar" | "editado" | "avulso" | "ler" | "brutos" | "boa" | "lixeira";
+export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar", "mandar", "editado", "avulso", "ler", "brutos", "boa", "lixeira"];
 
 const id = z.uuid();
 const objeto = z.record(z.string(), z.unknown());
@@ -109,6 +115,8 @@ const esquemas = {
     .refine((a) => !!a.produtoId || !!a.nome),
   ler: z.object({ id }),
   brutos: z.object({ id }),
+  boa: z.object({ brutoId: id, boa: z.boolean() }),
+  lixeira: z.object({ brutoId: id }),
 };
 
 /**
@@ -131,6 +139,13 @@ export async function tratarSessao(acao: AcaoSessao, req: Request, deps: DepsSes
     if (acao === "brutos") return json(200, { brutos: await deps.brutos((lido.dados as { id: string }).id) });
     if (creator.papel === "mentora") return json(403, { erro: "sem_permissao" });
 
+    if (acao === "boa") {
+      const b = lido.dados as { brutoId: string; boa: boolean };
+      return (await deps.marcarBoa(b.brutoId, b.boa)) ? json(200, { ok: true }) : json(404, { erro: "nao_encontrado" });
+    }
+    if (acao === "lixeira") {
+      return (await deps.paraLixeira((lido.dados as { brutoId: string }).brutoId)) ? json(200, { ok: true }) : json(404, { erro: "nao_encontrado" });
+    }
     if (acao === "mandar") {
       const jobId = await deps.mandar((lido.dados as { id: string }).id);
       if (!jobId) return json(409, { erro: "sem_bruto" });

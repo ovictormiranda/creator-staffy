@@ -5,6 +5,7 @@ import type { Json } from "@/lib/supabase/database.types";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { curadoria, roteiroAtual } from "./consultas";
 import type { DepsMontagem } from "./montagem";
+import type { MarcaTake } from "@/lib/gravacao/tentativas";
 import type { DepsSessao, LinhaConflito } from "./rotas";
 
 /** Tudo com o cliente de quem está logado: o RLS e as funções do banco decidem o acesso. */
@@ -103,12 +104,45 @@ export function depsSessaoReais(): DepsSessao {
       const supabase = await criarClienteServidor();
       const { data } = await supabase
         .from("brutos")
-        .select("id, nome, tamanho_bytes, status, ordem")
+        .select("id, nome, tamanho_bytes, status, ordem, meta")
         .eq("sessao_id", sessaoId)
         .is("deleted_at", null)
         .is("na_lixeira_em", null)
         .order("ordem");
-      return (data ?? []).map((b) => ({ id: b.id, nome: b.nome ?? "bruto", tamanho: Number(b.tamanho_bytes ?? 0), status: b.status as "enviando" | "enviado" | "falhou", ordem: b.ordem }));
+      return (data ?? []).map((b) => {
+        const take = (b.meta as { take?: MarcaTake } | null)?.take;
+        return { id: b.id, nome: b.nome ?? "bruto", tamanho: Number(b.tamanho_bytes ?? 0), status: b.status as "enviando" | "enviado" | "falhou", ordem: b.ordem, ...(take ? { take } : {}) };
+      });
+    },
+    async marcarBoa(brutoId, boa) {
+      // leitura e escrita com o cliente de quem está logado: o RLS só deixa quem grava na creator
+      const supabase = await criarClienteServidor();
+      const { data: alvo } = await supabase.from("brutos").select("id, sessao_id, meta").eq("id", brutoId).is("deleted_at", null).maybeSingle();
+      const take = (alvo?.meta as { take?: MarcaTake } | null)?.take;
+      if (!alvo || !take) return false;
+      const { data: irmaos } = await supabase.from("brutos").select("id, meta").eq("sessao_id", alvo.sessao_id).is("deleted_at", null);
+      for (const b of irmaos ?? []) {
+        const t = (b.meta as { take?: MarcaTake } | null)?.take;
+        if (!t || t.k !== take.k) continue;
+        const nova = b.id === brutoId ? boa : false;
+        if (t.boa === nova) continue;
+        const { error } = await supabase.from("brutos").update({ meta: { ...(b.meta as object), take: { ...t, boa: nova } } as Json }).eq("id", b.id);
+        if (error) throw error;
+      }
+      return true;
+    },
+    async paraLixeira(brutoId) {
+      const supabase = await criarClienteServidor();
+      const { data, error } = await supabase
+        .from("brutos")
+        .update({ na_lixeira_em: new Date().toISOString() })
+        .eq("id", brutoId)
+        .eq("status", "enviado")
+        .is("deleted_at", null)
+        .is("na_lixeira_em", null)
+        .select("id");
+      if (error) throw error;
+      return (data?.length ?? 0) > 0;
     },
     log: childLogger({ rota: "api/sessao" }),
   };

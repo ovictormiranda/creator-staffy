@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { childLogger } from "@/lib/logger";
 import { r2DoAmbiente } from "@/lib/r2/servidor";
+import type { Json } from "@/lib/supabase/database.types";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { DepsUpload } from "./rotas";
@@ -46,6 +47,7 @@ export function depsUploadReais(): DepsUpload {
           r2_key: b.chave,
           upload_id: b.uploadId,
           ordem: b.ordem,
+          meta: b.meta as Json,
           status: "enviando",
         });
         if (error) throw new Error("não deu para registrar o bruto");

@@ -20,6 +20,7 @@ export interface DepsVideos {
   postar(videoIds: string[], em: string | null): Promise<number>;
   iniciar(sessaoId: string): Promise<void>;
   concluir(sessaoId: string): Promise<void>;
+  pausa(sessaoId: string, pausar: boolean): Promise<void>;
   contextoIa(videoId: string, campo: Campo): Promise<ContextoIaVideo | null>;
   registrarIa(creatorId: string): Promise<boolean>;
   chamar(modelo: string, prompt: string, limiteMs: number, maxTokens: number): Promise<string>;
@@ -28,8 +29,8 @@ export interface DepsVideos {
   log: { info(o: object): void; error(o: object): void };
 }
 
-export type AcaoVideos = "revisar" | "textos" | "postar" | "iniciar" | "concluir" | "ia";
-export const ACOES_VIDEOS: readonly AcaoVideos[] = ["revisar", "textos", "postar", "iniciar", "concluir", "ia"];
+export type AcaoVideos = "revisar" | "textos" | "postar" | "iniciar" | "concluir" | "pausa" | "ia";
+export const ACOES_VIDEOS: readonly AcaoVideos[] = ["revisar", "textos", "postar", "iniciar", "concluir", "pausa", "ia"];
 
 const id = z.uuid();
 /** Dia que existe e não está no futuro (um dia de folga para o fuso). */
@@ -46,6 +47,7 @@ const esquemas = {
   postar: z.strictObject({ videoIds: z.array(id).min(1).max(200), dia: z.iso.date().refine(diaValido).nullable() }),
   iniciar: z.strictObject({ sessaoId: id }),
   concluir: z.strictObject({ sessaoId: id }),
+  pausa: z.strictObject({ sessaoId: id, pausar: z.boolean() }),
   ia: z.strictObject({ videoId: id, campo }),
 };
 
@@ -80,6 +82,7 @@ export async function tratarVideos(acao: AcaoVideos, req: Request, deps: DepsVid
     else if (acao === "postar") return json(200, { mudaram: await deps.postar(d.videoIds, d.dia ? dataDoPost(d.dia) : null) });
     else if (acao === "iniciar") await deps.iniciar(d.sessaoId);
     else if (acao === "concluir") await deps.concluir(d.sessaoId);
+    else if (acao === "pausa") await deps.pausa(d.sessaoId, d.pausar);
     else {
       if (!deps.temIa()) return json(503, { erro: "ia_indisponivel" });
       const ctx = await deps.contextoIa(d.videoId, d.campo);

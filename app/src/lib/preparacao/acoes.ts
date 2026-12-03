@@ -107,6 +107,8 @@ function tempoDe(ini: unknown, fimEtapa: unknown, pausas: [number, number | null
 export const tempoPreparo = (s: Sessao, agora: number) => tempoDe(s.prep_ini, s.prep_fim, s.pausas?.prep, agora);
 /** Tempo de gravação em ms, descontando as pausas (etMs(s, "rec") do protótipo). */
 export const tempoGravacao = (s: Sessao, agora: number) => tempoDe(s.rec_ini, s.rec_fim, s.pausas?.rec, agora);
+/** Tempo de revisão em ms, descontando as pausas (etMs(s, "val") do protótipo). */
+export const tempoRevisao = (s: Sessao, agora: number) => tempoDe(s.val_ini, s.val_fim, s.pausas?.val, agora);
 
 export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
   const s = structuredClone(entrada);

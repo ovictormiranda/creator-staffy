@@ -26,3 +26,32 @@ BEGIN
   RESET ROLE;
   ASSERT (SELECT na_lixeira_em FROM brutos WHERE id = b) IS NOT NULL, 'a dona põe';
 END $$;
+
+-- 07d: pausa do cronômetro da revisão
+DO $$
+DECLARE
+  dona uuid := 'aaaaaaaa-0000-0000-0000-0000000000ea';
+  ment uuid := 'aaaaaaaa-0000-0000-0000-0000000000ed';
+  ca uuid; s uuid; l jsonb; erro text;
+BEGIN
+  INSERT INTO auth.users (id, email) VALUES (dona, 'de@t'), (ment, 'me@t');
+  INSERT INTO creators (nome) VALUES ('A15') RETURNING id INTO ca;
+  INSERT INTO membros VALUES (ca, dona, 'dona'), (ca, ment, 'mentora');
+  INSERT INTO sessoes (creator_id, status, config) VALUES (ca, 'validando', '{"pausas":{"prep":[[1,2]]}}') RETURNING id INTO s;
+  PERFORM testes.como(dona);
+  PERFORM pausa_revisao(s, true);
+  PERFORM pausa_revisao(s, true);
+  RESET ROLE;
+  l := (SELECT config #> '{pausas,val}' FROM sessoes WHERE id = s);
+  ASSERT jsonb_array_length(l) = 1 AND l -> 0 -> 1 = 'null'::jsonb, 'abre uma pausa só';
+  ASSERT (SELECT config #> '{pausas,prep}' FROM sessoes WHERE id = s) = '[[1,2]]'::jsonb, 'não mexe nas outras pausas';
+  PERFORM testes.como(dona);
+  PERFORM pausa_revisao(s, false);
+  RESET ROLE;
+  l := (SELECT config #> '{pausas,val}' FROM sessoes WHERE id = s);
+  ASSERT jsonb_typeof(l -> 0 -> 1) = 'number', 'fecha a pausa';
+  PERFORM testes.como(ment);
+  erro := testes.falha(format('SELECT pausa_revisao(%L, true)', s));
+  ASSERT erro IS NOT NULL, 'mentora não pausa';
+  RESET ROLE;
+END $$;

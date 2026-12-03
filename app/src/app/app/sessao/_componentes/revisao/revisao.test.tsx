@@ -10,6 +10,7 @@ const cliente = vi.hoisted(() => ({
   salvarTextos: vi.fn(async () => ({ ok: true })),
   iniciarRevisao: vi.fn(async () => ({ ok: true })),
   concluirRevisao: vi.fn(async () => ({ ok: true })),
+  pausarRevisao: vi.fn(async () => ({ ok: true })),
   pedirIA: vi.fn(async () => "Gira e balança 💃"),
   postar: vi.fn(),
 }));
@@ -30,7 +31,7 @@ const video = (n: number, extra: Partial<VideoDaSessao> = {}): VideoDaSessao => 
   textos: { headline: { hist: ["Saia linda"], i: 0, alts: ["Gira demais"] }, legenda: slot("Vem ver"), hashtags: slot("#saia #midi") },
   ...extra,
 });
-const sessao = (status: string) => ({ id: "s1", status, val_ini: Date.now() - 5000 }) as unknown as Sessao;
+const sessao = (status: string, extra = {}) => ({ id: "s1", status, val_ini: Date.now() - 5000, ...extra }) as unknown as Sessao;
 const montar = (status = "validando", videos = [video(1), video(2), video(3)], podeEditar = true) => {
   const aoMudarEtapa = vi.fn();
   render(<Revisao sessao={sessao(status)} videos={videos} podeEditar={podeEditar} aoMudarEtapa={aoMudarEtapa} />);
@@ -155,6 +156,24 @@ describe("Revisao", () => {
     expect(cliente.concluirRevisao).toHaveBeenCalledWith("s1");
     expect(recarregar).toHaveBeenCalled();
     expect(screen.getByText("1/2 aprovados · 1 reprovado")).toBeInTheDocument();
+  });
+
+  it("cronômetro desconta as pausas e pausa ao sair da tela", async () => {
+    const agora = Date.now();
+    render(
+      <Revisao
+        sessao={sessao("validando", { val_ini: agora - 3_600_000, pausas: { val: [[agora - 3_500_000, agora - 120_000]] } })}
+        videos={[video(1)]}
+        podeEditar
+        aoMudarEtapa={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Revisão 3:4\d/)).toBeInTheDocument();
+    expect(cliente.pausarRevisao).toHaveBeenCalledWith("s1", false);
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(cliente.pausarRevisao).toHaveBeenLastCalledWith("s1", true);
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
   });
 
   it("mentora só vê", () => {

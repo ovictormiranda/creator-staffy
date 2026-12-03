@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Toast } from "@/design-system";
 import type { Sessao } from "@/lib/preparacao/tipos";
-import { concluirRevisao, iniciarRevisao, pedirIA, salvarRevisao, salvarTextos } from "@/lib/revisao/cliente";
+import { concluirRevisao, iniciarRevisao, pausarRevisao, pedirIA, salvarRevisao, salvarTextos } from "@/lib/revisao/cliente";
 import type { VideoDaSessao } from "@/lib/revisao/consultas";
 import { anterior, CAMPOS, comIA, contagens, copiarLegenda, editar, proximoPendente, trocar, type Campo, type Slot } from "@/lib/revisao/regras";
 import { salvarNoIphone } from "@/lib/revisao/salvar";
+import { tempoRevisao } from "@/lib/preparacao/acoes";
 import { mmss } from "../formato";
 import { CampoTexto } from "./CampoTexto";
 import { Decisao } from "./Decisao";
@@ -71,6 +72,27 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
   useEffect(() => {
     ultimos.current = videos;
   }, [videos]);
+
+  // cronômetro da sessão: pausa no servidor quando ela sai da tela e volta quando ela volta (como no protótipo)
+  const sid = sessao.id;
+  useEffect(() => {
+    if (!revisando) return;
+    const pausa = (p: boolean) =>
+      void pausarRevisao(sid, p)
+        .then(() => !p && aoMudarEtapa())
+        .catch(() => {});
+    const ver = () => pausa(document.visibilityState === "hidden");
+    pausa(false);
+    document.addEventListener("visibilitychange", ver);
+    const sair = () => pausa(true);
+    window.addEventListener("pagehide", sair);
+    return () => {
+      document.removeEventListener("visibilitychange", ver);
+      window.removeEventListener("pagehide", sair);
+      pausa(true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao entrar e sair da revisão
+  }, [revisando, sid]);
 
   useEffect(() => {
     const ver = () => (document.visibilityState === "hidden" ? relogio.pausar() : relogio.retomar());
@@ -187,7 +209,6 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
 
   const n = contagens(videos);
   const resumo = `${n.aprovados}/${videos.length} aprovados${n.reprovados ? ` · ${plural(n.reprovados, "reprovado", "reprovados")}` : ""}`;
-  const valIni = typeof (sessao as unknown as { val_ini?: unknown }).val_ini === "number" ? (sessao as unknown as { val_ini: number }).val_ini : null;
 
   if (st === "gravado") {
     return (
@@ -218,7 +239,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
       <div className="rev-topo">
         <h2 className="h3">Vídeos</h2>
         <span className="caption">{resumo}</span>
-        {st === "validando" && valIni ? <span className="prep-cronometro">Revisão {mmss(Math.max(0, agora - valIni))}</span> : null}
+        {st === "validando" ? <span className="prep-cronometro">Revisão {mmss(tempoRevisao(sessao, agora))}</span> : null}
       </div>
 
       <nav className="rev-bolinhas" aria-label="Vídeos da sessão">

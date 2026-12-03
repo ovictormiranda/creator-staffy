@@ -41,6 +41,10 @@ export function depsVideosReais(): DepsVideos {
       const sb = await criarClienteServidor();
       falhou((await sb.rpc("concluir_revisao", { p_sessao: sessaoId })).error);
     },
+    async pausa(sessaoId, pausar) {
+      const sb = await criarClienteServidor();
+      falhou((await sb.rpc("pausa_revisao", { p_sessao: sessaoId, p_pausar: pausar })).error);
+    },
     async contextoIa(videoId, campo) {
       const sb = await criarClienteServidor();
       const { data: v } = await sb.from("videos").select("creator_id, sessao_id, fala, textos").eq("id", videoId).maybeSingle();

@@ -18,6 +18,7 @@ function montar(papel = "dona") {
     postar: vi.fn(async () => 1),
     iniciar: vi.fn(async () => {}),
     concluir: vi.fn(async () => {}),
+    pausa: vi.fn(async () => {}),
     contextoIa: vi.fn(async () => ({ creatorId: "c", nicho: "moda", produto: "Saia midi", fala: "olha o balanço", atual: "Saia linda", vistos: ["Saia linda"], edicoes: [{ antes: "a", depois: "b" }] })),
     registrarIa: vi.fn(async () => true),
     chamar: vi.fn(async () => '{"texto":"Gira e balança 💃"}'),
@@ -38,6 +39,8 @@ describe("rotas dos vídeos", () => {
     expect(d.textos).toHaveBeenCalledWith(V, "headline", { hist: ["a", "b"], i: 1 }, { acao: "editar", antes: "a", depois: "b" });
     expect(await st("iniciar", { sessaoId: S }, d)).toBe(200);
     expect(await st("concluir", { sessaoId: S }, d)).toBe(200);
+    expect(await st("pausa", { sessaoId: S, pausar: true }, d)).toBe(200);
+    expect(d.pausa).toHaveBeenCalledWith(S, true);
   });
 
   it("postar converte o dia para meio-dia de Brasília; null desmarca", async () => {

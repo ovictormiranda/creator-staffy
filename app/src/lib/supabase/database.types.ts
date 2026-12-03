@@ -1003,6 +1003,10 @@ export type Database = {
         Args: { p_creator: string }
         Returns: { id: string; sessao_id: string; produto: string; nome: string; tamanho: number; criado_em: string }[]
       }
+      pausa_revisao: {
+        Args: { p_sessao: string; p_pausar: boolean }
+        Returns: undefined
+      }
       donas_com_liberaveis: {
         Args: Record<PropertyKey, never>
         Returns: { creator_id: string; user_id: string; aviso_espaco_em: string | null; bytes: number }[]

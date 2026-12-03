@@ -85,3 +85,64 @@ def revisar_folha(ia: IA, folha: Path) -> tuple[bool, str]:
     )
     r = ia.json(p, Folha, imagens=[folha])
     return r.ok, r.problema
+
+
+class TrechoCena(BaseModel):
+    de: int | None = None
+    ate: int | None = None
+    depois_de: int | None = None
+    antes_de: int | None = None
+
+
+class Cenas(BaseModel):
+    cenas: list[TrechoCena | None]
+
+
+def alinhar_cenas(ia: IA, beats: list[dict], frases: list[dict]) -> list[tuple[str, float, float, str] | None]:
+    """08b, vídeo único gravado num bruto longo: para cada cena, o trecho da tentativa que fica — a ÚLTIMA, ou a que
+    vem logo depois de "essa é a boa" (a frase "essa é a boa" não entra). Devolve (fonte, s, e, texto) ou None."""
+    cenas = "\n".join(f"{n + 1}. {b.get('cena', '')}: {b.get('o_que', '')}" for n, b in enumerate(beats))
+    linhas = "\n".join(f'[{f["i"]}] ({f["fonte"]} {f["s"]:.1f}–{f["e"]:.1f}s) "{f["texto"]}"' for f in frases)
+    p = (
+        "Você edita um vídeo único de uma creator de TikTok Shop: um roteiro de cenas, gravado num arquivo só, "
+        "com várias tentativas de cada cena.\n"
+        f"Cenas, na ordem:\n{cenas}\n\nFrases transcritas (índice, arquivo, tempo, texto):\n{linhas}\n\n"
+        "Para cada cena, diga qual trecho usar: a ÚLTIMA tentativa dela, ou a que vem logo depois de ela dizer "
+        '"essa é a boa" (essa frase não entra). Cena falada: {"de": i, "ate": j} (frases i a j, no mesmo arquivo). '
+        'Cena sem fala (só imagem): {"depois_de": i, "antes_de": j} (o intervalo entre duas frases do mesmo arquivo). '
+        "Se a cena não aparece na gravação: null. Na dúvida, null.\n"
+        'Formato: {"cenas": [<uma entrada por cena, na ordem>]}'
+    )
+    por_i = {f["i"]: f for f in frases}
+
+    def validar(o: Cenas) -> str | None:
+        if len(o.cenas) != len(beats):
+            return f"são {len(beats)} cenas, uma entrada para cada"
+        for c in o.cenas:
+            if c is None:
+                continue
+            if c.de is not None and c.ate is not None:
+                a, b = por_i.get(c.de), por_i.get(c.ate)
+                if not a or not b or c.de > c.ate or a["fonte"] != b["fonte"]:
+                    return "de/ate precisam ser índices listados, em ordem e do mesmo arquivo"
+            elif c.depois_de is not None and c.antes_de is not None:
+                a, b = por_i.get(c.depois_de), por_i.get(c.antes_de)
+                if not a or not b or c.depois_de >= c.antes_de or a["fonte"] != b["fonte"]:
+                    return "depois_de/antes_de precisam ser índices listados, em ordem e do mesmo arquivo"
+            else:
+                return 'cada cena é {"de","ate"}, {"depois_de","antes_de"} ou null'
+        return None
+
+    r = ia.json(p, Cenas, validar=validar, max_tokens=1200)
+    out: list[tuple[str, float, float, str] | None] = []
+    for c in r.cenas:
+        if c is None:
+            out.append(None)
+        elif c.de is not None and c.ate is not None:
+            fs = [por_i[k] for k in range(c.de, c.ate + 1) if k in por_i]
+            out.append((fs[0]["fonte"], fs[0]["s"], fs[-1]["e"], " ".join(f["texto"] for f in fs)))
+        else:
+            a, b = por_i[c.depois_de], por_i[c.antes_de]
+            s, e = round(a["e"] + 0.1, 3), round(b["s"] - 0.1, 3)
+            out.append((a["fonte"], s, e, "") if e - s >= 0.5 else None)
+    return out

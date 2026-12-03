@@ -23,6 +23,10 @@ BEGIN
   ASSERT erro IS NOT NULL, 'inserir numa creator alheia deveria falhar';
   erro := testes.falha(format('INSERT INTO testes_aparelho (creator_id, aparelho_id, aparelho, resultado) VALUES (%L, %L, %L, %L)', ca, repeat('x', 65), 'x', '{}'));
   ASSERT erro IS NOT NULL, 'aparelho_id longo demais deveria falhar';
+  erro := testes.falha(format('INSERT INTO testes_aparelho (creator_id, aparelho_id, aparelho, resultado) VALUES (%L, %L, %L, %L)', ca, 'x', 'x', jsonb_build_object('lixo', repeat('x', 40000))));
+  ASSERT erro IS NOT NULL, 'resultado enorme deveria falhar';
+  erro := testes.falha(format('INSERT INTO testes_aparelho (creator_id, aparelho_id, aparelho, resultado) VALUES (%L, %L, %L, %L)', ca, 'x', 'x', '[1,2]'));
+  ASSERT erro IS NOT NULL, 'resultado que não é objeto deveria falhar';
 
   -- 2. mentora também testa o próprio aparelho
   PERFORM testes.como(ment);

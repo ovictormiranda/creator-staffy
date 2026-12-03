@@ -5,6 +5,7 @@ import type { Ambiente, AoVivo, Camera, Gravacao } from "./tipos";
 
 type Medidas = { largura: number; altura: number; duracaoS: number };
 export type JanelaAberta = { fechar(): void; aberta(): boolean; botoes(): string[] };
+export type JanelaPreparada = JanelaAberta & { video: HTMLVideoElement; entrar(): Promise<void> };
 type VideoWebkit = HTMLVideoElement & {
   webkitSupportsPresentationMode?: (modo: string) => boolean;
   webkitSetPresentationMode?: (modo: string) => void;
@@ -16,22 +17,34 @@ const curto = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice
 
 export async function abrirCamera(md: MediaDevices | undefined = globalThis.navigator?.mediaDevices): Promise<{ camera: Camera; stream: MediaStream | null }> {
   if (!md?.getUserMedia) return { camera: { estado: "nao_suportado" }, stream: null };
+  const pedido = restricoesDaCamera();
+  let microfone: Camera["microfone"];
+  let stream: MediaStream;
   try {
-    const stream = await md.getUserMedia(restricoesDaCamera());
-    const faixa = stream.getVideoTracks()[0];
-    const s = faixa.getSettings();
-    const c = faixa.getCapabilities?.() as { width?: { max?: number }; height?: { max?: number }; frameRate?: { max?: number } } | undefined;
-    const camera: Camera = { estado: "ok", largura: s.width, altura: s.height, qps: s.frameRate };
-    if (c?.width?.max) camera.maxLargura = c.width.max;
-    if (c?.height?.max) camera.maxAltura = c.height.max;
-    if (c?.frameRate?.max) camera.maxQps = c.frameRate.max;
-    return { camera, stream };
+    try {
+      stream = await md.getUserMedia(pedido);
+    } catch (e) {
+      // sem microfone (ou negado) não pode passar por câmera ruim: tenta só o vídeo
+      const nome = (e as { name?: string }).name;
+      if (nome !== "NotAllowedError" && nome !== "NotFoundError" && nome !== "NotReadableError") throw e;
+      stream = await md.getUserMedia({ video: pedido.video });
+      microfone = nome === "NotAllowedError" ? "negado" : "nao_suportado";
+    }
   } catch (e) {
     const nome = (e as { name?: string }).name;
     if (nome === "NotAllowedError" || nome === "SecurityError") return { camera: { estado: "negado" }, stream: null };
     if (nome === "NotFoundError" || nome === "OverconstrainedError" || nome === "NotReadableError") return { camera: { estado: "nao_suportado" }, stream: null };
     return { camera: { estado: "erro", erro: curto(e) }, stream: null };
   }
+  const faixa = stream.getVideoTracks()[0];
+  const s = faixa.getSettings();
+  const c = faixa.getCapabilities?.() as { width?: { max?: number }; height?: { max?: number }; frameRate?: { max?: number } } | undefined;
+  const camera: Camera = { estado: "ok", largura: s.width, altura: s.height, qps: s.frameRate };
+  if (c?.width?.max) camera.maxLargura = c.width.max;
+  if (c?.height?.max) camera.maxAltura = c.height.max;
+  if (c?.frameRate?.max) camera.maxQps = c.frameRate.max;
+  if (microfone) camera.microfone = microfone;
+  return { camera, stream };
 }
 
 /** Lê largura, altura e duração do arquivo gravado (o que o aparelho gravou de verdade). */
@@ -91,13 +104,14 @@ export function suportaJanela(doc: Document = document, video?: HTMLVideoElement
 
 /**
  * Janelinha flutuante: o iPhone só deixa vídeo por cima de outros apps, então o conteúdo é desenhado num
- * canvas e vira o vídeo (mudo, quase invisível, mas na tela: o iOS pausa vídeo que não vê).
+ * canvas e vira um vídeo mudo. Tudo é preparado antes (o vídeo já tocando, visível na tela como prévia),
+ * para o toque em "Abrir" só pedir a janelinha, sem esperar nada: o iPhone exige o gesto na hora.
  */
-export async function abrirJanela(
+export async function prepararJanela(
   desenhar: (ctx: CanvasRenderingContext2D, t: number) => void,
   doc: Document = document,
   sessao: MediaSession | undefined = globalThis.navigator?.mediaSession,
-): Promise<JanelaAberta> {
+): Promise<JanelaPreparada> {
   const canvas = doc.createElement("canvas") as HTMLCanvasElement & { captureStream(qps?: number): MediaStream };
   canvas.width = 960;
   canvas.height = 540;
@@ -110,9 +124,7 @@ export async function abrirJanela(
   video.muted = true;
   video.playsInline = true;
   video.setAttribute("playsinline", "");
-  Object.assign(video.style, { position: "fixed", bottom: "0", right: "0", width: "2px", height: "2px", opacity: "0.01", pointerEvents: "none" });
   video.srcObject = stream;
-  doc.body.appendChild(video);
   const relogio = setInterval(quadro, 250);
   const tocados: string[] = [];
   for (const b of BOTOES) {
@@ -123,7 +135,18 @@ export async function abrirJanela(
     }
   }
   const d = doc as Document & { pictureInPictureElement?: unknown; exitPictureInPicture?: () => Promise<void> };
-  const janela: JanelaAberta = {
+  await video.play().catch(() => {});
+  return {
+    video,
+    entrar() {
+      if (d.pictureInPictureEnabled && video.requestPictureInPicture) return video.requestPictureInPicture().then(() => {});
+      try {
+        video.webkitSetPresentationMode?.("picture-in-picture");
+        return Promise.resolve();
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    },
     aberta: () => d.pictureInPictureElement === video || video.webkitPresentationMode === "picture-in-picture",
     botoes: () => [...tocados],
     fechar() {
@@ -141,15 +164,6 @@ export async function abrirJanela(
       video.remove();
     },
   };
-  try {
-    await video.play();
-    if (d.pictureInPictureEnabled && video.requestPictureInPicture) await video.requestPictureInPicture();
-    else video.webkitSetPresentationMode?.("picture-in-picture");
-  } catch (e) {
-    janela.fechar();
-    throw e;
-  }
-  return janela;
 }
 
 export async function lerAmbiente(nav: Navigator = navigator, win: Window = window): Promise<Ambiente> {

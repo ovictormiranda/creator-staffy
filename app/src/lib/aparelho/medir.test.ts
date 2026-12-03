@@ -1,4 +1,4 @@
-import { abrirCamera, abrirJanela, aoVivo, gravarAmostra, lerAmbiente, pararTudo, suportaJanela } from "./medir";
+import { abrirCamera, aoVivo, gravarAmostra, lerAmbiente, pararTudo, prepararJanela, suportaJanela } from "./medir";
 
 function faixa(settings: Record<string, number>, caps?: Record<string, { max: number }>) {
   return { kind: "video", stop: vi.fn(), getSettings: () => settings, ...(caps ? { getCapabilities: () => caps } : {}) };
@@ -21,6 +21,13 @@ describe("abrirCamera", () => {
   it("sem getCapabilities segue sem o máximo", async () => {
     const md = { getUserMedia: async () => streamCom(faixa({ width: 1280, height: 720, frameRate: 30 })) } as unknown as MediaDevices;
     expect((await abrirCamera(md)).camera).toEqual({ estado: "ok", largura: 1280, altura: 720, qps: 30 });
+  });
+  it("microfone negado não derruba a câmera: tenta só o vídeo e anota o microfone", async () => {
+    const s = streamCom(faixa({ width: 1280, height: 720, frameRate: 30 }));
+    const md = { getUserMedia: vi.fn(async (c: MediaStreamConstraints) => { if (c.audio) throw erroDom("NotAllowedError"); return s; }) } as unknown as MediaDevices;
+    const r = await abrirCamera(md);
+    expect(r.camera).toEqual({ estado: "ok", largura: 1280, altura: 720, qps: 30, microfone: "negado" });
+    expect(r.stream).toBe(s);
   });
   it("permissão negada vira negado, sem câmera vira não suportado", async () => {
     const negado = await abrirCamera({ getUserMedia: async () => { throw erroDom("NotAllowedError"); } } as unknown as MediaDevices);
@@ -105,32 +112,42 @@ describe("janela flutuante", () => {
     return { doc, video, canvas, tracks };
   }
 
-  it("abre a janelinha, anota os botões tocados e fecha tudo", async () => {
-    const { doc, canvas, tracks } = docFalso();
+  it("prepara antes do toque e entra na janelinha sem esperar nada (o iPhone exige o gesto)", async () => {
+    const { doc, video, canvas, tracks } = docFalso();
     const handlers: Record<string, (() => void) | null> = {};
     const ms = { setActionHandler: (n: string, h: (() => void) | null) => { handlers[n] = h; } } as unknown as MediaSession;
     const desenhar = vi.fn();
-    const j = await abrirJanela(desenhar, doc as unknown as Document, ms);
+    const h = await prepararJanela(desenhar, doc as unknown as Document, ms);
     expect(canvas.width).toBe(960);
     expect(canvas.height).toBe(540);
     expect(desenhar).toHaveBeenCalled();
-    expect(j.aberta()).toBe(true);
+    expect(video.play).toHaveBeenCalled();
+    expect(h.video).toBe(video);
+    expect(h.aberta()).toBe(false);
+    const p = h.entrar();
+    expect(video.requestPictureInPicture).toHaveBeenCalled();
+    await p;
+    expect(h.aberta()).toBe(true);
     handlers.nexttrack?.();
     handlers.seekforward?.();
     handlers.nexttrack?.();
-    expect(j.botoes()).toEqual(["nexttrack", "seekforward"]);
-    j.fechar();
+    expect(h.botoes()).toEqual(["nexttrack", "seekforward"]);
+    h.fechar();
     expect(doc.exitPictureInPicture).toHaveBeenCalled();
     expect(tracks[0].stop).toHaveBeenCalled();
     expect(handlers.nexttrack).toBeNull();
   });
 
-  it("se a janelinha não abre, desfaz tudo e avisa", async () => {
+  it("se a janelinha não abre, avisa e deixa tentar de novo", async () => {
     const { doc, video, tracks } = docFalso();
+    const original = video.requestPictureInPicture;
     video.requestPictureInPicture = vi.fn(async () => { throw new Error("sem gesto"); });
-    await expect(abrirJanela(() => {}, doc as unknown as Document, undefined)).rejects.toThrow("sem gesto");
-    expect(tracks[0].stop).toHaveBeenCalled();
-    expect(video.remove).toHaveBeenCalled();
+    const h = await prepararJanela(() => {}, doc as unknown as Document, undefined);
+    await expect(h.entrar()).rejects.toThrow("sem gesto");
+    expect(tracks[0].stop).not.toHaveBeenCalled();
+    video.requestPictureInPicture = original;
+    await h.entrar();
+    expect(h.aberta()).toBe(true);
   });
 });
 

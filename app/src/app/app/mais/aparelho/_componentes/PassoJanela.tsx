@@ -17,11 +17,20 @@ const NUMEROS: [RespostaNumero, string][] = [["sim", "Sim"], ["parou", "Parou"],
 /** Passo 3: a janelinha por cima do app Câmera. Só a pessoa vê se ela ficou; o app mede o resto. */
 export function PassoJanela({ suporta, janela, abrindo, aoAbrir, aoResponder }: Props) {
   if (!suporta) return <p className="body-sm aparelho-res">Este aparelho não abre a janelinha flutuante.</p>;
-  if (janela?.estado === "erro") return <p className="body-sm aparelho-res">A janelinha não abriu{janela.erro ? ` (${janela.erro})` : ""}.</p>;
+  if (janela?.estado === "erro") {
+    return (
+      <>
+        <p className="body-sm aparelho-res">A janelinha não abriu{janela.erro ? ` (${janela.erro})` : ""}.</p>
+        <Button variant="secondary" size="auto" onClick={aoAbrir} disabled={abrindo}>
+          Tentar de novo
+        </Button>
+      </>
+    );
+  }
   if (!janela?.abriu) {
     return (
       <Button variant="secondary" size="auto" onClick={aoAbrir} disabled={abrindo}>
-        {abrindo ? "Abrindo…" : "Abrir a janelinha"}
+        Abrir a janelinha
       </Button>
     );
   }

@@ -23,3 +23,14 @@ it("fica com o mais recente por pessoa e aparelho, mais novos primeiro", () => {
   ]);
   expect(l[0].selos).toContain("janela ficou");
 });
+
+it("pula linhas que não têm o formato do teste (gravadas fora do app)", () => {
+  const l = maisRecentes(
+    [
+      { user_id: "u1", aparelho_id: "a1", aparelho: "iPhone", criado_em: "2026-12-02T10:00:00Z", resultado: { versao: 1 } },
+      { user_id: "u1", aparelho_id: "a2", aparelho: "iPad", criado_em: "2026-12-02T11:00:00Z", resultado: R },
+    ],
+    () => "Vanessa",
+  );
+  expect(l.map((t) => t.aparelho)).toEqual(["iPad"]);
+});

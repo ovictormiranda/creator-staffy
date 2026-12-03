@@ -1,4 +1,5 @@
 import { resumo } from "./capacidades";
+import { esquemaResultado } from "./esquema";
 import type { Resultado } from "./tipos";
 
 export interface TesteListado {
@@ -22,6 +23,8 @@ export interface LinhaTeste {
 export function maisRecentes(linhas: LinhaTeste[], nomeDe: (userId: string) => string): TesteListado[] {
   const vistos = new Map<string, LinhaTeste>();
   for (const l of linhas) {
+    // inserida por fora do app (direto na API): fora do formato, não entra na lista
+    if (!esquemaResultado.safeParse(l.resultado).success) continue;
     const k = `${l.user_id}|${l.aparelho_id}`;
     const atual = vistos.get(k);
     if (!atual || l.criado_em > atual.criado_em) vistos.set(k, l);

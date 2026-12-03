@@ -10,6 +10,8 @@ export interface Camera {
   maxLargura?: number;
   maxAltura?: number;
   maxQps?: number;
+  /** Só quando o microfone falhou e a câmera abriu sem ele. */
+  microfone?: Estado;
   erro?: string;
 }
 

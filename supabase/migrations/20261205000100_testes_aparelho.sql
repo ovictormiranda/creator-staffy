@@ -14,7 +14,8 @@ CREATE TABLE public.testes_aparelho (
   user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users (id) ON DELETE CASCADE,
   aparelho_id text NOT NULL CHECK (char_length(aparelho_id) BETWEEN 1 AND 64),
   aparelho text NOT NULL CHECK (char_length(aparelho) BETWEEN 1 AND 120),
-  resultado jsonb NOT NULL,
+  -- objeto pequeno: a rota já valida o formato; isto barra lixo gravado direto pela API
+  resultado jsonb NOT NULL CHECK (jsonb_typeof(resultado) = 'object' AND pg_column_size(resultado) < 16384),
   criado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX testes_aparelho_creator ON public.testes_aparelho (creator_id, criado_em DESC);

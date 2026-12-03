@@ -1,6 +1,7 @@
 """Configuração do worker, lida das variáveis de ambiente."""
 
 import os
+import socket
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -37,6 +38,13 @@ class WorkerConfig:
     whisper_large_dir: Path
     whisper_small_dir: Path
     work_dir: Path
+    worker_id: str = "mac"
+    poll_s: float = 15.0
+    modelo: str = "claude-haiku-5-5"
+    modelo_imagem: str = "claude-sonnet-5-5"
+    ffmpeg: str = "ffmpeg"
+    ffprobe: str = "ffprobe"
+    paralelo: int = 4
 
 
 def load_config(env: Mapping[str, str] = os.environ) -> WorkerConfig:
@@ -54,4 +62,11 @@ def load_config(env: Mapping[str, str] = os.environ) -> WorkerConfig:
         whisper_large_dir=Path(env["WHISPER_LARGE_DIR"]),
         whisper_small_dir=Path(env["WHISPER_SMALL_DIR"]),
         work_dir=Path(env["WORK_DIR"]),
+        worker_id=env.get("WORKER_ID") or socket.gethostname(),
+        poll_s=float(env.get("POLL_S") or 15),
+        modelo=env.get("ANTHROPIC_MODEL") or "claude-haiku-5-5",
+        modelo_imagem=env.get("ANTHROPIC_MODEL_IMAGEM") or "claude-sonnet-5-5",
+        ffmpeg=env.get("FFMPEG") or "ffmpeg",
+        ffprobe=env.get("FFPROBE") or "ffprobe",
+        paralelo=int(env.get("PARALELO") or max(1, (os.cpu_count() or 2) // 2)),
     )

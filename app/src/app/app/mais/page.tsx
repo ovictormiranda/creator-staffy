@@ -7,16 +7,19 @@ import { creatorAtual } from "@/lib/estudio/servidor";
 import { BotaoSair } from "../_componentes/BotaoSair";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { brutosParaEditar } from "@/lib/preparacao/fila";
+import { testesDaCreator } from "@/lib/aparelho/consultas";
 import { Avisos } from "./_componentes/Avisos";
 import { BrutosParaEditar } from "./_componentes/BrutosParaEditar";
 import { LinkAgenda } from "./_componentes/LinkAgenda";
+import { TestesDosAparelhos } from "./_componentes/TestesDosAparelhos";
 import { trocarCreator } from "./acoes";
 
 export const metadata: Metadata = { title: "Mais", robots: { index: false, follow: false } };
 
 async function Conteudo() {
   const [usuario, lista, atual] = await Promise.all([exigirUsuario(), minhasCreators(), creatorAtual()]);
-  const fila = atual?.papel === "operador" ? await brutosParaEditar(atual.id) : null;
+  const operador = atual?.papel === "operador";
+  const [fila, testes] = operador ? await Promise.all([brutosParaEditar(atual.id), testesDaCreator(atual.id)]) : [null, null];
   const token = atual ? (await criarClienteAdmin().rpc("token_feed", { p_user: usuario.id, p_creator: atual.id })).data ?? null : null;
   return (
     <main className="app-pagina">
@@ -34,6 +37,7 @@ async function Conteudo() {
         </Card>
       ) : null}
       {fila ? <BrutosParaEditar pedidos={fila} /> : null}
+      {testes ? <TestesDosAparelhos testes={testes} /> : null}
       <Card>
         <h2 className="h3">Testar meu aparelho</h2>
         <p className="body-sm" style={{ color: "var(--text-2)", margin: "var(--space-2) 0 var(--space-3)" }}>

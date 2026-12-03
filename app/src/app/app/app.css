@@ -146,3 +146,10 @@
 .hoje-pendentes .h3 { margin: 0; }
 .hoje-pendentes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .hoje-pendentes li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+
+/* Mais → Testes dos aparelhos (07c0) */
+.testes-aparelhos { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-4); }
+.testes-aparelhos p { margin: 0; }
+.testes-selos { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
+.aparelho-detalhe { margin: var(--space-2) 0 0; padding-left: 1.2em; color: var(--muted); display: grid; gap: var(--space-1); }
+.aparelho-ua { word-break: break-all; font-size: var(--text-caption); }

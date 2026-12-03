@@ -7,7 +7,7 @@
   <array>
     <string>/bin/bash</string>
     <string>-lc</string>
-    <string>cd "__WORKER__" &amp;&amp; set -a &amp;&amp; source "__SECRETS__" &amp;&amp; set +a &amp;&amp; exec "__UV__" run staffy-worker rodar</string>
+    <string>cd "__APP__" &amp;&amp; set -a &amp;&amp; source "__SECRETS__" &amp;&amp; set +a &amp;&amp; PYTHONUNBUFFERED=1 exec "__UV__" run --frozen staffy-worker rodar</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>

@@ -29,6 +29,7 @@ def rodar_laco(cfg, banco, processar: Callable[[dict], None], dormir=time.sleep,
                 pass
             fim.wait(SINAL_S)
 
+    print(f"worker {cfg.worker_id} ligado (versão {_versao()})", flush=True)
     banco.sinal(cfg.worker_id, _versao())  # antes do 1º claim: senão o próprio job parado volta para a fila
     threading.Thread(target=sinal, daemon=True).start()
     try:
@@ -43,9 +44,13 @@ def rodar_laco(cfg, banco, processar: Callable[[dict], None], dormir=time.sleep,
 
 
 def processar_um(job: dict, banco, processar: Callable[[dict], None]) -> None:
+    print(f"job {job['id']}: começou (tentativa {job.get('tentativas')})", flush=True)
     try:
         processar(job)
+        print(f"job {job['id']}: terminou", flush=True)
     except ErroDefinitivo as e:
+        print(f"job {job['id']}: precisa de ajuda: {e}", flush=True)
         banco.falhou(job["id"], str(e), True)
     except Exception as e:
+        print(f"job {job['id']}: falhou ({type(e).__name__}: {e})", flush=True)
         banco.falhou(job["id"], f"{type(e).__name__}: {e}\n{traceback.format_exc(limit=3)}", False)

@@ -19,5 +19,8 @@ def test_instalar_seco_mostra_o_plist_com_os_caminhos():
     raiz = Path(__file__).parent.parent
     r = subprocess.run(["bash", str(raiz / "scripts/instalar.sh"), "--seco"], capture_output=True, text=True)
     assert r.returncode == 0
-    assert "staffy-worker rodar" in r.stdout and str(raiz) in r.stdout and "__" not in r.stdout
-    assert "_secrets/credentials.env" in r.stdout and "dados/worker/worker.log" in r.stdout
+    assert "staffy-worker rodar" in r.stdout and "__" not in r.stdout
+    # fora de Documentos: o macOS não deixa o launchd ler lá
+    assert "Library/Application Support/CreatorStaffy/worker" in r.stdout
+    assert "Application Support/CreatorStaffy/credentials.env" in r.stdout and "CreatorStaffy/logs/worker.log" in r.stdout
+    assert "_secrets" not in r.stdout

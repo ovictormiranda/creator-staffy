@@ -18,7 +18,7 @@ O worker pega os pedidos de "Mandar para edição", edita sozinho e publica os v
    - `WHISPER_LARGE_DIR` e `WHISPER_SMALL_DIR`: as pastas `whisper-large` e `whisper-small` que já estão em `creatoros` (só leitura);
    - `WORK_DIR`: `…/creatorstaffy/dados/worker/trabalho`;
    - opcionais: `WORKER_ID` (padrão: nome do Mac), `PARALELO` (vídeos ao mesmo tempo; padrão metade dos núcleos), `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_IMAGEM`.
-3. `worker/scripts/instalar.sh` — confere tudo (`staffy-worker check-config`) e liga. Logs: `dados/worker/worker.log` e `worker.err`.
+3. `bash worker/scripts/instalar.sh` — o macOS não deixa um serviço em segundo plano ler Documentos, então o script copia o worker, os modelos do Whisper e uma cópia do `credentials.env` (só o seu usuário lê) para `~/Library/Application Support/CreatorStaffy`, confere tudo (`check-config`, com uma leitura no Supabase e no bucket) e liga. Mudou alguma chave ou o código: rode de novo. Logs: `~/Library/Application Support/CreatorStaffy/logs/worker.log` e `worker.err`.
 4. Para desligar: `worker/scripts/instalar.sh --parar`. Para trocar de ambiente: `WORKER_AMBIENTE=prod` (ou `staging`) no `credentials.env` e o `instalar.sh` de novo. Os nomes aceitos por ambiente estão em `worker/.env.example`; o `check-config` mostra qual nome foi usado em cada variável (nunca o valor).
 5. Teste de referência (sem banco nem R2, com os brutos reais de `creatoros`): `cd worker && set -a && source ../_secrets/credentials.env && set +a && uv run staffy-worker referencia clea` (também `vestido-estampado`, `morcego`, `vestido-longo`). Retoma se for interrompido; o relatório fica em `WORK_DIR/referencia/<nome>.json`.
 

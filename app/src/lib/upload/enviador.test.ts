@@ -178,3 +178,20 @@ describe("enviarArquivo", () => {
     expect(abortada).toBe(true);
   });
 });
+
+describe("07c2", () => {
+  it("espera liberar antes de cada parte e manda a marca do take no iniciar", async () => {
+    const sv = servidorFalso();
+    let solta: () => void = () => {};
+    let liberadas = 0;
+    const liberado = vi.fn(() => (liberadas++ === 0 ? new Promise<void>((r) => (solta = r)) : Promise.resolve()));
+    const take = { jeito: 1 as const, cenario: 1, parte: "gancho" as const, k: "g1", n: "G1", tentativa: 1, boa: false };
+    const p = enviarArquivo(arquivo(), base({ api: sv.api, enviarParte: sv.enviarParte, guardado: guardadoFalso(), paralelo: 1, liberado, take }));
+    await new Promise((r) => setTimeout(r, 5));
+    expect(sv.enviadas).toEqual([]);
+    expect(sv.chamadas[0]).toMatchObject({ acao: "iniciar", corpo: { take } });
+    solta();
+    await p;
+    expect(sv.enviadas).toEqual([1, 2, 3, 4]);
+  });
+});

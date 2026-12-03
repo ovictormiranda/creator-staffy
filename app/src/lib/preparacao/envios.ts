@@ -1,6 +1,7 @@
 // Fila de envios do bruto, fora da tela: continua subindo se ela trocar de aba no app, e a tela que voltar
 // mostra o andamento. Um arquivo de cada vez; o mesmo arquivo nunca sobe duas vezes ao mesmo tempo.
 import { enviarArquivo, ErroApi, marcaDe, MENSAGEM_FALHA } from "@/lib/upload/enviador";
+import type { MarcaTake } from "@/lib/gravacao/tentativas";
 import { listarBrutos, tirarBruto } from "./brutos";
 import type { BrutoDaSessao } from "./rotas";
 
@@ -24,10 +25,13 @@ export interface DepsEnvios {
   travarTela?(): Promise<Trava | null>;
 }
 
-const chaveDe = (sessaoId: string, nome: string, tamanho: number) => `${sessaoId}:${nome}:${tamanho}`;
+export const chaveDe = (sessaoId: string, nome: string, tamanho: number) => `${sessaoId}:${nome}:${tamanho}`;
 
 export function criarGerenciador(deps: DepsEnvios) {
-  const itens = new Map<string, Envio & { arquivo: File }>();
+  const itens = new Map<string, Envio & { arquivo: File; take?: MarcaTake; aoEnviar?: () => void | Promise<void> }>();
+  // 07c2: pausa durante a gravação de um take (a parte em curso termina; a próxima espera)
+  let pausa: { promessa: Promise<void>; soltar(): void } | null = null;
+  const liberado = () => pausa?.promessa ?? Promise.resolve();
   const ouvintes = new Set<() => void>();
   const cache = new Map<string, Envio[]>();
   let rodando = false;
@@ -70,10 +74,13 @@ export function criarGerenciador(deps: DepsEnvios) {
           sessaoId: proximo.sessaoId,
           ordem,
           guardado: deps.guardado,
+          liberado,
+          ...(proximo.take ? { take: proximo.take } : {}),
           aoProgredir: (a, t) => mudar(proximo.chave, { pct: Math.round((a / t) * 100) }),
         });
         itens.delete(proximo.chave);
         avisar();
+        await Promise.resolve(proximo.aoEnviar?.()).catch(() => {});
         // registro de retomada perdido (aba privada, Safari x app na tela de início): o envio antigo fica pela metade
         const depois = await deps.listar(proximo.sessaoId).catch(() => [] as BrutoDaSessao[]);
         for (const b of depois) {
@@ -100,15 +107,25 @@ export function criarGerenciador(deps: DepsEnvios) {
   }
 
   return {
-    adicionar(sessaoId: string, arquivos: File[]) {
+    adicionar(sessaoId: string, arquivos: File[], opcoes?: { take?: MarcaTake; aoEnviar?: () => void | Promise<void> }) {
       for (const f of arquivos) {
         const chave = chaveDe(sessaoId, f.name, f.size);
         const ja = itens.get(chave);
         if (ja && ja.estado !== "falhou") continue;
-        itens.set(chave, { chave, sessaoId, nome: f.name, tamanho: f.size, estado: "esperando", pct: 0, arquivo: f });
+        itens.set(chave, { chave, sessaoId, nome: f.name, tamanho: f.size, estado: "esperando", pct: 0, arquivo: f, take: opcoes?.take, aoEnviar: opcoes?.aoEnviar });
       }
       avisar();
       void processar();
+    },
+    pausar() {
+      if (pausa) return;
+      let soltar = () => {};
+      const promessa = new Promise<void>((r) => (soltar = r));
+      pausa = { promessa, soltar };
+    },
+    retomar() {
+      pausa?.soltar();
+      pausa = null;
     },
     tentarDeNovo(sessaoId: string, chave: string) {
       if (itens.get(chave)?.estado === "falhou") mudar(chave, { estado: "esperando", pct: 0, erro: undefined });

@@ -1,5 +1,6 @@
 // Envio do bruto direto do aparelho para o R2, em partes, com retomada. Roda no navegador.
 // O servidor (/api/upload/*) cria o envio, assina cada parte e conclui; aqui só cortamos o arquivo e mandamos.
+import type { MarcaTake } from "@/lib/gravacao/tentativas";
 
 export const MENSAGEM_FALHA = "Não deu para enviar. Confira a internet e tente de novo.";
 export const MENSAGEM_CANCELADO = "Envio cancelado.";
@@ -20,6 +21,10 @@ export interface OpcoesEnvio {
   esperar?: (ms: number) => Promise<void>;
   guardado?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
   sinal?: AbortSignal;
+  /** 07c2: esperado antes de cada parte (a fila pausa enquanto ela grava um take). */
+  liberado?(): Promise<void>;
+  /** 07c2: marca do take gravado pelo app, mandada no iniciar. */
+  take?: MarcaTake;
 }
 
 export class ErroApi extends Error {
@@ -31,7 +36,7 @@ export class ErroApi extends Error {
   }
 }
 
-async function apiPadrao(acao: string, corpo: unknown): Promise<unknown> {
+export async function apiUpload(acao: string, corpo: unknown): Promise<unknown> {
   const resp = await fetch(`/api/upload/${acao}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -84,7 +89,7 @@ function guardadoPadrao(): OpcoesEnvio["guardado"] {
  * chamar de novo com o mesmo arquivo consulta o que o R2 já recebeu e manda só as partes que faltam.
  */
 export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise<{ brutoId: string }> {
-  const api = opcoes.api ?? apiPadrao;
+  const api = opcoes.api ?? apiUpload;
   const enviarParte = opcoes.enviarParte ?? enviarParteXhr;
   const semProgressoMs = opcoes.semProgressoMs ?? 60_000;
   const esperar = opcoes.esperar ?? esperarPadrao;
@@ -141,6 +146,7 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
       tamanho: arquivo.size,
       tipo: arquivo.type,
       ordem: opcoes.ordem,
+      ...(opcoes.take ? { take: opcoes.take } : {}),
     })) as { brutoId: string; tamanhoParte: number };
     brutoId = r.brutoId;
     tamanhoParte = r.tamanhoParte;
@@ -163,6 +169,8 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
   async function mandar(n: number): Promise<void> {
     for (let tentativa = 1; ; tentativa++) {
       if (cancelado() || falhou) return;
+      await opcoes.liberado?.();
+      if (cancelado()) return;
       try {
         const { urls } = (await api("assinar", { brutoId: id, partes: [n] })) as { urls: { n: number; url: string }[] };
         andamento.set(n, 0);

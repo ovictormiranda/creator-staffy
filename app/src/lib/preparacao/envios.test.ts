@@ -98,4 +98,26 @@ describe("gerenciador de envios", () => {
     expect(ouvinte).toHaveBeenCalled();
     sair();
   });
+
+  it("07c2: pausada, nada começa até retomar; o take vai junto e aoEnviar roda depois de enviado", async () => {
+    const { g, deps } = montar();
+    const aoEnviar = vi.fn();
+    const take = { jeito: 1 as const, cenario: 1, parte: "gancho" as const, k: "g1", n: "G1", tentativa: 1, boa: false };
+    g.pausar();
+    g.adicionar(S, [arq("c1-gancho-G1-t1.mp4", 10)], { take, aoEnviar });
+    await tick();
+    expect(deps.enviar).toHaveBeenCalledTimes(1);
+    const opcoes = (deps.enviar as ReturnType<typeof vi.fn>).mock.calls[0][1];
+    expect(opcoes.take).toEqual(take);
+    let liberou = false;
+    void opcoes.liberado().then(() => (liberou = true));
+    await tick();
+    expect(liberou).toBe(false);
+    g.retomar();
+    await tick();
+    expect(liberou).toBe(true);
+    await tick();
+    expect(aoEnviar).toHaveBeenCalled();
+  });
 });
+

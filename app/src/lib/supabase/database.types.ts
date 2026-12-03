@@ -518,6 +518,7 @@ export type Database = {
       }
       jobs: {
         Row: {
+          rodada: number
           motivo: string | null
           created_at: string
           creator_id: string
@@ -539,6 +540,7 @@ export type Database = {
           worker: string | null
         }
         Insert: {
+          rodada?: number
           motivo?: string | null
           created_at?: string
           creator_id: string
@@ -557,6 +559,7 @@ export type Database = {
           worker?: string | null
         }
         Update: {
+          rodada?: number
           motivo?: string | null
           created_at?: string
           creator_id?: string
@@ -1003,6 +1006,18 @@ export type Database = {
       reeditar_sessao: {
         Args: { p_sessao: string; p_motivo: string }
         Returns: string
+      }
+      liberar_video: {
+        Args: { p_video: string }
+        Returns: undefined
+      }
+      descartar_video: {
+        Args: { p_video: string; p_motivo: string | null }
+        Returns: undefined
+      }
+      tentar_de_novo: {
+        Args: { p_job: string }
+        Returns: undefined
       }
       iniciar_revisao: {
         Args: { p_sessao: string }

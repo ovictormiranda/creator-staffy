@@ -1,0 +1,57 @@
+import json
+import subprocess
+
+from staffy_worker.itens import Item
+from staffy_worker.planejar import Video
+from staffy_worker.render import duracao_video, render_todos, render_trecho
+
+
+def info(f):
+    j = json.loads(
+        subprocess.run(
+            ["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(f)], capture_output=True, text=True
+        ).stdout
+    )
+    v = next(s for s in j["streams"] if s["codec_type"] == "video")
+    a = next(s for s in j["streams"] if s["codec_type"] == "audio")
+    return v, a
+
+
+def loudness(f):
+    r = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(f), "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+    ).stderr
+    return float(json.loads(r[r.rindex("{") : r.rindex("}") + 1])["input_i"])
+
+
+def test_trecho_no_formato_final(video, tmp_path):
+    src = video(dur=2.0)
+    out = render_trecho(Item(0, "G", "A", "b", 0.2, 1.4, "x"), 1, src, tmp_path / "t" / "c000z.mp4")
+    v, a = info(out)
+    assert (v["width"], v["height"], v["codec_name"], v["codec_tag_string"]) == (1080, 1920, "hevc", "hvc1")
+    assert (
+        v["r_frame_rate"] == "30/1" and a["codec_name"] == "aac" and a["channels"] == 2 and a["sample_rate"] == "48000"
+    )
+    assert abs(float(a["duration"]) - float(v["duration"])) <= 0.05
+    assert (tmp_path / "t" / "v" / "c000z.mp4").exists()
+
+
+def test_video_de_tres_trechos_sincronizado_e_retomavel(video, tmp_path):
+    srcs = {"b": video("b.mp4", dur=3.0), "c": video("c.mp4", dur=3.0, cor="red", tom_hz=660)}
+    itens = [
+        Item(0, "G", "A", "b", 0.1, 1.0, "x"),
+        Item(1, "M", "A", "c", 0.5, 1.6, "y"),
+        Item(2, "F", "A", "b", 1.5, 2.4, "z"),
+    ]
+    plano = [Video(1, "mesmo", [0, 1, 2], [0, 1, 0], "AAA", 2.9)]
+    out = render_todos(plano, itens, srcs, tmp_path / "job", 2)[1]
+    v, a = info(out)
+    soma = sum(duracao_video(tmp_path / "job" / "trechos" / n) for n in ["c000.mp4", "c001z.mp4", "c002.mp4"])
+    assert abs(float(v["duration"]) - soma) <= 1 / 30 + 0.01
+    assert abs(float(a["duration"]) - float(v["duration"])) <= 0.1  # sync barra só acima de 150 ms
+    assert abs(loudness(out) + 14) <= 1
+    antes = out.stat().st_mtime
+    render_todos(plano, itens, srcs, tmp_path / "job", 2)
+    assert out.stat().st_mtime == antes

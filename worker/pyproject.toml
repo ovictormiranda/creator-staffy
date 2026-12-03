@@ -36,6 +36,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+ignore = ["E741"]  # I, W, P: nomes curtos herdados dos scripts do protótipo
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

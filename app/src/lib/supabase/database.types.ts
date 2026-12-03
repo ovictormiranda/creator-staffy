@@ -822,6 +822,44 @@ export type Database = {
           },
         ]
       }
+      testes_aparelho: {
+        Row: {
+          aparelho: string
+          aparelho_id: string
+          creator_id: string
+          criado_em: string
+          id: string
+          resultado: Json
+          user_id: string
+        }
+        Insert: {
+          aparelho: string
+          aparelho_id: string
+          creator_id: string
+          criado_em?: string
+          id?: string
+          resultado: Json
+          user_id?: string
+        }
+        Update: {
+          aparelho?: string
+          aparelho_id?: string
+          creator_id?: string
+          criado_em?: string
+          id?: string
+          resultado?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "testes_aparelho_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       videos: {
         Row: {
           arquivo_apagado_em: string | null

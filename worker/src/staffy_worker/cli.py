@@ -21,6 +21,29 @@ def conferir_ambiente(cfg: WorkerConfig, which=shutil.which) -> list[str]:
     return problemas
 
 
+def conferir_conexoes(cfg: WorkerConfig) -> int:
+    """Uma leitura no Supabase (fila) e uma no bucket: chave errada aparece aqui, não no primeiro pedido."""
+    from staffy_worker.banco import Banco
+    from staffy_worker.r2 import R2
+
+    erros = 0
+    try:
+        Banco(cfg.supabase_url, cfg.supabase_service_role_key).rpc("worker_vivo", {})
+        print("Supabase: ok (fila do worker acessível)")
+    except Exception as e:
+        erros += 1
+        print(f"Supabase: falhou ({getattr(getattr(e, 'response', None), 'status_code', type(e).__name__)}). "
+              "Confira a secret key e se a migração do 08a foi aplicada (db push).", file=sys.stderr)  # fmt: skip
+    try:
+        r2 = R2(cfg.r2_account_id, cfg.r2_access_key_id, cfg.r2_secret_access_key, cfg.r2_bucket)
+        r2.s3.list_objects_v2(Bucket=cfg.r2_bucket, MaxKeys=1)
+        print(f"R2: ok (bucket {cfg.r2_bucket})")
+    except Exception as e:
+        erros += 1
+        print(f"R2: falhou ({type(e).__name__}). Confira o token (Object Read & Write neste bucket).", file=sys.stderr)
+    return 4 if erros else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="staffy-worker")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -56,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         _, origem = resolver(os.environ)
         print(f"Configuração ok. Ambiente: {amb} · Supabase {cfg.supabase_url} · bucket {cfg.r2_bucket}", *v)
         print("Variáveis usadas: " + ", ".join(f"{k} ← {n}" for k, n in origem.items() if k != n))
+        return conferir_conexoes(cfg)
         return 0
     from staffy_worker.app import comando  # carrega whisper, R2 etc. só quando precisa
 

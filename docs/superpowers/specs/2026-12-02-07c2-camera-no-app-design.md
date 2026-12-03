@@ -34,7 +34,7 @@ O jeito 3 (roteiro em outra tela, 07c1) continua igual e ela escolhe na hora. O 
 - **Terminar.** "Terminei" leva à tela de envio do 07c1, que agora também lista os takes ainda no aparelho e enviando, e de lá a "Mandar para edição". "Mandar" continua exigindo que nada esteja subindo.
 - **Espaço.** Antes de abrir a câmera o app confere o espaço livre e avisa se houver menos de 2 GB.
 - **Teste do aparelho (ajuste do 07c0).** O rótulo do iPhone passa a usar a versão do Safari (`Version/27` → "iOS 27"), porque o Safari novo congela o sistema em 18.7 no user agent. O detalhe da lista do operador mostra textos legíveis no lugar de `nao_suportado`.
-- **Lixeira dos brutos (preparação).** Os brutos de um vídeo editado vão para a lixeira e são apagados depois de alguns dias, para o 4K caber no plano grátis do R2. Neste plano: nada apaga sozinho. Só fica documentado, e os campos de lixeira continuam prontos para o 07e.
+- **Brutos e espaço (decisão de 03/12, para o 07e).** Bruto nunca é apagado sozinho. Quando o espaço estiver enchendo (hoje 10 GB grátis no R2), ela recebe um aviso e aceita a exclusão de cada bruto. Ao vender, o espaço maior entra no preço da assinatura. Neste plano nada apaga sozinho.
 
 **Não metas**
 - Edição automática, cortes e legendas (plano 08), revisão (07d), regra automática da lixeira (07e).

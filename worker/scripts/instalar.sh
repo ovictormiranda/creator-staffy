@@ -20,7 +20,7 @@ LOGS="$BASE/logs"
 UV="$(command -v uv || echo "$HOME/.local/bin/uv")"
 DESTINO="$HOME/Library/LaunchAgents/com.creatorstaffy.worker.plist"
 ROTULO="gui/$(id -u)/com.creatorstaffy.worker"
-PLIST="$(sed -e "s|__APP__|$APP|g" -e "s|__SECRETS__|$COPIA|g" -e "s|__LOGS__|$LOGS|g" -e "s|__UV__|$UV|g" "$WORKER/launchd/com.creatorstaffy.worker.plist")"
+PLIST="$(sed -e "s|__APP__|${APP}|g" -e "s|__SECRETS__|${COPIA}|g" -e "s|__LOGS__|${LOGS}|g" -e "s|__UV__|${UV}|g" "$WORKER/launchd/com.creatorstaffy.worker.plist")"
 case "${1:-}" in
   --seco) echo "$PLIST"; exit 0 ;;
   --parar) launchctl bootout "$ROTULO" 2>/dev/null || true; rm -f "$DESTINO"; echo "Worker desligado."; exit 0 ;;
@@ -29,7 +29,7 @@ esac
 mkdir -p "$BASE/modelos" "$BASE/trabalho" "$LOGS" "$(dirname "$DESTINO")"
 chmod 700 "$BASE"
 
-echo "Copiando o worker para $APP…"
+echo "Copiando o worker para ${APP}…"
 rsync -a --delete --exclude .venv --exclude __pycache__ --exclude .pytest_cache --exclude .ruff_cache "$WORKER/" "$APP/"
 
 # modelos: lidos do credentials.env (pastas do creatoros), copiados uma vez (rsync só copia o que mudou)

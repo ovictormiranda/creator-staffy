@@ -40,10 +40,10 @@ const paraJob = (j: LinhaJob): JobA => ({
   log: linhasDoLog(j.log),
   barrados: barradosDoLog(j.log),
 });
-const STATUS = new Set(["pendente", "aprovado", "reprovado"]);
+const STATUS = new Set(["pendente", "aprovado", "reprovado", "barrado"]);
 
 /** 07h: só para o operador — o último pedido de edição da sessão, os brutos e o pedido/montagem. */
-export async function detalhesDaSessao(sessaoId: string): Promise<{ job: JobA | null; brutos: BrutoA[]; detalhe: string }> {
+export async function detalhesDaSessao(sessaoId: string): Promise<{ job: JobA | null; brutos: BrutoA[]; detalhe: string; barrados: VideoA[] }> {
   const sb = await criarClienteServidor();
   const [s, bs, js] = await Promise.all([
     sb.from("sessoes").select("tipo, config").eq("id", sessaoId).maybeSingle(),
@@ -51,8 +51,13 @@ export async function detalhesDaSessao(sessaoId: string): Promise<{ job: JobA | 
     sb.from("jobs").select(COLUNAS_JOB).eq("sessao_id", sessaoId).is("deleted_at", null).order("created_at", { ascending: false }).limit(1),
   ]);
   const cfg = (s.data?.config ?? {}) as { modo?: string; pedido?: PedidoAvulso };
+  const job = js.data?.[0] ? paraJob(js.data[0]) : null;
+  const { data: bv } = job
+    ? await sb.from("videos").select("id, n, motivo, capa_r2_key").eq("job_id", job.id).eq("status", "barrado").is("deleted_at", null).is("na_lixeira_em", null).order("n")
+    : { data: [] };
   return {
-    job: js.data?.[0] ? paraJob(js.data[0]) : null,
+    barrados: (bv ?? []).map((v) => ({ id: v.id, sessaoId, jobId: job!.id, n: v.n ?? 0, nome: null, status: "barrado" as const, motivo: v.motivo, postadoEm: null, headline: "", legenda: "", hashtags: "", temArquivo: true, temCapa: !!v.capa_r2_key, criadoEm: "" })),
+    job,
     brutos: (bs.data ?? []).filter((b) => !b.na_lixeira_em).map(paraBruto),
     detalhe: s.data ? detalheDoPedido(s.data.tipo, cfg) : "",
   };
@@ -68,7 +73,7 @@ export async function acervoDaCreator(creatorId: string): Promise<Acervo> {
     lerTudo((de, ate) =>
       sb
         .from("videos")
-        .select("id, sessao_id, job_id, n, nome, status, postado_em, textos, r2_key, capa_r2_key, arquivo_apagado_em, created_at")
+        .select("id, sessao_id, job_id, n, nome, status, motivo, postado_em, textos, r2_key, capa_r2_key, arquivo_apagado_em, created_at")
         .eq("creator_id", creatorId)
         .eq("arquivado", false)
         .is("na_lixeira_em", null)
@@ -96,6 +101,7 @@ export async function acervoDaCreator(creatorId: string): Promise<Acervo> {
         n: v.n ?? i + 1,
         nome: v.nome,
         status: (STATUS.has(v.status) ? v.status : "pendente") as VideoA["status"],
+        motivo: v.motivo,
         postadoEm: v.postado_em,
         headline: atual(t.headline),
         legenda: atual(t.legenda),

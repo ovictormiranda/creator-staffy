@@ -11,6 +11,8 @@ vi.mock("@/lib/upload/enviador", () => ({ enviarArquivo: (...a: unknown[]) => en
 import { envios } from "@/lib/preparacao/envios";
 import { Preparacao } from "./Preparacao";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
+
 const S = "44444444-4444-4444-8444-444444444444";
 const ctx = { roteiro: roteiroExemplo(), curadoria: curadoriaExemplo() };
 const sessao = (extra: Partial<Sessao> = {}): Sessao =>

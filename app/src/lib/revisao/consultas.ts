@@ -35,6 +35,8 @@ export async function videosDaSessao(sessaoId: string, edicao: string | null = n
       .select("id, job_id, n, nome, status, motivo, fala, duracao_s, textos, r2_key, capa_r2_key, arquivo_apagado_em")
       .eq("sessao_id", sessaoId)
       .is("deleted_at", null)
+      .is("na_lixeira_em", null)
+      .neq("status", "barrado") // 08b: barrado só aparece para o operador, nos detalhes técnicos
       .order("n", { ascending: true, nullsFirst: false }),
     sb.from("jobs").select("id, created_at").eq("sessao_id", sessaoId).is("deleted_at", null),
   ]);

@@ -13,6 +13,8 @@ export const ROTULO_ESTADO: Record<EstadoGravacao, string> = {
   precisa_ajuda: "Precisa de ajuda",
 };
 const ANDANDO = new Set(["na_fila", "processando"]);
+/** 08b: o que ela vê — barrado é só do operador até ele liberar. */
+export const paraEla = (v: VideoA): boolean => v.status !== "barrado";
 const porData = (a: { criadoEm: string }, b: { criadoEm: string }) => a.criadoEm.localeCompare(b.criadoEm);
 
 /** Estado de uma gravação na lista de Brutos; null = ainda em preparação (não aparece). */
@@ -22,7 +24,7 @@ export function estadoDaGravacao(s: SessaoA, brutos: BrutoA[], jobs: JobA[], vid
   const ultimoPronto = js.filter((j) => j.status === "pronto").at(-1);
   const ajuda = js.filter((j) => j.status === "precisa_ajuda" || j.status === "erro").at(-1);
   if (ajuda && (!ultimoPronto || ajuda.criadoEm > ultimoPronto.criadoEm)) return "precisa_ajuda";
-  if (videos.some((v) => v.sessaoId === s.id)) return "editado";
+  if (videos.some((v) => v.sessaoId === s.id && paraEla(v))) return "editado";
   if (s.status !== "bruto") return null;
   const bs = brutos.filter((b) => b.sessaoId === s.id);
   return bs.some((b) => b.status === "enviado") && !bs.some((b) => b.status === "enviando") ? "pronto_para_editar" : "falta_enviar";
@@ -49,7 +51,7 @@ export interface Edicao {
 
 /** Edições de uma gravação, na ordem: "sem-job" (Edição 1), depois os jobs com vídeo por data de criação. */
 export function edicoes(sessaoId: string, jobs: JobA[], videos: VideoA[]): Edicao[] {
-  const vs = videos.filter((v) => v.sessaoId === sessaoId);
+  const vs = videos.filter((v) => v.sessaoId === sessaoId && paraEla(v));
   const js = jobs.filter((x) => x.sessaoId === sessaoId).sort(porData);
   const dosJobs = new Set(js.map((j) => j.id));
   const r: Edicao[] = [];
@@ -61,6 +63,11 @@ export function edicoes(sessaoId: string, jobs: JobA[], videos: VideoA[]): Edica
     if (dela.length) r.push({ chave: j.id, numero: 0, sessaoId, data: j.terminadoEm ?? j.criadoEm, videos: dela });
   }
   return r.map((e, i) => ({ ...e, numero: i + 1, videos: [...e.videos].sort((a, b) => a.n - b.n) }));
+}
+
+/** 08b: barrados de uma edição (para o operador liberar ou descartar), na ordem do editor. */
+export function barradosDoJob(jobId: string, videos: VideoA[]): VideoA[] {
+  return videos.filter((v) => v.jobId === jobId && v.status === "barrado").sort((a, b) => a.n - b.n);
 }
 
 /** Revisão por edição (07h): as edições da sessão, a que abre (a pedida ou a mais recente) e os vídeos dela. */
@@ -85,7 +92,7 @@ export function abrirEdicao(
 const visiveis = (a: Acervo) => {
   const ss = a.sessoes.filter((s) => !s.teste && !s.naLixeira);
   const ids = new Set(ss.map((s) => s.id));
-  return { ss, ids, vs: a.videos.filter((v) => ids.has(v.sessaoId)) };
+  return { ss, ids, vs: a.videos.filter((v) => ids.has(v.sessaoId) && paraEla(v)) };
 };
 
 export function contadores(a: Acervo): { faltaEnviar: number; emEdicao: number; paraRevisar: number; faltaPostar: number } {

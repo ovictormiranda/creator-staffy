@@ -59,12 +59,27 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
   const [e, setE] = useState(inicial);
   // "Postei" feito nesta tela, por cima do que veio do servidor (vale para Painel e Editados, com ou sem busca)
   const [marcas, setMarcas] = useState<Record<string, string | null>>({});
+  // 08b: liberado/descartado pelo operador aqui na tela, por cima dos dados do servidor
+  const [ajustes, setAjustes] = useState<Record<string, { status?: "pendente"; motivo?: null; fora?: true }>>({});
+  const ajustar = (id: string, a: { status?: "pendente"; motivo?: null; fora?: true }) => setAjustes((x) => ({ ...x, [id]: { ...x[id], ...a } }));
   function mudar(p: Partial<Inicial>) {
     const novo = { ...e, ...p };
     setE(novo);
     window.history.replaceState(null, "", paraUrl(novo));
   }
-  const vivo = Object.keys(marcas).length ? { ...acervo, videos: acervo.videos.map((v) => (v.id in marcas ? { ...v, postadoEm: marcas[v.id] } : v)) } : acervo;
+  const vivo =
+    Object.keys(marcas).length || Object.keys(ajustes).length
+      ? {
+          ...acervo,
+          videos: acervo.videos
+            .filter((v) => !ajustes[v.id]?.fora)
+            .map((v) => {
+              const a = ajustes[v.id] ?? {};
+              const novo = { ...v, ...(a.status ? { status: a.status, motivo: null } : {}) };
+              return v.id in marcas ? { ...novo, postadoEm: marcas[v.id] } : novo;
+            }),
+        }
+      : acervo;
   const visivel = filtrar(vivo, e.busca);
 
   return (
@@ -83,6 +98,7 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
           agoraIso={agoraIso}
           aoFiltrar={(filtro) => mudar({ filtro })}
           aoVerResultado={(sessao) => mudar({ parte: "editados", filtro: "", sessao })}
+          aoAjustar={ajustar}
         />
       ) : (
         <Editados
@@ -94,6 +110,8 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
           aoFiltrar={(filtro) => mudar({ filtro })}
           aoTirarSessao={() => mudar({ sessao: null })}
           aoMarcar={(ids, iso) => setMarcas((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, iso])) }))}
+          operador={papel === "operador"}
+          aoDescartado={(id) => ajustar(id, { fora: true })}
         />
       )}
     </main>

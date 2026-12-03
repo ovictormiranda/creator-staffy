@@ -8,6 +8,7 @@ import type { Acervo, VideoA } from "@/lib/acervo/tipos";
 import { postar } from "@/lib/revisao/cliente";
 import { dataDoPost, diaDoPost } from "@/lib/revisao/regras";
 import { salvarNoIphone } from "@/lib/revisao/salvar";
+import { chamarOperador } from "./Barrados";
 import { Postei } from "./Postei";
 import "./editados.css";
 
@@ -22,7 +23,7 @@ const PASSA: Record<string, (v: VideoA) => boolean> = {
   nao_postados: (v) => v.status === "aprovado" && !v.postadoEm,
   postados: (v) => !!v.postadoEm,
 };
-const SELO: Record<VideoA["status"], string> = { pendente: "Para revisar", aprovado: "Aprovado", reprovado: "Reprovado" };
+const SELO: Record<VideoA["status"], string> = { pendente: "Para revisar", aprovado: "Aprovado", reprovado: "Reprovado", barrado: "Barrado" };
 const ddmm = (iso: string) => diaDoPost(iso).split("-").reverse().slice(0, 2).join("/");
 
 interface Props {
@@ -35,14 +36,23 @@ interface Props {
   aoTirarSessao: () => void;
   /** marca/desmarca postado no Acervo (fica por cima dos dados do servidor) */
   aoMarcar: (ids: string[], iso: string | null) => void;
+  /** 08b: só o operador descarta (o vídeo vai para a lixeira e some daqui) */
+  operador?: boolean;
+  aoDescartado?: (id: string) => void;
 }
 
 /** Editados: cada edição (job) de cada gravação, com revisão, salvar no iPhone e "Postei" com a data. */
-export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, aoTirarSessao, aoMarcar }: Props) {
+export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, aoTirarSessao, aoMarcar, operador = false, aoDescartado }: Props) {
   const videos = acervo.videos;
   const [postando, setPostando] = useState<{ ids: string[]; dia: string | null } | null>(null);
   const [detalhe, setDetalhe] = useState<{ v: VideoA; produto: string } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [descartando, setDescartando] = useState<VideoA | null>(null);
+  async function descartar(v: VideoA) {
+    setDescartando(null);
+    if (await chamarOperador("descartar", { videoId: v.id })) aoDescartado?.(v.id);
+    else setAviso("Não consegui descartar. Tente de novo.");
+  }
   const passa = PASSA[filtro] ?? (() => true);
 
   async function confirmar(ids: string[], dia: string | null) {
@@ -152,6 +162,11 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
                             Postei
                           </button>
                         ) : null}
+                        {operador ? (
+                          <button type="button" className="cs-btn cs-btn-ghost" aria-label={`Descartar o vídeo ${v.n}`} onClick={() => setDescartando(v)}>
+                            Descartar
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   </article>
@@ -196,6 +211,21 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
           </div>
         ) : null}
       </Modal>
+
+      <Modal
+        open={!!descartando}
+        title="Descartar este vídeo?"
+        description="Ele vai para a lixeira e some da revisão dela."
+        onClose={() => setDescartando(null)}
+        actions={[
+          <button key="nao" type="button" className="cs-btn cs-btn-secondary" onClick={() => setDescartando(null)}>
+            Cancelar
+          </button>,
+          <button key="sim" type="button" className="cs-btn cs-btn-primary" onClick={() => descartando && void descartar(descartando)}>
+            Descartar
+          </button>,
+        ]}
+      />
 
       {aviso ? <Toast tone="info" message={aviso} onClose={() => setAviso(null)} /> : null}
     </section>

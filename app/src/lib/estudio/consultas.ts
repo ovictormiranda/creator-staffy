@@ -16,7 +16,7 @@ export async function consultasHoje(creatorId: string): Promise<{
     supabase.from("produtos").select("id, nome, dados").eq("creator_id", creatorId).is("deleted_at", null),
     supabase.from("amostras").select("produto_id, status").eq("creator_id", creatorId).is("deleted_at", null),
     supabase.from("sessoes").select("id, produto_id, status, created_at, is_teste, na_lixeira_em, tipo").eq("creator_id", creatorId).is("deleted_at", null),
-    supabase.from("videos").select("id, sessao_id, status, postado_em, capa_r2_key, arquivo_apagado_em, created_at, na_lixeira_em, arquivado").eq("creator_id", creatorId).is("deleted_at", null),
+    supabase.from("videos").select("id, sessao_id, status, postado_em, capa_r2_key, arquivo_apagado_em, created_at, na_lixeira_em, arquivado").eq("creator_id", creatorId).is("deleted_at", null).neq("status", "barrado"),
     supabase.from("jobs").select("sessao_id").eq("creator_id", creatorId).in("status", ["na_fila", "processando"]).is("deleted_at", null),
   ]);
   for (const r of [p, a, s, v, j]) if (r.error) throw new Error("não deu para ler os dados do Estúdio");

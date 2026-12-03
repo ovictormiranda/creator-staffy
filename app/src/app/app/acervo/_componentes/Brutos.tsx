@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, EmptyState, SegmentedControl } from "@/design-system";
-import { edicoes, estadoDaGravacao, ROTULO_ESTADO, type EstadoGravacao } from "@/lib/acervo/regras";
+import { barradosDoJob, edicoes, estadoDaGravacao, paraEla, ROTULO_ESTADO, type EstadoGravacao } from "@/lib/acervo/regras";
 import type { Acervo, BrutoA, SessaoA } from "@/lib/acervo/tipos";
 import { progressoDoJob } from "@/lib/jobs/estado";
 import { tamanhoLegivel } from "@/lib/preparacao/brutos";
@@ -40,10 +40,12 @@ interface Props {
   agoraIso: string;
   aoFiltrar: (f: string) => void;
   aoVerResultado: (sessaoId: string) => void;
+  /** 08b: muda um vídeo aqui na tela depois da ação do operador (liberado, descartado) */
+  aoAjustar?: (videoId: string, ajuste: { status?: "pendente"; motivo?: null; fora?: true }) => void;
 }
 
 /** Brutos: cada gravação com seus arquivos (enviados ou takes do app), o estado e o que dá para fazer. */
-export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, aoVerResultado }: Props) {
+export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, aoVerResultado, aoAjustar }: Props) {
   const router = useRouter();
   const [reeditando, setReeditando] = useState<string | null>(null);
   const [erro, setErro] = useState("");
@@ -134,7 +136,19 @@ export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, ao
                     </Button>
                   ) : null}
                 </div>
-                {papel === "operador" ? <DetalhesTecnicos job={ultimo} brutos={bs} detalhe={s.detalhe} aoMarcar={() => router.refresh()} /> : null}
+                {papel === "operador" ? (
+                  <DetalhesTecnicos
+                    job={ultimo}
+                    brutos={bs}
+                    detalhe={s.detalhe}
+                    aoMarcar={() => router.refresh()}
+                    barrados={ultimo ? barradosDoJob(ultimo.id, acervo.videos) : []}
+                    podeTentar={!!ultimo && (ultimo.status === "erro" || ultimo.status === "precisa_ajuda") && !acervo.videos.some((v) => v.jobId === ultimo.id && paraEla(v))}
+                    aoLiberado={(id) => aoAjustar?.(id, { status: "pendente", motivo: null })}
+                    aoDescartado={(id) => aoAjustar?.(id, { fora: true })}
+                    aoTentado={() => router.refresh()}
+                  />
+                ) : null}
               </li>
             );
           })}

@@ -46,7 +46,10 @@ export interface VideoA {
   jobId: string | null;
   n: number;
   nome: string | null;
-  status: "pendente" | "aprovado" | "reprovado";
+  /** 08b: "barrado" só chega para o operador (o banco esconde da creator) */
+  status: "pendente" | "aprovado" | "reprovado" | "barrado";
+  /** motivo do barrado (ou da reprovação) */
+  motivo: string | null;
   postadoEm: string | null;
   headline: string;
   legenda: string;

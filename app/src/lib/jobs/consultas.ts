@@ -11,7 +11,7 @@ export async function jobDaSessao(sessaoId: string): Promise<JobDaSessao | null>
   ]);
   if (!j) return null;
   // 07h: só os vídeos desta edição (a anterior continua na sessão)
-  const { count } = await sb.from("videos").select("id", { count: "exact", head: true }).eq("job_id", j.id).is("deleted_at", null);
+  const { count } = await sb.from("videos").select("id", { count: "exact", head: true }).eq("job_id", j.id).is("deleted_at", null).is("na_lixeira_em", null).neq("status", "barrado");
   return {
     status: j.status,
     etapa: j.etapa,

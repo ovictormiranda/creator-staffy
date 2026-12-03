@@ -25,3 +25,6 @@
 .acv-acoes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .acv-acoes .cs-btn { min-height: 44px; }
 .acv-tecnico { border-top: 1px solid var(--line); padding-top: var(--space-2); display: grid; gap: var(--space-2); }
+.acv-barrados { display: grid; gap: var(--space-2); }
+.acv-barrado { display: grid; gap: var(--space-2); }
+.acv-barrado video { width: 100%; max-width: 240px; aspect-ratio: 9 / 16; background: #0c0a26; border-radius: var(--radius-md); }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { abrirEdicao, contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
+import { abrirEdicao, barradosDoJob, contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
 import type { Acervo, BrutoA, JobA, SessaoA, VideoA } from "./tipos";
 
 const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "bruto", produto: "Saia Midí", criadaEm: "2026-12-01T12:00:00Z", teste: false, naLixeira: false, detalhe: "", ...o });
 const bruto = (o: Partial<BrutoA> = {}): BrutoA => ({ id: "b1", sessaoId: "s1", nome: "b.mov", tamanho: 10, duracaoS: 120, status: "enviado", criadoEm: "2026-12-01T12:00:00Z", apagado: false, take: false, ...o });
 const job = (o: Partial<JobA> = {}): JobA => ({ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-01T13:00:00Z", terminadoEm: "2026-12-01T14:00:00Z", motivo: null, log: [], barrados: [], ...o });
-const video = (o: Partial<VideoA> = {}): VideoA => ({ id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "pendente", postadoEm: null, headline: "", legenda: "", hashtags: "", temArquivo: true, temCapa: true, criadoEm: "2026-12-01T14:00:00Z", ...o });
+const video = (o: Partial<VideoA> = {}): VideoA => ({ id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "pendente", motivo: null, postadoEm: null, headline: "", legenda: "", hashtags: "", temArquivo: true, temCapa: true, criadoEm: "2026-12-01T14:00:00Z", ...o });
 const acervo = (o: Partial<Acervo> = {}): Acervo => ({ sessoes: [], brutos: [], jobs: [], videos: [], ...o });
 
 describe("estadoDaGravacao", () => {
@@ -136,5 +136,25 @@ describe("abrirEdicao", () => {
     expect(abrirEdicao(vs, js, "sem-job").ids).toEqual(["a", "d"]);
     expect(abrirEdicao(vs, js, "xx").atual).toBe("j2");
     expect(abrirEdicao([], [], null)).toEqual({ edicoes: [], atual: null, ids: [] });
+  });
+});
+
+describe("barrado (08b)", () => {
+  const a = acervo({
+    sessoes: [sessao({ status: "gravado" })],
+    brutos: [bruto()],
+    jobs: [job({ status: "precisa_ajuda" })],
+    videos: [video({ id: "b", status: "barrado", motivo: "palavra" }), video({ id: "p", status: "aprovado" })],
+  });
+  it("fica fora dos contadores, do painel e das edições", () => {
+    expect(contadores(a).paraRevisar).toBe(0);
+    expect(painel(a, { tipo: "mes", ref: "2026-12-03" }).editados).toBe(1);
+    expect(edicoes("s1", a.jobs, a.videos)[0].videos.map((v) => v.id)).toEqual(["p"]);
+  });
+  it("só barrado não conta como editado", () => {
+    expect(estadoDaGravacao(a.sessoes[0], a.brutos, [job({ status: "pronto" })], [video({ status: "barrado" })])).not.toBe("editado");
+  });
+  it("barradosDoJob lista os barrados da edição", () => {
+    expect(barradosDoJob("j1", a.videos).map((v) => v.id)).toEqual(["b"]);
   });
 });

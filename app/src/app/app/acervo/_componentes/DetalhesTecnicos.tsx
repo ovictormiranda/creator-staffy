@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/design-system";
-import type { BrutoA, JobA } from "@/lib/acervo/tipos";
+import type { BrutoA, JobA, VideoA } from "@/lib/acervo/tipos";
+import { Barrados, chamarOperador } from "./Barrados";
 import { tamanhoLegivel } from "@/lib/preparacao/brutos";
 
 const PODE_MARCAR = new Set(["na_fila", "precisa_ajuda", "erro"]);
@@ -11,7 +12,20 @@ const PODE_MARCAR = new Set(["na_fila", "precisa_ajuda", "erro"]);
  * Só para o operador: log resumido, vídeos barrados, motivo do "editar de novo" e o plano B do 07c1
  * (baixar os brutos, editar no Mac e marcar como editado).
  */
-export function DetalhesTecnicos({ job, brutos, detalhe, aoMarcar }: { job: JobA | null; brutos: BrutoA[]; detalhe: string; aoMarcar?: () => void }) {
+interface Props {
+  job: JobA | null;
+  brutos: BrutoA[];
+  detalhe: string;
+  aoMarcar?: () => void;
+  /** 08b: barrados desta edição, e se dá para tentar de novo (erro, ou ajuda sem vídeo na revisão dela) */
+  barrados?: VideoA[];
+  podeTentar?: boolean;
+  aoLiberado?: (id: string) => void;
+  aoDescartado?: (id: string) => void;
+  aoTentado?: () => void;
+}
+
+export function DetalhesTecnicos({ job, brutos, detalhe, aoMarcar, barrados = [], podeTentar = false, aoLiberado, aoDescartado, aoTentado }: Props) {
   const [erro, setErro] = useState("");
   const [marcado, setMarcado] = useState(false);
   async function editado() {
@@ -62,6 +76,18 @@ export function DetalhesTecnicos({ job, brutos, detalhe, aoMarcar }: { job: JobA
           </li>
         ))}
       </ul>
+      <Barrados videos={barrados} aoLiberado={(id) => aoLiberado?.(id)} aoDescartado={(id) => aoDescartado?.(id)} />
+      {job && podeTentar ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() =>
+            void chamarOperador("tentar", { jobId: job.id }).then((ok) => (ok ? aoTentado?.() : setErro("Não consegui recolocar na fila. Tente de novo.")))
+          }
+        >
+          Tentar de novo
+        </Button>
+      ) : null}
       {job && PODE_MARCAR.has(job.status) && !marcado ? (
         <Button size="sm" variant="primary" onClick={() => void editado()}>
           Marcar como editado

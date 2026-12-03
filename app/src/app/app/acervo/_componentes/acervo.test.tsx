@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => nav, usePathname: () => "/a
 export const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "validado", produto: "Kit 3 t-shirts", criadaEm: "2026-12-03T15:00:00Z", teste: false, naLixeira: false, detalhe: "Montagem: aleatório", ...o });
 export const bruto = (o: Partial<BrutoA> = {}): BrutoA => ({ id: "b1", sessaoId: "s1", nome: "clea_store.MOV", tamanho: 403 * 1024 * 1024, duracaoS: 480, status: "enviado", criadoEm: "2026-12-03T15:00:00Z", apagado: false, take: false, ...o });
 export const job = (o: Partial<JobA> = {}): JobA => ({ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-03T16:27:00Z", terminadoEm: "2026-12-03T16:50:00Z", motivo: null, log: [], barrados: [], ...o });
-export const video = (o: Partial<VideoA> = {}): VideoA => ({ id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "aprovado", postadoEm: null, headline: "Headline 1", legenda: "Vem ver", hashtags: "#kit", temArquivo: true, temCapa: false, criadoEm: "2026-12-03T16:50:00Z", ...o });
+export const video = (o: Partial<VideoA> = {}): VideoA => ({ id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "aprovado", motivo: null, postadoEm: null, headline: "Headline 1", legenda: "Vem ver", hashtags: "#kit", temArquivo: true, temCapa: false, criadoEm: "2026-12-03T16:50:00Z", ...o });
 export const dados = (o: Partial<AcervoDados> = {}): AcervoDados => ({ sessoes: [sessao()], brutos: [bruto()], jobs: [job()], videos: [video(), video({ id: "v2", n: 2, status: "reprovado" })], ...o });
 const inicial = (o: Partial<Inicial> = {}): Inicial => ({ parte: "painel", busca: "", filtro: "", sessao: null, periodo: { tipo: "mes", ref: "2026-12-03" }, ...o });
 
@@ -252,5 +252,55 @@ describe("revisão final (07h)", () => {
     expect(screen.queryByText("Headline 1")).not.toBeInTheDocument();
     await u.clear(screen.getByRole("searchbox", { name: "Buscar produto" }));
     expect(screen.getByText("Headline 1")).toBeInTheDocument();
+  });
+});
+
+describe("ferramentas do operador (08b)", () => {
+  const comBarrado = () =>
+    dados({
+      jobs: [job({ status: "precisa_ajuda" })],
+      videos: [video({ id: "p1", n: 1, headline: "Bom 1", status: "pendente" }), video({ id: "b3", n: 3, headline: "Barrado 3", status: "barrado", motivo: "palavra cortada" })],
+    });
+  it("operador vê o barrado com o motivo e libera: ele vai para Para revisar", async () => {
+    const u = userEvent.setup();
+    abrir(comBarrado(), "operador");
+    const l = linha("Kit 3 t-shirts");
+    await u.click(within(l).getByText("Detalhes técnicos"));
+    expect(within(l).getByText("Vídeo 3 · palavra cortada")).toBeInTheDocument();
+    await u.click(within(l).getByRole("button", { name: "Liberar o vídeo 3" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/operador/liberar", expect.objectContaining({ body: JSON.stringify({ videoId: "b3" }) }));
+    expect(within(l).queryByText("Vídeo 3 · palavra cortada")).not.toBeInTheDocument();
+    await u.click(screen.getAllByRole("button", { name: "Editados" })[0]);
+    expect(screen.getByText("Barrado 3")).toBeInTheDocument();
+  });
+  it("dona não vê barrado em lugar nenhum", async () => {
+    const u = userEvent.setup();
+    abrir(comBarrado(), "dona");
+    expect(screen.queryByText(/palavra cortada/)).not.toBeInTheDocument();
+    await u.click(screen.getAllByRole("button", { name: "Editados" })[0]);
+    expect(screen.queryByText("Barrado 3")).not.toBeInTheDocument();
+    expect(screen.getByText("Bom 1")).toBeInTheDocument();
+  });
+  it("Tentar de novo só sem vídeo dela (erro, ou ajuda só com barrados)", async () => {
+    const u = userEvent.setup();
+    abrir(comBarrado(), "operador");
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+    cleanup();
+    abrir(dados({ jobs: [job({ status: "precisa_ajuda" })], videos: [video({ id: "b3", n: 3, status: "barrado", motivo: "x" })] }), "operador");
+    await u.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/operador/tentar", expect.objectContaining({ body: JSON.stringify({ jobId: "j1" }) }));
+    expect(nav.refresh).toHaveBeenCalled();
+  });
+  it("Descartar nos Editados só para o operador", async () => {
+    const u = userEvent.setup();
+    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial({ parte: "editados" })} />);
+    expect(screen.queryByRole("button", { name: /Descartar/ })).not.toBeInTheDocument();
+    cleanup();
+    render(<Acervo acervo={dados()} papel="operador" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial({ parte: "editados" })} />);
+    expect(screen.getAllByText("Headline 1")).toHaveLength(2); // v1 e v2 têm a mesma headline no fixture
+    await u.click(screen.getByRole("button", { name: "Descartar o vídeo 1" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Descartar" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/operador/descartar", expect.objectContaining({ body: JSON.stringify({ videoId: "v1" }) }));
+    expect(screen.getAllByText("Headline 1")).toHaveLength(1);
   });
 });

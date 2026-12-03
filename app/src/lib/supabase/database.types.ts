@@ -382,6 +382,7 @@ export type Database = {
       }
       creators: {
         Row: {
+          aviso_espaco_em: string | null
           created_at: string
           deleted_at: string | null
           handle: string | null
@@ -391,6 +392,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          aviso_espaco_em?: string | null
           created_at?: string
           deleted_at?: string | null
           handle?: string | null
@@ -400,6 +402,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          aviso_espaco_em?: string | null
           created_at?: string
           deleted_at?: string | null
           handle?: string | null
@@ -453,6 +456,12 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      espaco_uso: {
+        Row: { bytes: number; creator_id: string | null; id: number; medido_em: string }
+        Insert: { bytes: number; creator_id?: string | null; id?: never; medido_em?: string }
+        Update: { bytes?: number; creator_id?: string | null; id?: never; medido_em?: string }
+        Relationships: []
       }
       eventos: {
         Row: {
@@ -969,6 +978,34 @@ export type Database = {
       mandar_para_edicao: {
         Args: { p_sessao: string }
         Returns: string
+      }
+      revisar_video: {
+        Args: { p_video: string; p_status: string; p_motivo: string | null; p_tempo_ms: number }
+        Returns: undefined
+      }
+      textos_video: {
+        Args: { p_video: string; p_campo: string; p_slot: Json; p_evento: Json | null }
+        Returns: undefined
+      }
+      postar_videos: {
+        Args: { p_videos: string[]; p_em: string | null }
+        Returns: number
+      }
+      iniciar_revisao: {
+        Args: { p_sessao: string }
+        Returns: undefined
+      }
+      concluir_revisao: {
+        Args: { p_sessao: string }
+        Returns: undefined
+      }
+      brutos_liberaveis: {
+        Args: { p_creator: string }
+        Returns: { id: string; sessao_id: string; produto: string; nome: string; tamanho: number; criado_em: string }[]
+      }
+      liberar_brutos: {
+        Args: { p_ids: string[] }
+        Returns: number
       }
       marcar_editado: {
         Args: { p_job: string }

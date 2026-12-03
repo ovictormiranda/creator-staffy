@@ -234,3 +234,14 @@ describe("Editados (07h)", () => {
     expect(screen.getByText("Nenhum vídeo aqui")).toBeInTheDocument();
   });
 });
+
+describe("revisão final (07h)", () => {
+  it("Editados: limpar a busca traz de volta os outros produtos", async () => {
+    const u = userEvent.setup();
+    const a = dados({ sessoes: [sessao(), sessao({ id: "s2", produto: "Blusa" })], videos: [video(), video({ id: "x", sessaoId: "s2", headline: "Da blusa" })] });
+    render(<Acervo acervo={a} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial({ parte: "editados", busca: "blusa" })} />);
+    expect(screen.queryByText("Headline 1")).not.toBeInTheDocument();
+    await u.clear(screen.getByRole("searchbox", { name: "Buscar produto" }));
+    expect(screen.getByText("Headline 1")).toBeInTheDocument();
+  });
+});

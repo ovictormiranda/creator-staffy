@@ -90,6 +90,13 @@ describe("re-edição (07h)", () => {
     expect(screen.getByText("Editando seus vídeos")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Iniciar revisão" })).not.toBeInTheDocument();
   });
+  it("Edição 2 parou sem vídeo: mostra a ajuda, não a revisão da Edição 1", () => {
+    const ajuda = { ...job, status: "precisa_ajuda", prontos: 0 };
+    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={videos} job={ajuda} detalhes={detalhes} />);
+    expect(screen.getByText("Precisa de ajuda")).toBeInTheDocument();
+    expect(screen.getByText("Detalhes técnicos")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Iniciar revisão" })).not.toBeInTheDocument();
+  });
   it("detalhes técnicos só quando vierem (operador)", () => {
     const { unmount } = render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={[]} job={job} detalhes={detalhes} />);
     expect(screen.getByText("Detalhes técnicos")).toBeInTheDocument();

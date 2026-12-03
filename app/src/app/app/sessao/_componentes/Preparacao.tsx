@@ -113,7 +113,8 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
   const avisar = (a: string | undefined) => a && setAviso(a);
   const st = sessao.status;
   // 07h: re-edição andando tem prioridade sobre a revisão da edição anterior
-  const andando = !!job && (job.status === "na_fila" || job.status === "processando");
+  // …e uma re-edição que parou sem vídeo (ajuda/erro) mostra a ajuda, não a revisão da edição anterior
+  const andando = !!job && (job.status === "na_fila" || job.status === "processando" || ((job.status === "precisa_ajuda" || job.status === "erro") && !job.prontos));
   const comCronometro = (st === "preparando" || st === "gravando") && !(podeEditar && jeitoDeste === 1);
 
   return (

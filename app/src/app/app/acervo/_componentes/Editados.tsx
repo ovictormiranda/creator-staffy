@@ -33,25 +33,27 @@ interface Props {
   sessao: string | null;
   aoFiltrar: (f: string) => void;
   aoTirarSessao: () => void;
+  /** marca/desmarca postado no Acervo (fica por cima dos dados do servidor) */
+  aoMarcar: (ids: string[], iso: string | null) => void;
 }
 
 /** Editados: cada edição (job) de cada gravação, com revisão, salvar no iPhone e "Postei" com a data. */
-export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, aoTirarSessao }: Props) {
-  const [videos, setVideos] = useState(acervo.videos);
+export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, aoTirarSessao, aoMarcar }: Props) {
+  const videos = acervo.videos;
   const [postando, setPostando] = useState<{ ids: string[]; dia: string | null } | null>(null);
   const [detalhe, setDetalhe] = useState<{ v: VideoA; produto: string } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const passa = PASSA[filtro] ?? (() => true);
 
-  const marcar = (ids: string[], iso: string | null) => setVideos((vs) => vs.map((v) => (ids.includes(v.id) ? { ...v, postadoEm: iso } : v)));
   async function confirmar(ids: string[], dia: string | null) {
     setPostando(null);
-    const antes = new Map(videos.filter((v) => ids.includes(v.id)).map((v) => [v.id, v.postadoEm]));
-    marcar(ids, dia ? dataDoPost(dia) : null);
+    const antes = videos.filter((v) => ids.includes(v.id));
+    aoMarcar(ids, dia ? dataDoPost(dia) : null);
     try {
       await postar(ids, dia);
     } catch {
-      setVideos((vs) => vs.map((v) => (antes.has(v.id) ? { ...v, postadoEm: antes.get(v.id)! } : v)));
+      // desfaz só estes vídeos, cada um para o que era
+      for (const v of antes) aoMarcar([v.id], v.postadoEm);
       setAviso("Não consegui salvar. Tente de novo.");
     }
   }

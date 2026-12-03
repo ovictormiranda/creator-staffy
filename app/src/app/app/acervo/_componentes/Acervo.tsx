@@ -57,12 +57,15 @@ interface Props {
 /** Aba Acervo: tudo o que ela gravou (Brutos), o que virou (Editados) e os números (Painel), com busca por produto. */
 export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Props) {
   const [e, setE] = useState(inicial);
+  // "Postei" feito nesta tela, por cima do que veio do servidor (vale para Painel e Editados, com ou sem busca)
+  const [marcas, setMarcas] = useState<Record<string, string | null>>({});
   function mudar(p: Partial<Inicial>) {
     const novo = { ...e, ...p };
     setE(novo);
     window.history.replaceState(null, "", paraUrl(novo));
   }
-  const visivel = filtrar(acervo, e.busca);
+  const vivo = Object.keys(marcas).length ? { ...acervo, videos: acervo.videos.map((v) => (v.id in marcas ? { ...v, postadoEm: marcas[v.id] } : v)) } : acervo;
+  const visivel = filtrar(vivo, e.busca);
 
   return (
     <main className="app-pagina acervo">
@@ -90,6 +93,7 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
           sessao={e.sessao}
           aoFiltrar={(filtro) => mudar({ filtro })}
           aoTirarSessao={() => mudar({ sessao: null })}
+          aoMarcar={(ids, iso) => setMarcas((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, iso])) }))}
         />
       )}
     </main>

@@ -527,6 +527,8 @@ export type Database = {
           iniciado_em: string | null
           is_teste: boolean
           log: Json
+          proxima_em: string | null
+          retomadas: number
           sessao_id: string
           status: string
           tentativas: number

@@ -29,6 +29,7 @@ def rodar_laco(cfg, banco, processar: Callable[[dict], None], dormir=time.sleep,
                 pass
             fim.wait(SINAL_S)
 
+    banco.sinal(cfg.worker_id, _versao())  # antes do 1º claim: senão o próprio job parado volta para a fila
     threading.Thread(target=sinal, daemon=True).start()
     try:
         while not parar():

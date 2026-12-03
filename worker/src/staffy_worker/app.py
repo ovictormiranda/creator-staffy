@@ -36,10 +36,30 @@ def deps_reais(cfg: WorkerConfig, banco: Banco) -> Deps:
                 work_dir=cfg.work_dir, paralelo=cfg.paralelo)  # fmt: skip
 
 
+def acordado(fazer):
+    """Mantém o Mac acordado só enquanto processa um job (caffeinate preso a este processo)."""
+    import subprocess
+    import sys
+
+    def f(job):
+        c = (
+            subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())])
+            if sys.platform == "darwin"
+            else None
+        )
+        try:
+            return fazer(job)
+        finally:
+            if c:
+                c.terminate()
+
+    return f
+
+
 def comando(args, cfg: WorkerConfig) -> int:
     banco = Banco(cfg.supabase_url, cfg.supabase_service_role_key)
     if args.comando == "rodar":
-        rodar_laco(cfg, banco, lambda job: processar_job(job, deps_reais(cfg, banco)))
+        rodar_laco(cfg, banco, acordado(lambda job: processar_job(job, deps_reais(cfg, banco))))
         return 0
     if args.comando == "processar":
         job = banco.ler("jobs", {"id": f"eq.{args.job_id}", "select": "*"})

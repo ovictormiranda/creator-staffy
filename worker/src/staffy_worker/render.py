@@ -49,6 +49,7 @@ def render_trecho(item: Item, zoom: int, origem: Path, destino: Path, audio: Pat
          "-c:v", "libx265", "-preset", "veryfast", "-b:v", f"{BR}k", "-x265-params", x265, "-tag:v", "hvc1",
          "-af", af, "-shortest", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", str(tmp)],
         check=True,
+        timeout=1800,
     )  # fmt: skip
     so_video = destino.parent / "v" / destino.name
     so_video.parent.mkdir(exist_ok=True)
@@ -93,6 +94,7 @@ def _loudnorm(src: Path, dst: Path) -> None:
          "-af", f"aformat=channel_layouts=stereo,{f},aresample=48000,aformat=channel_layouts=stereo",
          "-ac", "2", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(dst)],
         check=True,
+        timeout=1800,
     )  # fmt: skip
 
 
@@ -133,6 +135,7 @@ def montar(trechos: list[Path], destino: Path) -> Path:
         [midia.FFMPEG, "-v", "error", "-y", "-i", str(cat_v), "-i", str(cat_a), "-map", "0:v", "-map", "1:a",
          "-c:v", "copy", "-c:a", "pcm_s16le", "-shortest", str(cat)],
         check=True,
+        timeout=1800,
     )  # fmt: skip
     tmp = destino.with_suffix(".tmp.mp4")
     _loudnorm(cat, tmp)

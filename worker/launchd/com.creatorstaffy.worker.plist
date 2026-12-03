@@ -7,7 +7,7 @@
   <array>
     <string>/bin/bash</string>
     <string>-lc</string>
-    <string>cd "__WORKER__" &amp;&amp; set -a &amp;&amp; source "__SECRETS__" &amp;&amp; set +a &amp;&amp; exec /usr/bin/caffeinate -i "__UV__" run staffy-worker rodar</string>
+    <string>cd "__WORKER__" &amp;&amp; set -a &amp;&amp; source "__SECRETS__" &amp;&amp; set +a &amp;&amp; exec "__UV__" run staffy-worker rodar</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>

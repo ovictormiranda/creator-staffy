@@ -185,6 +185,12 @@ def processar_job(job: dict, deps: Deps) -> None:
         }
 
     txt = _etapa(deps, job, pasta, "textos", textos) if bons else {}
+    # sem texto (o Claude não acertou aquele lote) o vídeo não sobe: conta na regra dos 80%
+    resultados = [
+        {**x, "ok": False, "motivo": "textos indisponíveis"} if x["ok"] and str(x["n"]) not in txt else x
+        for x in resultados
+    ]
+    bons = [x for x in resultados if x["ok"]]
     status = cf.decidir_saida([cf.Resultado(x["n"], x["ok"], x.get("motivo")) for x in resultados], nvid)
     por_n = {v.n: v for v in plano}
     aprovados = [
@@ -200,6 +206,21 @@ def processar_job(job: dict, deps: Deps) -> None:
     }  # fmt: skip
     banco.etapa(job["id"], "publicar", {})
     publicar(job, status, aprovados, resumo, deps.r2, banco, pasta)
+    limpar(pasta)
+
+
+PESADOS = ("brutos", "audio48", "trechos", "videos", "conferir", "quadros")
+
+
+def limpar(pasta: Pasta) -> None:
+    """Depois de publicar, apaga do Mac as cópias pesadas (brutos baixados, wavs, trechos, finais). Fica o
+    estado.json e a transcrição (json), para reprocessar no 08b sem ouvir tudo de novo. O R2 não é tocado."""
+    import shutil
+
+    for d in PESADOS:
+        shutil.rmtree(pasta.dir / d, ignore_errors=True)
+    for w in (pasta.dir / "transcricao").glob("*.wav"):
+        w.unlink(missing_ok=True)
 
 
 __all__ = ["Deps", "processar_job", "nome_trecho"]

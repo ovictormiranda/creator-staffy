@@ -15,6 +15,7 @@ BURACO_S = 0.04
 AV_S = 0.15
 LAG_S = 0.015
 MINIMO = 0.8
+MAX_QUADROS = 24
 
 
 @dataclass(frozen=True)
@@ -127,27 +128,14 @@ def checar_palavras(trecho: Path, esperado: str, modelo, pasta: Path) -> str | N
 
 
 def folha_de_contato(final: Path, destino: Path) -> Path:
-    """2 quadros por segundo, 6 por linha, 320 px cada: o que o Claude olha (quadro preto, mão no celular…)."""
-    dur = midia.sonda(final).duracao_v
-    linhas = max(1, int(np.ceil(dur * 2 / 6)))
-    subprocess.run(
-        [
-            midia.FFMPEG,
-            "-v",
-            "error",
-            "-y",
-            "-i",
-            str(final),
-            "-vf",
-            f"fps=2,scale=320:-2,tile=6x{linhas}",
-            "-frames:v",
-            "1",
-            "-q:v",
-            "4",
-            str(destino),
-        ],
-        check=True,
-    )
+    """Até 2 quadros por segundo e no máximo 24 (6 por linha, 320 px): cabe no limite de imagem da API e cada
+    quadro continua grande o bastante para o Claude ver quadro preto, mão no celular…"""
+    dur = max(0.5, midia.sonda(final).duracao_v)
+    fps = min(2.0, MAX_QUADROS / dur)
+    linhas = max(1, int(np.ceil(min(MAX_QUADROS, dur * fps) / 6)))
+    vf = f"fps={fps:.4f},scale=320:-2,tile=6x{linhas}"
+    cmd = [midia.FFMPEG, "-v", "error", "-y", "-i", str(final), "-vf", vf, "-frames:v", "1", "-q:v", "4", str(destino)]
+    subprocess.run(cmd, check=True, timeout=300)
     return destino
 
 

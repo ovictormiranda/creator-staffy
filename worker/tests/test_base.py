@@ -82,6 +82,7 @@ def test_laco_dorme_sem_job_e_processa_com_job():
     feitos, sonos, voltas = [], [], iter([False, False, True])
     rodar_laco(cfg, b, lambda j: feitos.append(j["id"]), dormir=sonos.append, parar=lambda: next(voltas))
     assert feitos == ["j1"] and sonos == [7.0]
+    assert b.sinais >= 1  # sinal de vida antes do primeiro claim
 
 
 def test_check_config_aponta_ffmpeg_e_modelos(tmp_path: Path):

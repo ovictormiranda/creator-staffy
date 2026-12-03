@@ -84,6 +84,8 @@ class Banco:
         if self.falhar_publicar:
             self.falhar_publicar -= 1
             raise RuntimeError("rede")
+        if hasattr(self, "ao_publicar"):
+            self.retomou_sem_refazer = self.ao_publicar()
         self.publicados.append((status, videos, resumo))
         return len(videos)
 
@@ -142,8 +144,11 @@ def test_sessao_inteira_publica_e_retomar_nao_duplica(tmp_path, bruto):
         processar_job(JOB, d)
     trecho = next((tmp_path / "w" / "job1" / "trechos").glob("c000.mp4"))
     antes = trecho.stat().st_mtime
+    banco.ao_publicar = lambda: trecho.stat().st_mtime == antes  # retomou sem refazer o render
     processar_job(JOB, d)
-    assert trecho.stat().st_mtime == antes
+    assert banco.retomou_sem_refazer
+    assert not (tmp_path / "w" / "job1" / "trechos").exists() and not (tmp_path / "w" / "job1" / "brutos").exists()
+    assert (tmp_path / "w" / "job1" / "estado.json").exists()
     status, videos, resumo = banco.publicados[0]
     assert status == "pronto" and len(videos) == 4 and resumo["barrados"] == []
     assert len(r2.subidos) == 8 and len(set(r2.subidos)) == 8  # 4 finais + 4 capas, nada duplicado

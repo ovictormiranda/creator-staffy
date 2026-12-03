@@ -48,8 +48,7 @@ def test_textos_recusa_headline_longa_e_hashtag_errada():
     ruim = json.dumps({"videos": {"1": op(h="uma duas tres quatro cinco seis sete oito nove")}})
     ruim2 = json.dumps({"videos": {"1": op(hs="#fyp #a #b #c #d")}})
     c = Cliente([ruim, ruim2])
-    with pytest.raises(ErroIA):
-        escrever_textos(IA(c, "claude-haiku-5-5", "x"), {"produto": "Saia"}, [{"n": 1, "fala": "olha"}])
+    assert escrever_textos(IA(c, "claude-haiku-5-5", "x"), {"produto": "Saia"}, [{"n": 1, "fala": "olha"}]) == {}
     assert "mais de 8 palavras" in c.pedidos[1]["messages"][0]["content"][-1]["text"]
 
 
@@ -80,3 +79,29 @@ def test_folha_usa_modelo_de_imagem(tmp_path):
     assert revisar_folha(IA(c, "claude-haiku-5-5", "claude-sonnet-5-5"), f) == (False, "quadro preto")
     assert c.pedidos[0]["model"] == "claude-sonnet-5-5"
     assert c.pedidos[0]["messages"][0]["content"][0]["type"] == "image"
+
+
+def test_pedido_recusado_pela_api_vira_erro_ia():
+    class Recusa(Exception):
+        status_code = 400
+
+    class C:
+        messages = None
+
+        def __init__(self):
+            self.messages = self
+
+        def create(self, **kw):
+            raise Recusa("imagem grande demais")
+
+    with pytest.raises(ErroIA, match="recusado"):
+        revisar_folha(IA(C(), "h", "s"), __import__("pathlib").Path(__file__))
+
+
+def test_lote_de_textos_sem_resposta_fica_de_fora():
+    ok = json.dumps({"videos": {str(n): op() for n in range(1, 11)}})
+    c = Cliente([ok, "lixo", "lixo"])
+    r = escrever_textos(
+        IA(c, "claude-haiku-5-5", "x"), {"produto": "Saia"}, [{"n": n, "fala": "a"} for n in range(1, 13)]
+    )
+    assert sorted(r) == list(range(1, 11))

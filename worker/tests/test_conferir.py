@@ -67,6 +67,14 @@ def test_capa_e_folha(video, tmp_path):
     assert midia.sonda(fl).largura == 320 * 6
 
 
+def test_folha_de_video_longo_tem_no_maximo_24_quadros(video, tmp_path):
+    from staffy_worker import midia
+
+    fl = c.folha_de_contato(video(dur=60.0), tmp_path / "folha.jpg")
+    s = midia.sonda(fl)
+    assert s.largura == 320 * 6 and s.altura <= 4 * 570
+
+
 def test_regra_dos_80():
     rs = [c.Resultado(n, n <= 24) for n in range(1, 31)]
     assert c.decidir_saida(rs, 30) == "pronto"

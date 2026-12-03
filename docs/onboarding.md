@@ -8,7 +8,7 @@
 
 ## Worker de edição no Mac (plano 08a)
 
-O worker pega os pedidos de "Mandar para edição", edita sozinho e publica os vídeos na revisão. Ele roda pelo launchd, volta se cair e mantém o Mac acordado enquanto roda (`caffeinate`). Com o Mac desligado, o pedido espera na fila e a sessão mostra "o computador do Victor está desligado".
+O worker pega os pedidos de "Mandar para edição", edita sozinho e publica os vídeos na revisão. Ele roda pelo launchd, volta se cair e mantém o Mac acordado só enquanto edita um pedido (`caffeinate`). Com o Mac desligado, o pedido espera na fila e a sessão mostra "o computador do Victor está desligado".
 
 1. `brew install ffmpeg uv` (o ffmpeg precisa ter `libx265`: `ffmpeg -encoders | grep x265`).
 2. No `_secrets/credentials.env`, acrescente as variáveis de `worker/.env.example`:

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Instala o worker no launchd do Mac (roda sozinho, volta se cair, mantém o Mac acordado enquanto roda).
+# Instala o worker no launchd do Mac (roda sozinho, volta se cair; mantém o Mac acordado só enquanto edita).
 # Uso: worker/scripts/instalar.sh          (instala e liga)
 #      worker/scripts/instalar.sh --seco   (só mostra o plist que seria instalado)
 #      worker/scripts/instalar.sh --parar  (desliga e remove)

@@ -5,6 +5,7 @@ import re
 
 from pydantic import BaseModel
 
+from staffy_worker.erros import ErroIA
 from staffy_worker.ia import IA
 
 REGRAS = {
@@ -57,7 +58,8 @@ def _contexto(ctx: dict) -> str:
 
 
 def escrever_textos(ia: IA, ctx: dict, videos: list[dict]) -> dict[int, dict]:
-    """videos = [{n, fala}] → {n: {headline|legenda|hashtags: {hist: [x], i: 0, alts: [y, z]}}}."""
+    """videos = [{n, fala}] → {n: {headline|legenda|hashtags: {hist: [x], i: 0, alts: [y, z]}}}; lote que o Claude
+    não acerta fica de fora (o job segura esses vídeos)."""
     out: dict[int, dict] = {}
     for k in range(0, len(videos), LOTE):
         lote = videos[k : k + LOTE]
@@ -79,7 +81,10 @@ def escrever_textos(ia: IA, ctx: dict, videos: list[dict]) -> dict[int, dict]:
                     return f"vídeo {n}: {pr}"
             return None
 
-        r = ia.json(p, Lote, max_tokens=400 * len(lote) + 400, validar=validar)
+        try:
+            r = ia.json(p, Lote, max_tokens=400 * len(lote) + 400, validar=validar)
+        except ErroIA:
+            continue  # esses vídeos ficam sem texto e são segurados (não chega vídeo sem legenda para ela)
         for n, op in r.videos.items():
             out[int(n)] = {c: {"hist": [getattr(op, c)[0]], "i": 0, "alts": getattr(op, c)[1:]} for c in REGRAS}
     return out

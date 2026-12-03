@@ -36,6 +36,7 @@ def sonda(arquivo: Path) -> Sonda:
         [FFPROBE, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(arquivo)],
         capture_output=True,
         text=True,
+        timeout=120,
     )
     try:
         j = json.loads(r.stdout)
@@ -65,29 +66,27 @@ def extrair_wav(arquivo: Path, destino: Path, sr: int = 16000) -> Path:
     if not s.tem_audio:
         raise ErroDefinitivo(f"o arquivo {arquivo.name} não tem áudio")
     tmp = destino.with_suffix(".parcial.wav")
-    subprocess.run(
-        [
-            FFMPEG,
-            "-v",
-            "error",
-            "-y",
-            "-i",
-            str(arquivo),
-            "-vn",
-            "-af",
-            CORRIGE_AUDIO,
-            "-ac",
-            "1",
-            "-ar",
-            str(sr),
-            str(tmp),
-        ],
-        check=True,
-    )
+    cmd = [
+        FFMPEG,
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        str(arquivo),
+        "-vn",
+        "-af",
+        CORRIGE_AUDIO,
+        "-ac",
+        "1",
+        "-ar",
+        str(sr),
+        str(tmp),
+    ]
+    subprocess.run(cmd, check=True, timeout=1800)
     with wave.open(str(tmp)) as w:
         dur = w.getnframes() / w.getframerate()
     if abs(dur - s.duracao_v) > 0.1:
-        raise RuntimeError(f"áudio extraído ({dur:.2f}s) não bate com o vídeo ({s.duracao_v:.2f}s)")
+        raise ErroDefinitivo(f"áudio de {arquivo.name} ({dur:.2f}s) não bate com o vídeo ({s.duracao_v:.2f}s)")
     tmp.replace(destino)
     return destino
 

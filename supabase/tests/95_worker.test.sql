@@ -32,8 +32,7 @@ BEGIN
   PERFORM testes.como_servico();
   SELECT * INTO r FROM claim_job('mac-c');
   RESET ROLE;
-  ASSERT r.id = j2 AND r.worker = 'mac-c' AND r.tentativas = 2, 'job parado volta e é pego de novo';
-  -- (tentativas sobe só quando é pego de novo; a devolução em si não conta)
+  ASSERT r.id = j2 AND r.worker = 'mac-c' AND r.tentativas = 1, 'job parado volta e é pego de novo sem gastar tentativa';
 
   PERFORM testes.como_servico();
   PERFORM job_etapa(j1, 'transcrever', '{"bloco":1}');
@@ -46,12 +45,20 @@ BEGIN
   st := job_falhou(j2, 'rede caiu', false);
   RESET ROLE;
   ASSERT st = 'na_fila', 'falha comum volta para a fila';
+  ASSERT (SELECT proxima_em > now() FROM jobs WHERE id = j2), 'espera antes de tentar de novo';
+  PERFORM testes.como_servico();
+  SELECT * INTO r FROM claim_job('mac-z');
+  RESET ROLE;
+  ASSERT r.id IS NULL, 'não pega antes da hora';
   UPDATE jobs SET tentativas = 3, status = 'processando' WHERE id = j2;
   PERFORM testes.como_servico();
   st := job_falhou(j2, 'rede caiu', false);
   RESET ROLE;
   ASSERT st = 'erro', 'terceira falha vira erro';
   ASSERT (SELECT tipo FROM privado.avisos_job WHERE job_id = j2) = 'ajuda', 'erro avisa o operador';
+  PERFORM testes.como_servico();
+  ASSERT job_falhou(j2, 'de novo', false) = 'erro', 'job fechado não muda';
+  RESET ROLE;
 
   -- publicar pronto: insere, idempotente, aviso para a dona
   PERFORM testes.como_servico();
@@ -85,6 +92,18 @@ BEGIN
   ASSERT r.tipo = 'ajuda' AND r.motivo = 'só 1 de 4', 'só o operador é avisado';
   RESET ROLE;
   ASSERT (SELECT status FROM jobs WHERE id = j2) = 'precisa_ajuda', 'job precisa de ajuda';
+
+  -- retomada do próprio job: no máximo 3 vezes, depois erro e aviso
+  INSERT INTO jobs (creator_id, sessao_id) VALUES (ca, s2) RETURNING id INTO j;
+  PERFORM testes.como_servico();
+  PERFORM worker_sinal('mac-r', '0.1');
+  SELECT * INTO r FROM claim_job('mac-r');
+  SELECT * INTO r FROM claim_job('mac-r'); SELECT * INTO r FROM claim_job('mac-r'); SELECT * INTO r FROM claim_job('mac-r');
+  ASSERT r.id = j AND r.retomadas = 3, 'retomou 3 vezes';
+  SELECT * INTO r FROM claim_job('mac-r');
+  RESET ROLE;
+  ASSERT (SELECT status FROM jobs WHERE id = j) = 'erro', 'na quarta queda vira erro';
+  ASSERT (SELECT tipo FROM privado.avisos_job WHERE job_id = j) = 'ajuda', 'e avisa o operador';
 
   PERFORM testes.como(dona);
   ASSERT worker_vivo() IS NOT NULL, 'app lê o sinal de vida';

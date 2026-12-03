@@ -41,11 +41,17 @@ class IA:
         pedido = prompt + "\n\nResponda só com JSON, sem texto em volta."
         erro = ""
         for _ in range(2):
-            r = self.cliente.messages.create(
-                model=modelo,
-                max_tokens=max_tokens,
-                messages=[{"role": "user", "content": [*conteudo, {"type": "text", "text": pedido + erro}]}],
-            )
+            try:
+                r = self.cliente.messages.create(
+                    model=modelo,
+                    max_tokens=max_tokens,
+                    messages=[{"role": "user", "content": [*conteudo, {"type": "text", "text": pedido + erro}]}],
+                )
+            except Exception as e:  # pedido recusado (imagem grande demais, etc.): segura o item, não derruba o job
+                st = getattr(e, "status_code", None)
+                if isinstance(st, int) and 400 <= st < 500 and st not in (408, 429):
+                    raise ErroIA(f"pedido recusado pela API ({st})") from e
+                raise
             ent, sai = _preco(modelo)
             self.custo_usd += (r.usage.input_tokens * ent + r.usage.output_tokens * sai) / 1e6
             texto = "".join(getattr(b, "text", "") for b in r.content)

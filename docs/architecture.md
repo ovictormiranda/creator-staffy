@@ -79,3 +79,12 @@ Brutos nunca são apagados sozinhos (decisão de 03/12): quando o espaço no R2 
 - **Testes de referência:** `staffy-worker referencia <nome>` roda o pipeline nos brutos reais de `creatoros` (só leitura) e compara com o que ela aprovou.
 
 Melhoria registrada para depois do teste da Vanessa: coerência da história na montagem (módulo que cita algo que não apareceu antes; repetir no corpo o que o gancho já mostrou). Detalhes: `superpowers/specs/2026-12-03-08a-worker-mac-design.md`.
+
+## Vídeo único, avulso e ferramentas de ajuda (08b)
+
+- **Um worker, um fluxo por tipo** (`worker/src/staffy_worker/fluxo.py`): normal, único e avulso só geram itens e plano diferentes; montar, conferir, textos e publicar são os mesmos, com três chaves (normalizar o áudio, conferir 1ª/última palavra, escrever textos).
+- **Único** (`unico.py`): cenas de `config.beats` na ordem; take do app marcado com a cena (boa, senão a última) ou, no bruto longo, `decisoes.alinhar_cenas` (Claude aponta as frases da última tentativa / "essa é a boa"). Cena não achada: o vídeo sai com as achadas e fica barrado com "não achei a cena N".
+- **Avulso** (`avulso.py`): pedido à risca — `cortes` (Claude escolhe as frases que ficam, nunca reordena), `audio` (−14 LUFS ou nível dela), `textos`, `curto` (`curtos.py`, porte do protótipo: trechos sem fala escolhidos pela imagem); observações vão para cortes e textos; o que não dá para fazer fica no log.
+- **Barrado**: o worker sobe também os vídeos que não passaram (`status='barrado'` + motivo). Política `RESTRICTIVE` esconde de quem não é operador; gatilho impede a creator de mudar esse status; `/api/media` lê com o RLS dela.
+- **Operador** (`/api/operador/{liberar,descartar,tentar}`, Acervo › Brutos › Detalhes técnicos e na sessão): `liberar_video` (vira pendente, aviso agrupado para ela, reabre a revisão somando o tempo), `descartar_video` (lixeira), `tentar_de_novo` (barrados para a lixeira, `jobs.rodada+1`; o worker usa a pasta `<job>-<rodada>` e recomeça do zero).
+

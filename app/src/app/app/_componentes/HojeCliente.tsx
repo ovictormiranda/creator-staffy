@@ -15,23 +15,18 @@ interface Props {
   agoraIso: string;
   itensHoje: ItemJson[];
   semana: { dia: string; programadas: number; feitas: number }[];
-  revisar: number;
-  /** 07d: sessão mais antiga com vídeo pendente, aprovados sem postar e aviso de espaço (> 80%). */
-  revisarSessao?: string | null;
-  faltaPostar?: number;
+  /** 07h: os 4 contadores fixos do Estúdio (levam ao Acervo filtrado). */
+  contadores: { faltaEnviar: number; emEdicao: number; paraRevisar: number; faltaPostar: number };
+  /** 07d: aviso de espaço (> 80%). */
   espacoCheio?: boolean;
-  /** 08a: sessões mandadas para edição, ainda sem vídeo (levam à barra de progresso). */
-  editando?: { id: string; titulo: string }[];
   produtos: CardProduto[];
   capasPorProduto: Record<string, string[]>;
   podeEditar: boolean;
   /** Produto → sessão em preparo. */
   emPreparo?: Record<string, { id: string; status: string }>;
-  /** Sessões esperando o bruto (inclui vídeo avulso). */
-  pendentes?: { id: string; titulo: string }[];
 }
 
-/** Cartão de número; vira link quando há para onde ir. */
+/** Cartão de número; vira link quando há para onde ir (07h: os contadores sempre levam ao Acervo). */
 function Cartao({ href, titulo, numero, legenda }: { href: string | null; titulo: string; numero: number; legenda: string }) {
   const corpo = (
     <Card>
@@ -53,7 +48,7 @@ function Cartao({ href, titulo, numero, legenda }: { href: string | null; titulo
 
 type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
 
-export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, revisarSessao = null, faltaPostar = 0, espacoCheio = false, editando = [], produtos, capasPorProduto, podeEditar, emPreparo = {}, pendentes = [] }: Props) {
+export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, espacoCheio = false, produtos, capasPorProduto, podeEditar, emPreparo = {} }: Props) {
   const agora = useAgora(agoraIso);
   const [ficha, setFicha] = useState<Ficha>(null);
   const [produto, setProduto] = useState<CardProduto | null>(null);
@@ -94,36 +89,12 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, revisa
         </div>
       ) : null}
 
-      {pendentes.length ? (
-        <section className="hoje-pendentes" aria-label="Envios pendentes">
-          <h2 className="h3">Falta enviar</h2>
-          <ul>
-            {pendentes.map((p) => (
-              <li key={p.id}>
-                <span className="body">{p.titulo}</span>
-                <Link className="cs-btn cs-btn-primary cs-btn-sm" href={`/app/sessao/${p.id}`} aria-label={`Enviar o vídeo de ${p.titulo}`}>
-                  Enviar
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {editando.length ? (
-        <section className="hoje-pendentes" aria-label="Em edição">
-          <h2 className="h3">Em edição</h2>
-          <ul>
-            {editando.map((p) => (
-              <li key={p.id}>
-                <span className="body">{p.titulo}</span>
-                <Link className="cs-btn cs-btn-secondary cs-btn-sm" href={`/app/sessao/${p.id}`} aria-label={`Ver o andamento de ${p.titulo}`}>
-                  Ver andamento
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <section className="hoje-contadores" aria-label="Seu acervo">
+        <Cartao href="/app/acervo?parte=brutos&filtro=enviar" titulo="Falta enviar" numero={contadores.faltaEnviar} legenda={contadores.faltaEnviar === 1 ? "gravação esperando o bruto" : "gravações esperando o bruto"} />
+        <Cartao href="/app/acervo?parte=brutos&filtro=edicao" titulo="Em edição" numero={contadores.emEdicao} legenda={contadores.emEdicao === 1 ? "gravação sendo editada" : "gravações sendo editadas"} />
+        <Cartao href="/app/acervo?parte=editados&filtro=revisar" titulo="Para revisar" numero={contadores.paraRevisar} legenda={contadores.paraRevisar === 1 ? "vídeo esperando você" : "vídeos esperando você"} />
+        <Cartao href="/app/acervo?parte=editados&filtro=nao_postados" titulo="Falta postar" numero={contadores.faltaPostar} legenda={contadores.faltaPostar === 1 ? "vídeo aprovado" : "vídeos aprovados"} />
+      </section>
       <div className="hoje-grade">
         <Card tone="ink" className="hoje-dia">
           <h2 className="h3">Seu dia</h2>
@@ -180,8 +151,6 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, revisa
               {totalFeitas} de {totalProg} gravações feitas
             </p>
           </Card>
-          <Cartao href={revisar && revisarSessao ? `/app/sessao/${revisarSessao}` : null} titulo="Para revisar" numero={revisar} legenda={revisar === 1 ? "vídeo esperando você" : "vídeos esperando você"} />
-          <Cartao href={faltaPostar ? "/app/acervo?parte=editados&filtro=nao_postados" : null} titulo="Falta postar" numero={faltaPostar} legenda={faltaPostar === 1 ? "vídeo aprovado" : "vídeos aprovados"} />
         </div>
       </div>
 

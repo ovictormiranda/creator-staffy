@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { emEdicao, emPreparo, enviosPendentes, faltaPostar, montarHistorico, montarProdutos, paraRevisar, sessaoParaRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
+import { contadoresDoEstudio, emPreparo, faltaPostar, montarHistorico, montarProdutos, paraRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
 
 const prod = (id: string, extra = {}) => ({ id, nome: `Produto ${id}`, dados: {}, ...extra });
 const ses = (id: string, produtoId: string | null, criada: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({
@@ -97,34 +97,22 @@ describe("emPreparo", () => {
   });
 });
 
-describe("enviosPendentes", () => {
-  it("sessões esperando o bruto (avulso também), sem teste nem lixeira", () => {
-    const s = (id: string, status: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({ id, produtoId: null, status, criadaEm: "2026-12-02", teste: false, naLixeira: false, tipo: "avulso", ...extra });
-    const nomes = new Map([["p", "Blusa"]]);
-    expect(
-      enviosPendentes([s("a", "bruto"), s("b", "bruto", { tipo: "normal", produtoId: "p" }), s("c", "gravado"), s("d", "bruto", { teste: true }), s("e", "bruto", { naLixeira: true })], nomes),
-    ).toEqual([
-      { id: "a", titulo: "Vídeo avulso" },
-      { id: "b", titulo: "Blusa" },
-    ]);
-  });
-});
-
-describe("faltaPostar e sessaoParaRevisar", () => {
+describe("faltaPostar", () => {
   it("conta aprovados não postados, fora da lixeira e dos arquivados", () => {
     expect(faltaPostar([vid("1", "s"), vid("2", "s", { postado: true }), vid("3", "s", { status: "pendente" }), vid("4", "s", { naLixeira: true }), vid("5", "s", { arquivado: true })])).toBe(1);
   });
-  it("leva à sessão mais antiga com vídeo pendente", () => {
-    const sessoes = [ses("nova", "a", "2026-12-02T10:00:00Z"), ses("velha", "a", "2026-11-20T10:00:00Z"), ses("sem", "a", "2026-11-01T10:00:00Z")];
-    const videos = [vid("1", "nova", { status: "pendente" }), vid("2", "velha", { status: "pendente" }), vid("3", "sem")];
-    expect(sessaoParaRevisar(videos, sessoes)).toBe("velha");
-    expect(sessaoParaRevisar([vid("3", "sem")], sessoes)).toBeNull();
-  });
 });
 
-describe("emEdicao", () => {
-  it("mandadas para edição ainda sem vídeo", () => {
-    const sessoes = [ses("a", "p1", "2026-12-01T10:00:00Z", { status: "gravado" }), ses("b", "p2", "2026-12-01T10:00:00Z", { status: "gravado" }), ses("c", "p1", "2026-12-01T10:00:00Z", { status: "bruto" })];
-    expect(emEdicao(sessoes, [vid("v", "b")], new Map([["p1", "Saia"]]))).toEqual([{ id: "a", titulo: "Saia" }]);
+describe("contadoresDoEstudio (07h)", () => {
+  it("gravações para enviar e em edição; vídeos para revisar e postar; sem teste nem lixeira", () => {
+    const sessoes = [
+      ses("a", "p", "2026-12-01T10:00:00Z", { status: "bruto" }),
+      ses("b", "p", "2026-12-01T10:00:00Z", { status: "gravado" }),
+      ses("t", "p", "2026-12-01T10:00:00Z", { status: "bruto", teste: true }),
+      ses("l", "p", "2026-12-01T10:00:00Z", { status: "bruto", naLixeira: true }),
+    ];
+    const videos = [vid("1", "b", { status: "pendente" }), vid("2", "b"), vid("3", "b", { postado: true }), vid("4", "t", { status: "pendente" })];
+    expect(contadoresDoEstudio(sessoes, videos, ["b", "t"])).toEqual({ faltaEnviar: 1, emEdicao: 1, paraRevisar: 1, faltaPostar: 1 });
+    expect(contadoresDoEstudio([], [], [])).toEqual({ faltaEnviar: 0, emEdicao: 0, paraRevisar: 0, faltaPostar: 0 });
   });
 });

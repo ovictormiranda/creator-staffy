@@ -8,16 +8,20 @@ export async function consultasHoje(creatorId: string): Promise<{
   amostras: { produtoId: string; status: string }[];
   sessoes: SessaoHoje[];
   videos: VideoHoje[];
+  /** 07h: sessões com edição na fila ou andando */
+  andando: string[];
 }> {
   const supabase = await criarClienteServidor();
-  const [p, a, s, v] = await Promise.all([
+  const [p, a, s, v, j] = await Promise.all([
     supabase.from("produtos").select("id, nome, dados").eq("creator_id", creatorId).is("deleted_at", null),
     supabase.from("amostras").select("produto_id, status").eq("creator_id", creatorId).is("deleted_at", null),
     supabase.from("sessoes").select("id, produto_id, status, created_at, is_teste, na_lixeira_em, tipo").eq("creator_id", creatorId).is("deleted_at", null),
     supabase.from("videos").select("id, sessao_id, status, postado_em, capa_r2_key, arquivo_apagado_em, created_at, na_lixeira_em, arquivado").eq("creator_id", creatorId).is("deleted_at", null),
+    supabase.from("jobs").select("sessao_id").eq("creator_id", creatorId).in("status", ["na_fila", "processando"]).is("deleted_at", null),
   ]);
-  for (const r of [p, a, s, v]) if (r.error) throw new Error("não deu para ler os dados do Estúdio");
+  for (const r of [p, a, s, v, j]) if (r.error) throw new Error("não deu para ler os dados do Estúdio");
   return {
+    andando: (j.data ?? []).map((x) => x.sessao_id),
     produtos: (p.data ?? []).map((x) => ({ id: x.id, nome: x.nome, dados: (x.dados as Record<string, unknown>) ?? null })),
     amostras: (a.data ?? []).map((x) => ({ produtoId: x.produto_id, status: x.status })),
     sessoes: (s.data ?? []).map((x) => ({ id: x.id, produtoId: x.produto_id, status: x.status, criadaEm: x.created_at, teste: x.is_teste, naLixeira: !!x.na_lixeira_em, tipo: x.tipo })),

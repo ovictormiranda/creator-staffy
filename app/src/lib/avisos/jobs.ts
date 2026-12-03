@@ -27,7 +27,7 @@ export function mensagemDoJob(a: AvisoJob): Mensagem {
   if (a.tipo === "pronto") {
     return { titulo: "Seus vídeos estão prontos", corpo: `${a.n_videos} ${a.n_videos === 1 ? "vídeo" : "vídeos"} de ${a.produto} esperando a sua revisão`, url: `/app/sessao/${a.sessao_id}` };
   }
-  return { titulo: "Sessão precisa de ajuda", corpo: `${a.produto}: ${a.motivo || "a edição automática parou"}`, url: "/app/mais" };
+  return { titulo: "Sessão precisa de ajuda", corpo: `${a.produto}: ${a.motivo || "a edição automática parou"}`, url: "/app/acervo?parte=brutos&filtro=ajuda" };
 }
 
 export async function dispararJobs(deps: DepsAvisoJob): Promise<{ avisos: number; enviados: number }> {

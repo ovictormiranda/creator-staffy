@@ -26,7 +26,7 @@ describe("avisos de job", () => {
     expect(d.inscricoes).toHaveBeenCalledWith("dona");
     expect(d.inscricoes).toHaveBeenCalledWith("oper");
     expect(d.enviar).toHaveBeenCalledWith(INSC, { titulo: "Seus vídeos estão prontos", corpo: "28 vídeos de Saia midi esperando a sua revisão", url: "/app/sessao/s1" });
-    expect(d.enviar).toHaveBeenCalledWith(INSC, { titulo: "Sessão precisa de ajuda", corpo: "Blusa: só 3 de 30 passaram", url: "/app/mais" });
+    expect(d.enviar).toHaveBeenCalledWith(INSC, { titulo: "Sessão precisa de ajuda", corpo: "Blusa: só 3 de 30 passaram", url: "/app/acervo?parte=brutos&filtro=ajuda" });
   });
 
   it("marca antes de enviar e não repete", async () => {

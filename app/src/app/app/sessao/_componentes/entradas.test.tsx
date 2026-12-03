@@ -91,7 +91,7 @@ import { HojeCliente } from "../../_componentes/HojeCliente";
 describe("card do produto", () => {
   it("produto com sessão em preparo mostra Continuar a preparação", async () => {
     const produto = { id: P, nome: "Vestido", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 };
-    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} revisar={0} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: { id: "S7", status: "preparando" } }} />);
+    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} contadores={{ faltaEnviar: 0, emEdicao: 0, paraRevisar: 0, faltaPostar: 0 }} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: { id: "S7", status: "preparando" } }} />);
     await userEvent.click(screen.getByRole("button", { name: /Vestido/ }));
     expect(await screen.findByRole("link", { name: "Continuar a preparação" })).toHaveAttribute("href", "/app/sessao/S7");
   });
@@ -100,16 +100,16 @@ describe("card do produto", () => {
 describe("card do produto pela etapa", () => {
   it("sessão gravando mostra Continuar a gravação", async () => {
     const produto = { id: P, nome: "Vestido", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 };
-    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} revisar={0} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: { id: "S8", status: "gravando" } }} />);
+    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} contadores={{ faltaEnviar: 0, emEdicao: 0, paraRevisar: 0, faltaPostar: 0 }} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: { id: "S8", status: "gravando" } }} />);
     await userEvent.click(screen.getByRole("button", { name: /Vestido/ }));
     expect(await screen.findByRole("link", { name: "Continuar a gravação" })).toHaveAttribute("href", "/app/sessao/S8");
   });
 });
 
-describe("envios pendentes no Estúdio", () => {
-  it("mostra o avulso esperando o vídeo com Enviar", () => {
-    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} revisar={0} produtos={[]} capasPorProduto={{}} podeEditar pendentes={[{ id: "A1", titulo: "Vídeo avulso" }]} />);
-    expect(screen.getByText("Vídeo avulso")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Enviar o vídeo de Vídeo avulso" })).toHaveAttribute("href", "/app/sessao/A1");
+describe("envios pendentes no Estúdio (07h: contador)", () => {
+  it("o avulso esperando o vídeo conta em Falta enviar, que leva aos Brutos", () => {
+    render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} contadores={{ faltaEnviar: 1, emEdicao: 0, paraRevisar: 0, faltaPostar: 0 }} produtos={[]} capasPorProduto={{}} podeEditar />);
+    expect(screen.getByRole("link", { name: /Falta enviar/ })).toHaveAttribute("href", "/app/acervo?parte=brutos&filtro=enviar");
+    expect(screen.getByText("1")).toBeInTheDocument();
   });
 });

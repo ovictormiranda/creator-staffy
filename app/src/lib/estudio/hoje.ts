@@ -110,13 +110,6 @@ export function faltaPostar(videos: VideoHoje[]): number {
   return videos.filter((v) => v.status === "aprovado" && !v.postado && !v.naLixeira && !v.arquivado).length;
 }
 
-/** Sessão mais antiga com vídeo esperando revisão (o cartão "Para revisar" leva até ela). */
-export function sessaoParaRevisar(videos: VideoHoje[], sessoes: SessaoHoje[]): string | null {
-  const com = new Set(videos.filter((v) => v.status === "pendente" && !v.naLixeira && !v.arquivado).map((v) => v.sessaoId));
-  const s = sessoes.filter((x) => com.has(x.id) && !x.naLixeira && !x.teste).sort((a, b) => a.criadaEm.localeCompare(b.criadaEm))[0];
-  return s?.id ?? null;
-}
-
 const EM_ANDAMENTO = new Set(["preparando", "pronto", "gravando", "bruto"]);
 /** Produto → sessão normal mais recente ainda antes de ir para edição (para o card do produto levar à etapa certa). */
 export function emPreparo(sessoes: SessaoHoje[]): Record<string, { id: string; status: string }> {
@@ -128,17 +121,18 @@ export function emPreparo(sessoes: SessaoHoje[]): Record<string, { id: string; s
   return Object.fromEntries(Object.entries(r).map(([p, x]) => [p, { id: x.id, status: x.status }]));
 }
 
-/** Sessões esperando o bruto (normais e avulsas), para voltar ao envio pelo Estúdio. */
-export function enviosPendentes(sessoes: SessaoHoje[], nomes: Map<string, string>): { id: string; titulo: string }[] {
-  return sessoes
-    .filter((s) => s.status === "bruto" && !s.teste && !s.naLixeira)
-    .map((s) => ({ id: s.id, titulo: (s.produtoId && nomes.get(s.produtoId)) || (s.tipo === "avulso" ? "Vídeo avulso" : "Sessão") }));
-}
-
-/** Sessões mandadas para edição que ainda não têm vídeo: o Estúdio leva até a barra de progresso. */
-export function emEdicao(sessoes: SessaoHoje[], videos: VideoHoje[], nomes: Map<string, string>): { id: string; titulo: string }[] {
-  const comVideo = new Set(videos.filter((v) => !v.naLixeira).map((v) => v.sessaoId));
-  return sessoes
-    .filter((s) => s.status === "gravado" && !s.teste && !s.naLixeira && !comVideo.has(s.id))
-    .map((s) => ({ id: s.id, titulo: (s.produtoId && nomes.get(s.produtoId)) || (s.tipo === "avulso" ? "Vídeo avulso" : "Sessão") }));
+/**
+ * 07h: os 4 contadores fixos do Estúdio — gravações esperando o bruto e em edição (job na fila ou andando),
+ * vídeos para revisar e aprovados sem postar. Fora sessões de teste e da lixeira (mesma regra do Acervo).
+ */
+export function contadoresDoEstudio(sessoes: SessaoHoje[], videos: VideoHoje[], andando: string[]): { faltaEnviar: number; emEdicao: number; paraRevisar: number; faltaPostar: number } {
+  const validas = sessoes.filter((s) => !s.teste && !s.naLixeira);
+  const ids = new Set(validas.map((s) => s.id));
+  const vs = videos.filter((v) => ids.has(v.sessaoId));
+  return {
+    faltaEnviar: validas.filter((s) => s.status === "bruto").length,
+    emEdicao: new Set(andando.filter((id) => ids.has(id))).size,
+    paraRevisar: paraRevisar(vs),
+    faltaPostar: faltaPostar(vs),
+  };
 }

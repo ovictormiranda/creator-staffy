@@ -27,7 +27,7 @@ export interface Preparar {
 export interface Salvar {
   id: string;
   base: string;
-  status: "preparando" | "pronto";
+  status: "preparando" | "pronto" | "gravando" | "bruto";
   config: Record<string, unknown>;
   roteiro: Record<string, unknown>;
   tempos: Record<string, unknown>;
@@ -79,7 +79,7 @@ const esquemas = {
   salvar: z.object({
     id,
     base: z.string().min(10).max(40),
-    status: z.enum(["preparando", "pronto"]),
+    status: z.enum(["preparando", "pronto", "gravando", "bruto"]),
     config: objeto,
     roteiro: objeto,
     tempos: objeto,

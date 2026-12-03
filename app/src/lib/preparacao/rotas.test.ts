@@ -69,6 +69,12 @@ describe("criar", () => {
 });
 
 describe("salvar", () => {
+  it.each(["gravando", "bruto"])("aceita a etapa %s (a gravação salva por aqui)", async (status) => {
+    const d = montar();
+    const r = await tratarSessao("salvar", pedido("salvar", salvarCorpo({ status })), d);
+    expect(r.status).toBe(200);
+    expect(d.salvar).toHaveBeenCalledWith(expect.objectContaining({ status }));
+  });
   it("repassa e devolve a versão nova", async () => {
     const d = montar();
     const r = await tratarSessao("salvar", pedido("salvar", salvarCorpo()), d);
@@ -85,7 +91,7 @@ describe("salvar", () => {
   it("corpo inválido → 400; status fora da preparação → 400; grande demais → 413", async () => {
     const d = montar();
     expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo({ config: "x" })), d)).status).toBe(400);
-    expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo({ status: "gravando" })), d)).status).toBe(400);
+    expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo({ status: "gravado" })), d)).status).toBe(400);
     expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo({ eventos: [{ tipo: "apagar" }] })), d)).status).toBe(400);
     expect((await tratarSessao("salvar", pedido("salvar", salvarCorpo(), { "content-length": String(300 * 1024) }), d)).status).toBe(413);
     expect(d.salvar).not.toHaveBeenCalled();

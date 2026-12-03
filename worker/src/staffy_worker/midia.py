@@ -92,6 +92,14 @@ def extrair_wav(arquivo: Path, destino: Path, sr: int = 16000) -> Path:
     return destino
 
 
+def extrair_wav_simples(arquivo: Path, destino: Path, sr: int = 16000) -> Path:
+    """Áudio de um arquivo já gerado por nós (trecho/final), sem conferência de duração."""
+    subprocess.run(
+        [FFMPEG, "-v", "error", "-y", "-i", str(arquivo), "-vn", "-ac", "1", "-ar", str(sr), str(destino)], check=True
+    )
+    return destino
+
+
 def ler_wav(arquivo: Path) -> tuple[np.ndarray, int]:
     with wave.open(str(arquivo)) as w:
         a = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768

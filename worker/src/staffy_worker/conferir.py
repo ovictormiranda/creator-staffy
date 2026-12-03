@@ -1,0 +1,154 @@
+"""Conferências antes de subir (portas do sync.py, lagchk.py e ver.py) e a regra de saída dos 80%."""
+
+import json
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from staffy_worker import midia
+
+BURACO_S = 0.04
+AV_S = 0.15
+LAG_S = 0.015
+MINIMO = 0.8
+
+
+@dataclass(frozen=True)
+class Resultado:
+    n: int
+    ok: bool
+    motivo: str | None = None
+
+
+def avaliar_sync(streams: list[dict]) -> str | None:
+    v = next((x for x in streams if x.get("codec_type") == "video"), None)
+    a = next((x for x in streams if x.get("codec_type") == "audio"), None)
+    if not v or not a:
+        return "sem áudio ou sem vídeo"
+    da, dv = float(a["duration"]), float(v["duration"])
+    real = int(a.get("nb_frames", 0)) * 1024 / int(a.get("sample_rate", 48000))
+    if da - real > BURACO_S:
+        return f"buraco no áudio ({da - real:.3f}s)"
+    if abs(da - dv) > AV_S:
+        return f"áudio x vídeo ({da - dv:+.3f}s)"
+    return None
+
+
+def checar_sync(arquivo: Path) -> str | None:
+    r = subprocess.run(
+        [
+            midia.FFPROBE,
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=codec_type,duration,nb_frames,sample_rate",
+            "-of",
+            "json",
+            str(arquivo),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    try:
+        return avaliar_sync(json.loads(r.stdout)["streams"])
+    except (json.JSONDecodeError, KeyError):
+        return "ilegível"
+
+
+def atraso(fonte: np.ndarray, final: np.ndarray, sr: int, s: float, t: float) -> float:
+    """Desvio (s) do trecho que começa em `s` na fonte e em `t` no final; correlação de 2 s a partir de +0,5 s."""
+    a = fonte[int((s + 0.5) * sr) : int((s + 2.5) * sr)]
+    b = final[max(0, int((t + 0.25) * sr)) : int((t + 2.75) * sr)]
+    if len(a) < sr // 2 or len(b) <= len(a):
+        return 0.0
+    c = np.correlate(b, a, "valid")
+    return round(int(np.argmax(c)) / sr - 0.25, 3)
+
+
+def checar_lag(
+    final: Path, inicios: list[float], fontes: list[tuple[np.ndarray, float]], sr: int, pasta: Path
+) -> str | None:
+    """inicios = tempo de cada trecho no final; fontes = (áudio da fonte, s do item) na mesma ordem."""
+    wav = midia.extrair_wav_simples(final, pasta / f"{final.stem}.lag.wav", sr)
+    fin, _ = midia.ler_wav(wav)
+    piores = [abs(atraso(a, fin, sr, s, t)) for (a, s), t in zip(fontes, inicios, strict=True)]
+    wav.unlink(missing_ok=True)
+    pior = max(piores, default=0.0)
+    return f"áudio adiantado/atrasado ({pior * 1000:.0f} ms)" if pior > LAG_S else None
+
+
+_w = re.compile(r"\w+")
+
+
+def palavras_conferem(esperado: str, ouvido: str) -> bool:
+    a, b = _w.findall(esperado.lower()), _w.findall(ouvido.lower())
+    if not a or not b:
+        return False
+    inicio = a[:1] == b[:1] or a[:2] == b[1:3]
+    fim = a[-1:] == b[-1:] or a[-1] in b[-3:]
+    return inicio and fim
+
+
+def checar_palavras(trecho: Path, esperado: str, modelo, pasta: Path) -> str | None:
+    wav = midia.extrair_wav_simples(trecho, pasta / f"{trecho.stem}.ver.wav", 16000)
+    segs, _ = modelo.transcribe(str(wav), language="pt", beam_size=1, condition_on_previous_text=False)
+    ouvido = " ".join(s.text for s in segs)
+    wav.unlink(missing_ok=True)
+    return None if palavras_conferem(esperado, ouvido) else "primeira ou última palavra cortada"
+
+
+def folha_de_contato(final: Path, destino: Path) -> Path:
+    """2 quadros por segundo, 6 por linha, 320 px cada: o que o Claude olha (quadro preto, mão no celular…)."""
+    dur = midia.sonda(final).duracao_v
+    linhas = max(1, int(np.ceil(dur * 2 / 6)))
+    subprocess.run(
+        [
+            midia.FFMPEG,
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(final),
+            "-vf",
+            f"fps=2,scale=320:-2,tile=6x{linhas}",
+            "-frames:v",
+            "1",
+            "-q:v",
+            "4",
+            str(destino),
+        ],
+        check=True,
+    )
+    return destino
+
+
+def capa(final: Path, destino: Path) -> Path:
+    subprocess.run(
+        [
+            midia.FFMPEG,
+            "-v",
+            "error",
+            "-y",
+            "-ss",
+            "0.3",
+            "-i",
+            str(final),
+            "-frames:v",
+            "1",
+            "-vf",
+            "scale=540:-2",
+            "-q:v",
+            "3",
+            str(destino),
+        ],
+        check=True,
+    )
+    return destino
+
+
+def decidir_saida(resultados: list[Resultado], nvid: int) -> str:
+    bons = sum(1 for r in resultados if r.ok)
+    return "pronto" if nvid > 0 and bons >= MINIMO * nvid else "precisa_ajuda"

@@ -62,6 +62,8 @@ export interface AoVivo {
   camera: boolean;
   gravador: boolean;
   janela: boolean;
+  /** Armazenamento do app no aparelho (OPFS): a câmera no app guarda os takes nele. */
+  armazenamento: boolean;
 }
 
 export type Jeito = { jeito: 1 | 2 | 3; aviso?: "nao_testado" };

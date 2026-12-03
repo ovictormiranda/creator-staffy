@@ -1,6 +1,7 @@
 "use client";
 
 import { Card, Chip } from "@/design-system";
+import { ESTADO_LEGIVEL } from "@/lib/aparelho/capacidades";
 import type { TesteListado } from "@/lib/aparelho/lista";
 import type { Resultado } from "@/lib/aparelho/tipos";
 
@@ -15,9 +16,9 @@ function Detalhe({ r }: { r: Resultado }) {
   const a = r.ambiente;
   return (
     <ul className="body-sm aparelho-detalhe">
-      <li>Câmera: {c.estado === "ok" ? `${c.largura}×${c.altura} a ${Math.round(c.qps ?? 0)} qps${c.maxLargura ? ` (aceita até ${c.maxLargura}×${c.maxAltura})` : ""}` : c.estado}</li>
-      <li>Gravação: {g.estado === "ok" ? `${g.formato} · ${g.largura ?? "?"}×${g.altura ?? "?"} · ${g.mbps} Mb/s · ${g.duracaoS} s` : g.estado}</li>
-      <li>Janela: {j.estado} · abriu: {simNao(j.abriu)} · aberta ao voltar: {simNao(j.abertaAoVoltar)}{j.foraS !== null ? ` · fora ${Math.round(j.foraS)} s` : ""} · botões: {j.botoes.join(", ") || "nenhum"}</li>
+      <li>Câmera: {c.estado === "ok" ? `${c.largura}×${c.altura} a ${Math.round(c.qps ?? 0)} qps${c.maxLargura ? ` (aceita até ${c.maxLargura}×${c.maxAltura})` : ""}` : ESTADO_LEGIVEL[c.estado]}</li>
+      <li>Gravação: {g.estado === "ok" ? `${g.formato} · ${g.largura ?? "?"}×${g.altura ?? "?"} · ${g.mbps} Mb/s · ${g.duracaoS} s` : ESTADO_LEGIVEL[g.estado]}</li>
+      <li>Janela: {ESTADO_LEGIVEL[j.estado]} · abriu: {simNao(j.abriu)} · aberta ao voltar: {simNao(j.abertaAoVoltar)}{j.foraS !== null ? ` · fora ${Math.round(j.foraS)} s` : ""} · botões: {j.botoes.join(", ") || "nenhum"}</li>
       <li>Ambiente: {a.standalone ? "app instalado" : "navegador"} · tela {a.telaL}×{a.telaA} · livre {a.livreMB ?? "?"} MB · tela acesa: {simNao(a.wakeLock)}</li>
       <li className="aparelho-ua">{a.ua}</li>
     </ul>

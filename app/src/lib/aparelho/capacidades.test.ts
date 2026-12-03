@@ -65,11 +65,22 @@ it("resume o resultado em selos", () => {
 });
 
 it("decide os jeitos de gravar", () => {
-  const tudo = { camera: true, gravador: true, janela: true };
+  const tudo = { camera: true, gravador: true, janela: true, armazenamento: true };
   expect(jeitosDeGravar(tudo, null)).toEqual([{ jeito: 1 }, { jeito: 2, aviso: "nao_testado" }, { jeito: 3 }]);
   expect(jeitosDeGravar(tudo, RES_OK)).toEqual([{ jeito: 1 }, { jeito: 2 }, { jeito: 3 }]);
   expect(jeitosDeGravar(tudo, { ...RES_OK, janela: { ...RES_OK.janela, resposta: "sumiu" } })).toEqual([{ jeito: 1 }, { jeito: 3 }]);
   expect(jeitosDeGravar(tudo, { ...RES_OK, janela: { ...RES_OK.janela, resposta: "nem_apareceu" } })).toEqual([{ jeito: 1 }, { jeito: 3 }]);
-  expect(jeitosDeGravar({ camera: true, gravador: false, janela: false }, RES_OK)).toEqual([{ jeito: 3 }]);
-  expect(jeitosDeGravar({ camera: false, gravador: false, janela: false }, RES_OK)).toEqual([{ jeito: 3 }]);
+  expect(jeitosDeGravar({ camera: true, gravador: false, janela: false, armazenamento: true }, RES_OK)).toEqual([{ jeito: 3 }]);
+  expect(jeitosDeGravar({ camera: false, gravador: false, janela: false, armazenamento: true }, RES_OK)).toEqual([{ jeito: 3 }]);
+});
+
+it("iOS novo: a versão vem do Safari (o sistema no user agent ficou congelado em 18.7)", () => {
+  const UA_IOS27 = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Mobile/15E148 Safari/604.1";
+  expect(rotuloDoAparelho(UA_IOS27, false)).toBe("iPhone · iOS 27.0 · Safari");
+  const UA_APP = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+  expect(rotuloDoAparelho(UA_APP, true)).toBe("iPhone · iOS 18.7 · app instalado");
+});
+
+it("sem armazenamento no aparelho, a câmera no app não aparece", () => {
+  expect(jeitosDeGravar({ camera: true, gravador: true, janela: false, armazenamento: false }, null)).toEqual([{ jeito: 3 }]);
 });

@@ -52,6 +52,12 @@ describe("TestesDosAparelhos", () => {
     expect(screen.getByText(/aberta ao voltar: não/)).toBeInTheDocument();
     expect(screen.getByText(/seekforward/)).toBeInTheDocument();
   });
+  it("detalhe com estados legíveis", async () => {
+    const r = { ...R, gravacao: { estado: "nao_suportado" as const } };
+    render(<TestesDosAparelhos testes={[{ ...testes[0], resultado: r }]} />);
+    await userEvent.click(screen.getByText("Ver detalhe"));
+    expect(screen.getByText(/Gravação: não suportado/)).toBeInTheDocument();
+  });
   it("sem testes mostra o vazio", () => {
     render(<TestesDosAparelhos testes={[]} />);
     expect(screen.getByText("Ninguém testou o aparelho ainda.")).toBeInTheDocument();

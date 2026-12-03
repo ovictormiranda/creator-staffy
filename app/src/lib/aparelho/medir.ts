@@ -188,5 +188,6 @@ export function aoVivo(
     camera: typeof nav.mediaDevices?.getUserMedia === "function",
     gravador: !!Rec && escolherFormato((t) => Rec.isTypeSupported?.(t) ?? false) !== null,
     janela: suportaJanela(doc, video),
+    armazenamento: typeof nav.storage?.getDirectory === "function",
   };
 }

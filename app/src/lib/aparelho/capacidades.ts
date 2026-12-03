@@ -1,7 +1,10 @@
 // Regras puras do teste do aparelho (07c0), reaproveitadas pelo 07c2/07c3.
-import type { AoVivo, Jeito, Resultado } from "./tipos";
+import type { AoVivo, Estado, Jeito, Resultado } from "./tipos";
 
 /** Formatos de gravação, do preferido ao último recurso (MP4/H.264 é o que o pipeline do Mac já recebe). */
+/** Estado do passo, em texto para gente. */
+export const ESTADO_LEGIVEL: Record<Estado, string> = { ok: "ok", nao_suportado: "não suportado", negado: "negado", erro: "erro" };
+
 export const FORMATOS: readonly string[] = [
   "video/mp4;codecs=avc1.640028,mp4a.40.2",
   "video/mp4",
@@ -34,8 +37,11 @@ function navegador(ua: string): string {
 export function rotuloDoAparelho(ua: string, standalone: boolean): string {
   const nav = standalone ? "app instalado" : navegador(ua);
   const ios = /(iPhone|iPad|iPod)[^)]*?OS (\d+)_(\d+)/.exec(ua);
+  // o Safari novo congela o sistema em 18_7 no user agent; a versão real vem de Version/ (que acompanha o iOS)
+  const safari = /Version\/(\d+)(?:\.(\d+))?/.exec(ua);
   let r: string;
-  if (ios) r = `${ios[1]} · iOS ${ios[2]}.${ios[3]} · ${nav}`;
+  if (ios && safari && Number(safari[1]) > Number(ios[2])) r = `${ios[1]} · iOS ${safari[1]}.${safari[2] ?? "0"} · ${nav}`;
+  else if (ios) r = `${ios[1]} · iOS ${ios[2]}.${ios[3]} · ${nav}`;
   else if (/Android (\d+(?:\.\d+)?)/.test(ua)) r = `Android ${/Android (\d+(?:\.\d+)?)/.exec(ua)![1]} · ${nav}`;
   else if (/Macintosh/.test(ua)) r = `Mac · ${nav}`;
   else if (/Windows/.test(ua)) r = `Windows · ${nav}`;
@@ -78,7 +84,7 @@ export function resumo(r: Resultado): string[] {
 /** Jeito 3 sempre; 1 com câmera e gravador na hora; 2 com janelinha na hora e sem teste que diga que falhou. */
 export function jeitosDeGravar(aoVivo: AoVivo, salvo: Resultado | null): Jeito[] {
   const j: Jeito[] = [];
-  if (aoVivo.camera && aoVivo.gravador) j.push({ jeito: 1 });
+  if (aoVivo.camera && aoVivo.gravador && aoVivo.armazenamento) j.push({ jeito: 1 });
   const falhou = salvo?.janela.resposta === "sumiu" || salvo?.janela.resposta === "nem_apareceu";
   if (aoVivo.janela && !falhou) j.push(salvo?.janela.resposta ? { jeito: 2 } : { jeito: 2, aviso: "nao_testado" });
   j.push({ jeito: 3 });

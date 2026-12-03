@@ -162,6 +162,11 @@ it("lê o ambiente sem quebrar quando falta recurso", async () => {
 it("checagem ao vivo sem pedir permissão", () => {
   const Rec = { isTypeSupported: (t: string) => t === "video/mp4" } as unknown as typeof MediaRecorder;
   expect(aoVivo({ mediaDevices: { getUserMedia: () => {} } } as unknown as Navigator, Rec, { pictureInPictureEnabled: true } as unknown as Document))
-    .toEqual({ camera: true, gravador: true, janela: true });
-  expect(aoVivo({} as Navigator, undefined, {} as Document, {} as HTMLVideoElement)).toEqual({ camera: false, gravador: false, janela: false });
+    .toEqual({ camera: true, gravador: true, janela: true, armazenamento: false });
+  expect(aoVivo({} as Navigator, undefined, {} as Document, {} as HTMLVideoElement)).toEqual({ camera: false, gravador: false, janela: false, armazenamento: false });
+});
+
+it("checagem ao vivo vê o armazenamento do aparelho", () => {
+  const nav = { mediaDevices: { getUserMedia: () => {} }, storage: { getDirectory: () => {} } } as unknown as Navigator;
+  expect(aoVivo(nav, undefined, {} as Document, {} as HTMLVideoElement).armazenamento).toBe(true);
 });

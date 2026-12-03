@@ -127,7 +127,8 @@ export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, ao
                       Ver resultado
                     </a>
                   ) : null}
-                  {estado === "editado" && pode ? (
+                  {/* sem bruto no app (migrado do protótipo ou apagado para liberar espaço) não há o que editar de novo */}
+                  {estado === "editado" && pode && bs.some((b) => b.status === "enviado" && !b.apagado) ? (
                     <Button variant="ghost" onClick={() => setReeditando(s.id)}>
                       Editar de novo
                     </Button>

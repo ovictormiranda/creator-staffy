@@ -33,7 +33,8 @@ describe("Painel (07h)", () => {
   it("mostra os números do mês com rótulo", () => {
     render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
     const painel = screen.getByRole("region", { name: "Painel" });
-    expect(within(painel).getByText("dezembro de 2026")).toBeInTheDocument();
+    expect(within(painel).getByText("Dezembro de 2026")).toBeInTheDocument();
+    expect(within(painel).queryByText(/0 min/)).not.toBeInTheDocument();
     const rotulos = [...painel.querySelectorAll(".cs-stat-label")].map((x) => x.textContent);
     expect(rotulos).toEqual(["Brutos enviados", "Vídeos editados", "Postados", "Faltam postar", "Produtos", "Aprovação"]);
     expect(within(painel).getByText("50%")).toBeInTheDocument();
@@ -42,12 +43,13 @@ describe("Painel (07h)", () => {
     const u = userEvent.setup();
     render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
     await u.click(screen.getByRole("button", { name: "Período anterior" }));
-    expect(screen.getByText("novembro de 2026")).toBeInTheDocument();
+    expect(screen.getByText("Novembro de 2026")).toBeInTheDocument();
   });
   it("acervo vazio → Nada neste período", () => {
     render(<Acervo acervo={{ sessoes: [], brutos: [], jobs: [], videos: [] }} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
     expect(screen.getAllByText("Nada neste período").length).toBeGreaterThan(0);
     expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/0 min/)).not.toBeInTheDocument();
   });
   it("busca filtra pelo produto e as partes trocam", async () => {
     const u = userEvent.setup();
@@ -236,6 +238,13 @@ describe("Editados (07h)", () => {
 });
 
 describe("revisão final (07h)", () => {
+  it("sem bruto no app (migrado ou apagado), não oferece Editar de novo", () => {
+    abrir(dados({ brutos: [] }));
+    expect(within(linha("Kit 3 t-shirts")).queryByRole("button", { name: "Editar de novo" })).not.toBeInTheDocument();
+    cleanup();
+    abrir(dados({ brutos: [bruto({ apagado: true })] }));
+    expect(within(linha("Kit 3 t-shirts")).queryByRole("button", { name: "Editar de novo" })).not.toBeInTheDocument();
+  });
   it("Editados: limpar a busca traz de volta os outros produtos", async () => {
     const u = userEvent.setup();
     const a = dados({ sessoes: [sessao(), sessao({ id: "s2", produto: "Blusa" })], videos: [video(), video({ id: "x", sessaoId: "s2", headline: "Da blusa" })] });

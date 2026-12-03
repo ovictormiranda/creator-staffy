@@ -15,7 +15,10 @@ const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 export function tituloDoPeriodo(p: Periodo): string {
   const { de, ate } = intervalo(p);
-  if (p.tipo === "mes") return new Date(`${de}T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+  if (p.tipo === "mes") {
+    const t = new Date(`${de}T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+    return t.charAt(0).toUpperCase() + t.slice(1); // "Dezembro de 2026" (o CSS capitalize deixava "De")
+  }
   return de === ate ? ddmm(de) : `${ddmm(de)} a ${ddmm(ate)}`;
 }
 
@@ -47,7 +50,7 @@ export function Painel({ acervo, periodo, hoje, aoMudar }: { acervo: Acervo; per
       ) : null}
 
       <div className="acv-numeros-grade">
-        <StatCard label="Brutos enviados" value={<>{p.brutos}<small className="caption"> · {p.minutos} min</small></>} />
+        <StatCard label="Brutos enviados" value={p.minutos ? <>{p.brutos}<small className="caption"> · {p.minutos} min</small></> : p.brutos} />
         <StatCard label="Vídeos editados" value={p.editados} />
         <StatCard label="Postados" value={p.postados} />
         <StatCard label="Faltam postar" value={p.faltaPostar} />

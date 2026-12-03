@@ -34,6 +34,9 @@ class Banco:
     def etapa(self, job_id: str, etapa: str, log: dict | None = None) -> None:
         self.rpc("job_etapa", {"p_job": job_id, "p_etapa": etapa, "p_log": log or {}})
 
+    def progresso(self, job_id: str, dados: dict) -> None:
+        self.rpc("job_progresso", {"p_job": job_id, "p_progresso": dados})
+
     def falhou(self, job_id: str, motivo: str, definitivo: bool) -> str:
         return self.rpc("job_falhou", {"p_job": job_id, "p_motivo": motivo[:500], "p_definitivo": definitivo})
 

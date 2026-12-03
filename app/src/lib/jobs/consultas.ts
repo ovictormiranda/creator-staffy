@@ -6,9 +6,19 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 export async function jobDaSessao(sessaoId: string): Promise<JobDaSessao | null> {
   const sb = await criarClienteServidor();
   const [{ data: j }, { data: sinal }] = await Promise.all([
-    sb.from("jobs").select("status, etapa").eq("sessao_id", sessaoId).is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    sb.from("jobs").select("status, etapa, progresso, iniciado_em, proxima_em").eq("sessao_id", sessaoId).is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     sb.rpc("worker_vivo"),
   ]);
   if (!j) return null;
-  return { status: j.status, etapa: j.etapa, sinalEm: sinal ?? null, agoraIso: new Date().toISOString() };
+  const { count } = await sb.from("videos").select("id", { count: "exact", head: true }).eq("sessao_id", sessaoId).is("deleted_at", null);
+  return {
+    status: j.status,
+    etapa: j.etapa,
+    progresso: (j.progresso ?? null) as JobDaSessao["progresso"],
+    iniciadoEm: j.iniciado_em,
+    proximaEm: j.proxima_em,
+    prontos: count ?? 0,
+    sinalEm: sinal ?? null,
+    agoraIso: new Date().toISOString(),
+  };
 }

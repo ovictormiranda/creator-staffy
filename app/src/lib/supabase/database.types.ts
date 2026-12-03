@@ -528,6 +528,7 @@ export type Database = {
           is_teste: boolean
           log: Json
           proxima_em: string | null
+          progresso: Json | null
           retomadas: number
           sessao_id: string
           status: string

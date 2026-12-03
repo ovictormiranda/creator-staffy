@@ -105,7 +105,17 @@ BEGIN
   ASSERT (SELECT status FROM jobs WHERE id = j) = 'erro', 'na quarta queda vira erro';
   ASSERT (SELECT tipo FROM privado.avisos_job WHERE job_id = j) = 'ajuda', 'e avisa o operador';
 
+  -- progresso: só o worker grava, e só em job andando
+  UPDATE jobs SET status = 'processando' WHERE id = j1;
+  PERFORM testes.como_servico();
+  PERFORM job_progresso(j1, '{"etapa":"montar","pct":45}');
+  PERFORM job_progresso(j2, '{"etapa":"montar","pct":99}');
+  RESET ROLE;
+  ASSERT (SELECT progresso->>'pct' FROM jobs WHERE id = j1) = '45' AND (SELECT progresso ? 'em' FROM jobs WHERE id = j1), 'progresso gravado';
+  ASSERT (SELECT progresso FROM jobs WHERE id = j2) IS NULL, 'job fechado não muda';
   PERFORM testes.como(dona);
+  erro := testes.falha(format('SELECT job_progresso(%L, ''{}'')', j1)); ASSERT erro IS NOT NULL, 'app não grava progresso';
+  ASSERT (SELECT progresso->>'pct' FROM jobs WHERE id = j1) = '45', 'dona lê o progresso';
   ASSERT worker_vivo() IS NOT NULL, 'app lê o sinal de vida';
   RESET ROLE;
 END $$;

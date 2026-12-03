@@ -31,7 +31,7 @@ export function Mandado({ sessao, podeEditar, aoAdicionar, job = null }: { sessa
       ) : null}
       {job ? <JobEstado job={job} /> : null}
       <p className="body">Os vídeos aparecem aqui quando ficarem prontos, e você recebe um aviso no iPhone.</p>
-      {podeEditar && sessao.status === "gravado" ? (
+      {podeEditar && sessao.status === "gravado" && !(job && (job.status === "na_fila" || job.status === "processando")) ? (
         <Button size="auto" variant="secondary" onClick={aoAdicionar}>
           Adicionar outro arquivo
         </Button>

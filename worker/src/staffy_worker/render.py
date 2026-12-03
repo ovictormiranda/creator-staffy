@@ -4,7 +4,7 @@ AAC); loudnorm em 2 passos a -14 LUFS. Retomável: o que já existe não é refe
 
 import json
 import subprocess
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 from staffy_worker import midia
@@ -165,7 +165,7 @@ def _video(args):
 
 
 def render_todos(
-    plano: list[Video], itens: list[Item], origens: dict[str, Path], pasta: Path, paralelo: int
+    plano: list[Video], itens: list[Item], origens: dict[str, Path], pasta: Path, paralelo: int, ao_avancar=None
 ) -> dict[int, Path]:
     """Trechos usados (uma vez cada) e depois os vídeos, em paralelo. Devolve n → arquivo final."""
     dt, dv = pasta / "trechos", pasta / "videos"
@@ -185,8 +185,22 @@ def render_todos(
         ([dt / nome_trecho(i, z) for i, z in zip(v.seq, v.zoom, strict=True)], dv / f"{v.n:02d}.mp4", *ff)
         for v in plano
     ]
+    total, feito = len(tarefas) + len(vids), 0
+
+    def andou():
+        nonlocal feito
+        feito += 1
+        if ao_avancar:
+            ao_avancar(feito, total)
+
     with ProcessPoolExecutor(max_workers=max(1, paralelo)) as ex:
         list(ex.map(_audio48, [(origens[f], audios[f], *ff) for f in fontes]))
-        list(ex.map(_trecho, tarefas))
-        feitos = list(ex.map(_video, vids))
+        for fut in as_completed([ex.submit(_trecho, t) for t in tarefas]):
+            fut.result()
+            andou()
+        futs = {ex.submit(_video, v): n for n, v in enumerate(vids)}
+        feitos: list[Path | None] = [None] * len(vids)
+        for fut in as_completed(futs):
+            feitos[futs[fut]] = fut.result()
+            andou()
     return {v.n: f for v, f in zip(plano, feitos, strict=True)}

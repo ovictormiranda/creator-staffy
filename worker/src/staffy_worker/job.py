@@ -1,6 +1,7 @@
 """Um job de ponta a ponta: baixar → transcrever → itens → cenários → bordas → plano → render → conferir →
 textos → publicar. Cada etapa fica marcada na pasta do job (retomar não refaz) e aparece no app."""
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -16,6 +17,7 @@ from staffy_worker.pasta import Pasta
 from staffy_worker.planejar import corpo_da_sessao, planejar
 from staffy_worker.planejar import de_json as plano_de_json
 from staffy_worker.planejar import para_json as plano_para_json
+from staffy_worker.progresso import Progresso
 from staffy_worker.publicar import nome_do_video, publicar
 from staffy_worker.render import duracao_video, render_todos
 from staffy_worker.segmentar import segmentar
@@ -46,6 +48,8 @@ def _etapa(
     fazer: Callable[[], object],
     log: Callable[[object], dict] | None = None,
 ):
+    if prog := job.get("_progresso"):
+        prog.etapa(nome)
     if pasta.feito(nome):
         return pasta.ler(nome)
     deps.banco.etapa(job["id"], nome, {})
@@ -66,6 +70,8 @@ def _pausas_longas(x: Item, ws: list[Palavra]) -> float | None:
 
 def processar_job(job: dict, deps: Deps) -> None:
     banco, pasta = deps.banco, Pasta(deps.work_dir, job["id"])
+    prog = Progresso(banco, job["id"])
+    job = {**job, "_progresso": prog}
     sessao = banco.sessao(job["sessao_id"])
     if sessao.get("tipo") != "normal":
         raise ErroDefinitivo("vídeo único e avulso entram no plano 08b")
@@ -95,16 +101,25 @@ def processar_job(job: dict, deps: Deps) -> None:
         deps, job, pasta, "baixar", baixar, lambda r: {"arquivos": len(r["arquivos"]), "avisos": r["avisos"]}
     )
     origens = {k: Path(v) for k, v in baixado["arquivos"].items()}
+    duracoes = {k: midia.sonda(p).duracao_v for k, p in origens.items()}
+    prog.previsao(sum(duracoes.values()))
 
     def transc():
         modelo = deps.whisper()
+        total_blocos = sum(max(1, math.ceil(d / 120)) for d in duracoes.values())
+        feitos = [0]
+
+        def bloco():
+            feitos[0] += 1
+            prog.avanco(feitos[0], total_blocos)
+
         dt = pasta.dir / "transcricao"
         dt.mkdir(exist_ok=True)
         for b in brutos:
             wav = dt / f"{b['id']}.wav"
             if not wav.exists():
                 midia.extrair_wav(origens[b["id"]], wav)
-            ps = transcrever(wav, modelo, b["id"], dt)
+            ps = transcrever(wav, modelo, b["id"], dt, ao_bloco=bloco)
             salvar(ps, dt / f"{b['id']}.json")
             deps.banco.etapa(job["id"], "transcrever", {"arquivo": b.get("nome"), "palavras": len(ps)})
         return True
@@ -160,11 +175,11 @@ def processar_job(job: dict, deps: Deps) -> None:
     nvid = int(cfg.get("nvid") or len(plano))
 
     finais = _etapa(deps, job, pasta, "montar",
-                    lambda: {str(n): str(f) for n, f in render_todos(plano, lista, origens, pasta.dir, deps.paralelo).items()})  # fmt: skip
+                    lambda: {str(n): str(f) for n, f in render_todos(plano, lista, origens, pasta.dir, deps.paralelo, ao_avancar=prog.avanco).items()})  # fmt: skip
     por_i = {x.i: x for x in lista}
     from staffy_worker.conferir_job import conferir_videos
 
-    resultados = _etapa(deps, job, pasta, "conferir", lambda: conferir_videos(plano, por_i, finais, audio, pasta, deps),
+    resultados = _etapa(deps, job, pasta, "conferir", lambda: conferir_videos(plano, por_i, finais, audio, pasta, deps, ao_avancar=prog.avanco),
                         lambda r: {"barrados": [x for x in r if not x["ok"]]})  # fmt: skip
     bons = [x for x in resultados if x["ok"]]
     falas = {v.n: " ".join(por_i[i].texto for i in v.seq) for v in plano}
@@ -205,6 +220,7 @@ def processar_job(job: dict, deps: Deps) -> None:
         "custo_ia_usd": round(getattr(deps.ia, "custo_usd", 0.0), 4),
         "motivo": None if status == "pronto" else f"só {len(aprovados)} de {nvid} vídeos passaram nas conferências",
     }  # fmt: skip
+    prog.etapa("publicar")
     banco.etapa(job["id"], "publicar", {})
     publicar(job, status, aprovados, resumo, deps.r2, banco, pasta)
     limpar(pasta)

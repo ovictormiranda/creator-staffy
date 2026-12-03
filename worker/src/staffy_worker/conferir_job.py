@@ -11,7 +11,7 @@ from staffy_worker.erros import ErroIA
 from staffy_worker.render import duracao_video, nome_trecho
 
 
-def conferir_videos(plano, por_i, finais: dict[str, str], audio: dict, pasta, deps) -> list[dict]:
+def conferir_videos(plano, por_i, finais: dict[str, str], audio: dict, pasta, deps, ao_avancar=None) -> list[dict]:
     dc = pasta.dir / "conferir"
     dc.mkdir(exist_ok=True)
     ver_trecho: dict[str, str | None] = {}
@@ -43,4 +43,6 @@ def conferir_videos(plano, por_i, finais: dict[str, str], audio: dict, pasta, de
             except ErroIA:
                 motivo = "revisão automática indisponível"
         out.append({"n": v.n, "ok": motivo is None, "motivo": motivo, "capa": str(capa)})
+        if ao_avancar:
+            ao_avancar(len(out), len(plano))
     return out

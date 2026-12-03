@@ -20,7 +20,7 @@ class Palavra:
 
 
 def transcrever(
-    wav: Path, modelo, fonte: str, pasta: Path, bloco_s: float = 120.0, prompt: str = PROMPT
+    wav: Path, modelo, fonte: str, pasta: Path, bloco_s: float = 120.0, prompt: str = PROMPT, ao_bloco=None
 ) -> list[Palavra]:
     """Blocos salvos em pasta/<fonte>.bNNN.json: rodar de novo só faz os que faltam."""
     a, sr = midia.ler_wav(wav)
@@ -68,6 +68,8 @@ def transcrever(
             pedaco.unlink(missing_ok=True)
         out += [Palavra(fonte=fonte, **x) for x in json.loads(arq.read_text())]
         k += 1
+        if ao_bloco:
+            ao_bloco()
         ini += bloco_s
     return out
 

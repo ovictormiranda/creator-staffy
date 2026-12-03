@@ -155,3 +155,16 @@
 .unico-cenas p { margin: 4px 0; }
 .prep-job { border: 1px solid var(--line, #d9d7e6); border-radius: 14px; padding: 10px 12px; display: grid; gap: 4px; }
 .prep-job p { margin: 0; color: var(--text-2, #6b6880); }
+.prog { border: 1px solid var(--line, #d9d7e6); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; width: 100%; }
+.prog-ajuda { background: #fff4d6; border-color: #f2c94c; }
+.prog p { margin: 0; }
+.prog-topo { all: unset; display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 32px; }
+.prog-topo b { flex: 1; }
+.prog-pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+.prog-barra { height: 8px; border-radius: 99px; background: var(--line, #e7e5f0); overflow: hidden; }
+.prog-barra span { display: block; height: 100%; background: var(--ink, #0c0a26); transition: width .6s ease; }
+.prog-detalhes { display: grid; gap: 6px; }
+.prog-etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.prog-feita { color: var(--text-2, #6b6880); }
+.prog-atual { font-weight: 600; }
+.prog-por_vir { color: var(--text-2, #9a98ad); }

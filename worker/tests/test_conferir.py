@@ -45,7 +45,10 @@ def test_palavras():
 
 def test_checar_palavras_com_modelo_falso(video, tmp_path):
     falso = SimpleNamespace(transcribe=lambda *a, **k: ([SimpleNamespace(text=" vestido é lindo")], None))
-    assert c.checar_palavras(video(dur=1.0), "Esse vestido é lindo", falso, tmp_path) == "primeira ou última palavra cortada"
+    assert (
+        c.checar_palavras(video(dur=1.0), "Esse vestido é lindo", falso, tmp_path)
+        == "primeira ou última palavra cortada"
+    )
     certo = SimpleNamespace(transcribe=lambda *a, **k: ([SimpleNamespace(text=" Esse vestido é lindo.")], None))
     assert c.checar_palavras(video(dur=1.0), "Esse vestido é lindo", certo, tmp_path) is None
 

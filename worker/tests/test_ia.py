@@ -1,0 +1,82 @@
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from staffy_worker.decisoes import escolher_take, revisar_folha
+from staffy_worker.erros import ErroIA
+from staffy_worker.ia import IA
+from staffy_worker.textos import escrever_textos
+
+
+class Cliente:
+    def __init__(self, respostas):
+        self.respostas = list(respostas)
+        self.pedidos = []
+        self.messages = self
+
+    def create(self, **kw):
+        self.pedidos.append(kw)
+        txt = self.respostas.pop(0)
+        return SimpleNamespace(
+            content=[SimpleNamespace(text=txt)], usage=SimpleNamespace(input_tokens=1_000_000, output_tokens=0)
+        )
+
+
+def test_tenta_de_novo_e_depois_desiste():
+    c = Cliente(["lixo", '{"escolhida": "b"}'])
+    ia = IA(c, "claude-haiku-5-5", "claude-sonnet-5-5")
+    assert (
+        escolher_take(ia, [{"id": "a", "tentativa": 1, "texto": "x"}, {"id": "b", "tentativa": 2, "texto": "y"}]) == "b"
+    )
+    assert "não era o JSON" in c.pedidos[1]["messages"][0]["content"][-1]["text"]
+    assert ia.custo_usd == pytest.approx(2.0)  # 2 chamadas × 1M tokens de entrada do haiku
+    ia2 = IA(Cliente(["{}", '{"escolhida": "zz"}']), "claude-haiku-5-5", "x")
+    with pytest.raises(ErroIA):
+        escolher_take(ia2, [{"id": "a", "tentativa": 1, "texto": "x"}])
+
+
+def op(h="Saia que gira 💃", hs="#saiamidi #saiaplissada #saiafluida #lookdoverao #achadinhosdemoda"):
+    return {
+        "headline": [h, "Outra headline", "Mais uma"],
+        "legenda": ["Vem ver no carrinho laranja 🧡"] * 3,
+        "hashtags": [hs] * 3,
+    }
+
+
+def test_textos_recusa_headline_longa_e_hashtag_errada():
+    ruim = json.dumps({"videos": {"1": op(h="uma duas tres quatro cinco seis sete oito nove")}})
+    ruim2 = json.dumps({"videos": {"1": op(hs="#fyp #a #b #c #d")}})
+    c = Cliente([ruim, ruim2])
+    with pytest.raises(ErroIA):
+        escrever_textos(IA(c, "claude-haiku-5-5", "x"), {"produto": "Saia"}, [{"n": 1, "fala": "olha"}])
+    assert "mais de 8 palavras" in c.pedidos[1]["messages"][0]["content"][-1]["text"]
+
+
+def test_textos_ok_com_regras_e_edicoes_no_pedido():
+    c = Cliente([json.dumps({"videos": {"1": op(), "2": op(h="Gira demais")}})])
+    ctx = {
+        "produto": "Saia midi",
+        "nicho": "moda",
+        "edicoes": [{"campo": "headline", "antes": "A", "depois": "B"}],
+        "reprovacoes": ["áudio fora"],
+    }
+    r = escrever_textos(IA(c, "claude-haiku-5-5", "x"), ctx, [{"n": 1, "fala": "a"}, {"n": 2, "fala": "b"}])
+    assert r[1]["headline"] == {"hist": ["Saia que gira 💃"], "i": 0, "alts": ["Outra headline", "Mais uma"]}
+    p = c.pedidos[0]["messages"][0]["content"][-1]["text"]
+    assert (
+        "até 8 palavras" in p
+        and "carrinho laranja" in p
+        and 'ela deixou "B"' in p
+        and "áudio fora" in p
+        and "Saia midi" in p
+    )
+
+
+def test_folha_usa_modelo_de_imagem(tmp_path):
+    f = tmp_path / "f.jpg"
+    f.write_bytes(b"\xff\xd8jpeg")
+    c = Cliente(['{"ok": false, "problema": "quadro preto"}'])
+    assert revisar_folha(IA(c, "claude-haiku-5-5", "claude-sonnet-5-5"), f) == (False, "quadro preto")
+    assert c.pedidos[0]["model"] == "claude-sonnet-5-5"
+    assert c.pedidos[0]["messages"][0]["content"][0]["type"] == "image"

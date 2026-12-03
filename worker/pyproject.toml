@@ -41,3 +41,10 @@ ignore = ["E741"]  # I, W, P: nomes curtos herdados dos scripts do protótipo
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["referencia: usa os brutos reais de creatoros (CREATOROS_DIR); lento"]
+
+[tool.ruff.lint.per-file-ignores]
+# textos de pedido ao Claude e comandos do ffmpeg ficam inteiros, mais fáceis de ler e conferir
+"src/staffy_worker/decisoes.py" = ["E501"]
+"src/staffy_worker/textos.py" = ["E501"]
+"src/staffy_worker/ia.py" = ["E501"]
+"tests/*" = ["E501"]

@@ -9,7 +9,9 @@ class Banco:
     def __init__(self, url: str, chave: str, cliente: httpx.Client | None = None):
         self.base = url.rstrip("/") + "/rest/v1"
         self.http = cliente or httpx.Client(timeout=60)
-        self.cab = {"apikey": chave, "Authorization": f"Bearer {chave}", "Content-Type": "application/json"}
+        self.cab = {"apikey": chave, "Content-Type": "application/json"}
+        if not chave.startswith("sb_"):  # chave antiga (JWT service_role) vai também no Authorization;
+            self.cab["Authorization"] = f"Bearer {chave}"  # a nova (sb_secret_…) só no apikey, senão é recusada
 
     def rpc(self, nome: str, args: dict[str, Any]) -> Any:
         r = self.http.post(f"{self.base}/rpc/{nome}", json=args, headers=self.cab)

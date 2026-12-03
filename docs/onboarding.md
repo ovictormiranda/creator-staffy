@@ -12,9 +12,9 @@ O worker pega os pedidos de "Mandar para edição", edita sozinho e publica os v
 
 1. `brew install ffmpeg uv` (o ffmpeg precisa ter `libx265`: `ffmpeg -encoders | grep x265`).
 2. No `_secrets/credentials.env`, acrescente as variáveis de `worker/.env.example`:
-   - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` do projeto (**staging** primeiro; prod só com aprovação);
+   - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` (uma secret key `sb_secret_…` criada só para o worker, em Project Settings → API Keys) do projeto (**staging** primeiro; prod só com aprovação);
    - `R2_*` do bucket do mesmo ambiente;
-   - `ANTHROPIC_API_KEY`;
+   - `ANTHROPIC_API_KEY_WORKER_MAC` (ou `ANTHROPIC_API_KEY`): chave da Anthropic só do worker;
    - `WHISPER_LARGE_DIR` e `WHISPER_SMALL_DIR`: as pastas `whisper-large` e `whisper-small` que já estão em `creatoros` (só leitura);
    - `WORK_DIR`: `…/creatorstaffy/dados/worker/trabalho`;
    - opcionais: `WORKER_ID` (padrão: nome do Mac), `PARALELO` (vídeos ao mesmo tempo; padrão metade dos núcleos), `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_IMAGEM`.

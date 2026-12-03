@@ -32,6 +32,22 @@ def test_claim_chama_a_rpc_com_a_chave_de_servico():
     }
 
 
+def test_chave_nova_sb_secret_vai_so_no_apikey():
+    visto = {}
+
+    def h(req: httpx.Request):
+        visto.update(req.headers)
+        return httpx.Response(200, json=[])
+
+    Banco("https://x", "sb_secret_abc", httpx.Client(transport=httpx.MockTransport(h))).claim("mac")
+    assert visto["apikey"] == "sb_secret_abc" and "authorization" not in visto
+
+
+def test_chave_da_anthropic_do_worker_tem_nome_proprio():
+    env = {k: v for k, v in COMPLETO.items() if k != "ANTHROPIC_API_KEY"}
+    assert load_config({**env, "ANTHROPIC_API_KEY_WORKER_MAC": "w"}).anthropic_api_key == "w"
+
+
 def test_claim_vazio_e_none():
     b = Banco("https://x", "k", httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=[]))))
     assert b.claim("mac") is None

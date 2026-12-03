@@ -48,6 +48,9 @@ class WorkerConfig:
 
 
 def load_config(env: Mapping[str, str] = os.environ) -> WorkerConfig:
+    # a chave da Anthropic só do worker pode ter nome próprio no credentials.env (separada da do app)
+    if env.get("ANTHROPIC_API_KEY_WORKER_MAC"):
+        env = {**env, "ANTHROPIC_API_KEY": env["ANTHROPIC_API_KEY_WORKER_MAC"]}
     missing = [nome for nome in REQUIRED_VARS if not env.get(nome)]
     if missing:
         raise ConfigError(missing)

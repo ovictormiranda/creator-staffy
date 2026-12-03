@@ -1,0 +1,109 @@
+"""Plano dos vídeos (porta do plan.py v3, 27/11): 2 vídeos por gancho (mínimo e máximo de módulos do corpo),
+tamanhos e CTA; modos de cenário; zoom alternado em cortes seguidos no mesmo cenário. Desempates com semente
+fixa por sessão: reprocessar dá o mesmo plano."""
+
+import random
+import re
+from collections import Counter
+from dataclasses import asdict, dataclass
+
+from staffy_worker.itens import Item
+
+TAM = re.compile(r"tamanho|veste d[oa]|visto (o )?\d|numera|uso (o )?\d|p ao g", re.I)
+STOP = set("esse essa isso aqui muito super para pra você vocês tem que com como mais esse daqui gente olha".split())
+CICLO = ["aleatorio", "troca", "mesmo"]
+CORPOS = {"12": (1, 2), "23": (2, 3), "34": (3, 4)}
+
+
+@dataclass(frozen=True)
+class Video:
+    n: int
+    modo: str
+    seq: list[int]
+    zoom: list[int]
+    cantos: str
+    dur: float
+
+
+def para_json(vs: list[Video]) -> list[dict]:
+    return [asdict(v) for v in vs]
+
+
+def de_json(xs: list[dict]) -> list[Video]:
+    return [Video(**x) for x in xs]
+
+
+def corpo_da_sessao(corpo: str | None) -> tuple[int, int]:
+    return CORPOS.get(str(corpo or "12"), (1, 2))
+
+
+def _pal(t: str) -> set[str]:
+    return {w for w in re.findall(r"\w{5,}", t.lower())} - STOP
+
+
+def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: str) -> list[Video]:
+    rnd = random.Random(semente)
+    desempate = {x.i: rnd.random() for x in itens}
+    H = [x for x in itens if x.tipo == "G"]
+    C = [x for x in itens if x.tipo == "F"]
+    T = [x for x in itens if x.tipo == "M" and TAM.search(x.texto)]
+    M = [x for x in itens if x.tipo == "M" and x not in T]
+    cantos = sorted({x.canto for x in itens})
+    curtos_primeiro = maximo >= 3  # módulos dela são longos (vestido longo, 01/12): no corpo 3–4 prefere os curtos
+    use: Counter = Counter()
+    cuse: Counter = Counter()
+
+    def pick(pool, ok, hook=None, longo=False):
+        c = [x for x in pool if ok(x)] or pool
+        if not c:
+            return None
+        return min(
+            c,
+            key=lambda x: (
+                use[x.i],
+                bool(_pal(x.texto) & _pal(hook.texto)) if hook else False,
+                (x.dur if curtos_primeiro else -x.dur) if longo else 0,
+                desempate[x.i],
+            ),
+        )
+
+    V: list[Video] = []
+    for hi, h in enumerate(H):
+        m = CICLO[hi % 3] if modo == "misturar" else modo
+        if len(cantos) == 1:
+            m = "mesmo"
+        alvo = h.canto
+        if m == "troca":
+            outros = [c for c in cantos if c != h.canto] or cantos
+            alvo = min(outros, key=lambda c: (cuse[c], c))
+            cuse[alvo] += 1
+        for var in (minimo, maximo):
+            seq = [h]
+            for _ in range(var):
+                last = seq[-1].canto
+                ok = (lambda x, last=last: x.canto != last) if m == "aleatorio" else (lambda x: x.canto == alvo)
+                x = pick([y for y in M if y not in seq], ok, h, longo=var == maximo)
+                if x:
+                    seq.append(x)
+                    use[x.i] += 1
+            for pool in (C,) if TAM.search(h.texto) else (T, C):
+                last = seq[-1].canto
+                ok = (lambda x, last=last: x.canto != last) if m == "aleatorio" else (lambda x: x.canto == alvo)
+                x = pick(pool, ok)
+                if x:
+                    seq.append(x)
+                    use[x.i] += 1
+            z = [0]
+            for a, b in zip(seq, seq[1:], strict=False):
+                z.append(1 - z[-1] if a.canto == b.canto else 0)
+            V.append(
+                Video(
+                    len(V) + 1,
+                    m,
+                    [x.i for x in seq],
+                    z,
+                    "".join(x.canto for x in seq),
+                    round(sum(x.dur for x in seq), 1),
+                )
+            )
+    return V

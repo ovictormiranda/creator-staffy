@@ -12,7 +12,7 @@ def itens(cantos="A"):
     out, n = [], 0
     for c in cantos:
         for t, txt in [("G", "Olha esse vestido lindo"), ("G", "Qual tamanho você usa?"), ("M", "O tecido é leve"),
-                       ("M", "A fenda valoriza"), ("M", "As costas abertas"), ("M", "Eu uso P e visto 36"), ("F", "Carrinho laranja")]:  # fmt: skip
+                       ("M", "A fenda valoriza"), ("M", "As costas abertas"), ("M", "Eu uso P e visto 36"), ("F", "Carrinho laranja")]:  # fmt: skip  # noqa: E501
             out.append(Item(n, t, c, "b", n * 10.0, n * 10.0 + 5 + n % 3, txt))
             n += 1
     return out

@@ -35,7 +35,7 @@ def apertar_um(x: Item, db: np.ndarray) -> Item:
         onset = k
         break
     offset = None
-    for fala, k, j in reversed(R):
+    for fala, _k, j in reversed(R):
         if fala and np.mean(seg[max(0, j - 40) : j] > thr) >= 0.5:
             offset = j
             break

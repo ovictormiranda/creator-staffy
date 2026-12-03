@@ -41,6 +41,13 @@ def _pal(t: str) -> set[str]:
     return {w for w in re.findall(r"\w{5,}", t.lower())} - STOP
 
 
+def _regra(modo: str, ultimo: str, alvo: str):
+    """aleatorio: troca de cenário a cada corte; senão, fica no cenário alvo."""
+    if modo == "aleatorio":
+        return lambda x: x.canto != ultimo
+    return lambda x: x.canto == alvo
+
+
 def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: str) -> list[Video]:
     rnd = random.Random(semente)
     desempate = {x.i: rnd.random() for x in itens}
@@ -81,14 +88,14 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
             seq = [h]
             for _ in range(var):
                 last = seq[-1].canto
-                ok = (lambda x, last=last: x.canto != last) if m == "aleatorio" else (lambda x: x.canto == alvo)
+                ok = _regra(m, last, alvo)
                 x = pick([y for y in M if y not in seq], ok, h, longo=var == maximo)
                 if x:
                     seq.append(x)
                     use[x.i] += 1
             for pool in (C,) if TAM.search(h.texto) else (T, C):
                 last = seq[-1].canto
-                ok = (lambda x, last=last: x.canto != last) if m == "aleatorio" else (lambda x: x.canto == alvo)
+                ok = _regra(m, last, alvo)
                 x = pick(pool, ok)
                 if x:
                     seq.append(x)

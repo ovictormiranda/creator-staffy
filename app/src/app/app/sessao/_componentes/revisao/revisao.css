@@ -1,0 +1,27 @@
+/* ============ Revisão dos vídeos (07d) ============ */
+.rev { display: grid; gap: 14px; }
+.rev-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.rev-topo .prep-cronometro { margin-left: auto; }
+.rev-bolinhas { display: flex; flex-wrap: wrap; gap: 6px; }
+.rev-bolinha { min-width: 40px; min-height: 40px; border-radius: 99px; border: 1px solid var(--line, #d9d7e6); background: var(--paper, #fff); font: 600 13px/1 inherit; }
+.rev-bolinha[aria-current="true"] { outline: 2px solid var(--ink, #0c0a26); outline-offset: 1px; }
+.rev-bolinha.rev-aprovado { background: #d8ff3d; border-color: #b6db1f; }
+.rev-bolinha.rev-reprovado { background: #ffe1df; border-color: #ff8a80; }
+.rev-video { display: grid; gap: 14px; }
+@media (min-width: 900px) { .rev-video { grid-template-columns: minmax(260px, 360px) 1fr; align-items: start; } }
+.rev-player { width: 100%; aspect-ratio: 9 / 16; max-height: 70vh; border-radius: 18px; background: #000; object-fit: contain; }
+.rev-sem { display: grid; place-items: center; color: #cfcde3; font-size: 13px; }
+.rev-lado { display: grid; gap: 12px; }
+.rev-cabeca { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.rev-fala summary { cursor: pointer; font-size: 13px; }
+.rev-campo { border: 1px solid var(--line, #d9d7e6); border-radius: 14px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.rev-campo-topo { display: flex; justify-content: space-between; gap: 8px; }
+.rev-texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rev-campo textarea { width: 100%; font: inherit; font-size: 16px; border-radius: 10px; border: 1px solid var(--line, #d9d7e6); padding: 8px; }
+.rev-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.rev-acoes .cs-btn { min-height: 44px; }
+.rev-decisao .cs-btn { flex: 1; }
+.rev-ruim { color: #c62828; }
+.rev-reprovado { margin: 0; color: #c62828; font-size: 14px; }
+.rev-navegar { justify-content: space-between; }
+.rev-erro { margin: 0; color: #c62828; font-size: 14px; display: flex; align-items: center; gap: 6px; }

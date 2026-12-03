@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { curadoria, roteiroAtual } from "@/lib/preparacao/consultas";
 import { juntar } from "@/lib/preparacao/sessao";
+import { videosDaSessao } from "@/lib/revisao/consultas";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { Preparacao } from "../_componentes/Preparacao";
 import "../preparacao.css";
@@ -48,6 +49,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   }
   const roteiro = rot?.conteudo ?? { nome: String(sessao.produto_nome ?? "Vídeo avulso"), nicho: "Moda", contexto: [], ganchos: [], ganchos_alt: [], modulos: [], ctas: [], ctas_alt: [] };
   const cur = rot ? await curadoria(creator.id, roteiro.nicho) : { exemplos: [], modulosBase: [], templates: [], ctax: [], formatos: {} };
+  const videos = ["gravado", "validando", "validado"].includes(sessao.status) ? await videosDaSessao(linha.id) : [];
   const foto = (produto?.dados as { foto_video_id?: unknown } | null)?.foto_video_id;
   return (
     <Preparacao
@@ -55,6 +57,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       ctx={{ roteiro, curadoria: cur }}
       produto={{ nome: String(sessao.produto_nome || produto?.nome || roteiro.nome), fotoUrl: typeof foto === "string" ? `/api/media/capa/${foto}` : null, curadoria: !!produto?.curadoria_profunda }}
       podeEditar={creator.papel !== "mentora"}
+      videos={videos}
     />
   );
 }

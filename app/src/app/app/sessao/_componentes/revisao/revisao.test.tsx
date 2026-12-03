@@ -1,0 +1,148 @@
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { VideoDaSessao } from "@/lib/revisao/consultas";
+import type { Sessao } from "@/lib/preparacao/tipos";
+import { Revisao } from "./Revisao";
+
+const cliente = vi.hoisted(() => ({
+  salvarRevisao: vi.fn(async () => ({ ok: true })),
+  salvarTextos: vi.fn(async () => ({ ok: true })),
+  iniciarRevisao: vi.fn(async () => ({ ok: true })),
+  concluirRevisao: vi.fn(async () => ({ ok: true })),
+  pedirIA: vi.fn(async () => "Gira e balança 💃"),
+  postar: vi.fn(),
+}));
+vi.mock("@/lib/revisao/cliente", () => cliente);
+vi.mock("@/lib/revisao/salvar", () => ({ salvarNoIphone: vi.fn(async () => "compartilhado") }));
+
+const slot = (...hist: string[]) => ({ hist, i: 0 });
+const video = (n: number, extra: Partial<VideoDaSessao> = {}): VideoDaSessao => ({
+  id: `v${n}`,
+  n,
+  nome: `saia-${n}`,
+  status: "pendente",
+  motivo: null,
+  fala: "olha o balanço",
+  duracaoS: 21,
+  temArquivo: true,
+  temCapa: false,
+  textos: { headline: { hist: ["Saia linda"], i: 0, alts: ["Gira demais"] }, legenda: slot("Vem ver"), hashtags: slot("#saia #midi") },
+  ...extra,
+});
+const sessao = (status: string) => ({ id: "s1", status, val_ini: Date.now() - 5000 }) as unknown as Sessao;
+const montar = (status = "validando", videos = [video(1), video(2), video(3)], podeEditar = true) => {
+  const aoMudarEtapa = vi.fn();
+  render(<Revisao sessao={sessao(status)} videos={videos} podeEditar={podeEditar} aoMudarEtapa={aoMudarEtapa} />);
+  return aoMudarEtapa;
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  cliente.salvarRevisao.mockImplementation(async () => ({ ok: true }));
+  cliente.salvarTextos.mockImplementation(async () => ({ ok: true }));
+});
+
+describe("Revisao", () => {
+  it("gravado com vídeos: Iniciar revisão chama o servidor e recarrega", async () => {
+    const u = userEvent.setup();
+    const recarregar = montar("gravado");
+    expect(screen.getByText(/3 vídeos prontos/)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Iniciar revisão" }));
+    expect(cliente.iniciarRevisao).toHaveBeenCalledWith("s1");
+    expect(recarregar).toHaveBeenCalled();
+  });
+
+  it("aprovar salva e pula para o próximo pendente", async () => {
+    const u = userEvent.setup();
+    montar("validando", [video(1), video(2, { status: "aprovado" }), video(3)]);
+    expect(screen.getByText("Vídeo 1/3")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Aprovar ✓" }));
+    expect(cliente.salvarRevisao).toHaveBeenCalledWith("v1", "aprovado", expect.any(Number), undefined);
+    expect(screen.getByText("Vídeo 3/3")).toBeInTheDocument();
+  });
+
+  it("reprovar sem motivo não salva; com motivo salva", async () => {
+    const u = userEvent.setup();
+    montar();
+    await u.click(screen.getByRole("button", { name: "Reprovar ✗" }));
+    await u.click(screen.getByRole("button", { name: "Confirmar reprovação" }));
+    expect(cliente.salvarRevisao).not.toHaveBeenCalled();
+    expect(screen.getByText(/Escreve o motivo/)).toBeInTheDocument();
+    await u.type(screen.getByLabelText("Motivo da reprovação"), "corte comeu uma palavra");
+    await u.click(screen.getByRole("button", { name: "Confirmar reprovação" }));
+    expect(cliente.salvarRevisao).toHaveBeenCalledWith("v1", "reprovado", expect.any(Number), "corte comeu uma palavra");
+  });
+
+  it("trocar, anterior e editar salvam só aquele campo, com o evento", async () => {
+    const u = userEvent.setup();
+    montar();
+    const headline = screen.getByRole("group", { name: "Headline" });
+    await u.click(within(headline).getByRole("button", { name: "Trocar ▶" }));
+    expect(within(headline).getByText("Gira demais")).toBeInTheDocument();
+    expect(within(headline).getByText("versão 2/2")).toBeInTheDocument();
+    expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "headline", { hist: ["Saia linda", "Gira demais"], i: 1, alts: ["Gira demais"] }, { acao: "trocar", antes: "Saia linda", depois: "Gira demais" });
+    await u.click(within(headline).getByRole("button", { name: "◀" }));
+    expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "headline", { hist: ["Saia linda", "Gira demais"], i: 0, alts: ["Gira demais"] }, undefined);
+    await u.click(within(headline).getByRole("button", { name: "Editar" }));
+    const campo = within(headline).getByRole("textbox");
+    await u.clear(campo);
+    await u.type(campo, "Saia que gira");
+    await u.click(within(headline).getByRole("button", { name: "Salvar" }));
+    expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "headline", { hist: ["Saia linda", "Saia que gira"], i: 1, alts: ["Gira demais"] }, { acao: "editar", antes: "Saia linda", depois: "Saia que gira" });
+  });
+
+  it("✨ IA adiciona uma versão", async () => {
+    const u = userEvent.setup();
+    montar();
+    const legenda = screen.getByRole("group", { name: "Legenda" });
+    await u.click(within(legenda).getByRole("button", { name: "✨ IA" }));
+    expect(cliente.pedirIA).toHaveBeenCalledWith("v1", "legenda");
+    expect(await within(legenda).findByText("Gira e balança 💃")).toBeInTheDocument();
+    expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "legenda", { hist: ["Vem ver", "Gira e balança 💃"], i: 1 }, { acao: "ia", antes: "Vem ver", depois: "Gira e balança 💃" });
+  });
+
+  it("copiar legenda + hashtags", async () => {
+    const u = userEvent.setup();
+    const escrever = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: escrever }, configurable: true });
+    montar();
+    await u.click(screen.getByRole("button", { name: "Copiar legenda + hashtags" }));
+    expect(escrever).toHaveBeenCalledWith("Vem ver\n\n#saia #midi");
+  });
+
+  it("falha ao salvar mostra não salvo; tentar de novo reenvia", async () => {
+    const u = userEvent.setup();
+    cliente.salvarRevisao.mockRejectedValueOnce(new Error("rede"));
+    montar();
+    await u.click(screen.getByRole("button", { name: "Aprovar ✓" }));
+    expect(await screen.findByText(/não salvo/)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(cliente.salvarRevisao).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/não salvo/)).not.toBeInTheDocument();
+  });
+
+  it("concluir chama o servidor e mostra as contagens", async () => {
+    const u = userEvent.setup();
+    const recarregar = montar("validando", [video(1, { status: "aprovado" }), video(2, { status: "reprovado", motivo: "x" })]);
+    await u.click(screen.getByRole("button", { name: "Concluir revisão" }));
+    expect(cliente.concluirRevisao).toHaveBeenCalledWith("s1");
+    expect(recarregar).toHaveBeenCalled();
+    expect(screen.getByText("1/2 aprovados · 1 reprovado")).toBeInTheDocument();
+  });
+
+  it("mentora só vê", () => {
+    montar("validando", [video(1)], false);
+    expect(screen.queryByRole("button", { name: "Aprovar ✓" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copiar legenda + hashtags" })).toBeInTheDocument();
+  });
+
+  it("Salvar no iPhone chama o menu do aparelho", async () => {
+    const u = userEvent.setup();
+    const { salvarNoIphone } = await import("@/lib/revisao/salvar");
+    montar();
+    await act(async () => u.click(screen.getByRole("button", { name: "Salvar no iPhone" })));
+    expect(salvarNoIphone).toHaveBeenCalledWith({ id: "v1", nome: "saia-1" }, "video");
+  });
+});

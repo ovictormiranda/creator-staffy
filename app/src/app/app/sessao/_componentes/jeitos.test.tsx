@@ -15,7 +15,7 @@ vi.mock("./gravar/GravarPeloApp", () => ({
     <div>
       câmera do app
       <button type="button" onClick={aoJeitoDeSempre}>
-        Usar o jeito de sempre
+        Seguir com o roteiro em outra tela
       </button>
     </div>
   ),
@@ -56,7 +56,7 @@ describe("escolher o jeito de gravar", () => {
     expect(fila).toHaveBeenCalledWith(S);
     await userEvent.click(screen.getByRole("button", { name: "Gravar pelo app" }));
     expect(await screen.findByText("câmera do app")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Usar o jeito de sempre" }));
+    await userEvent.click(screen.getByRole("button", { name: "Seguir com o roteiro em outra tela" }));
     expect(screen.getByText("Ao chegar aqui, diga “CENÁRIO 1”.")).toBeInTheDocument();
   });
 });

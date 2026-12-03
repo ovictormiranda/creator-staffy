@@ -106,10 +106,11 @@ describe("GravarPeloApp", () => {
     expect(screen.getByText("Cenário 1 · Gancho · G2 de 2")).toBeInTheDocument();
   });
 
-  it("câmera negada: explica e oferece o jeito de sempre", async () => {
+  it("câmera negada: explica, diz como liberar e segue com o roteiro em outra tela", async () => {
     const { aoJeitoDeSempre } = montar({ camera: "negado" });
-    expect(await screen.findByText(/não liberou a câmera/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Usar o jeito de sempre" }));
+    expect(await screen.findByText("Ah, não conseguimos acessar a sua câmera! Então, vamos seguir com o roteiro em outra tela.")).toBeInTheDocument();
+    expect(screen.getByText(/Ajustes → Apps → Safari → Câmera/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Seguir com o roteiro em outra tela" }));
     expect(aoJeitoDeSempre).toHaveBeenCalled();
   });
 

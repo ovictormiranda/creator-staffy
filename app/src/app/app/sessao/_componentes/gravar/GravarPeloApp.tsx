@@ -263,9 +263,14 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
   if (camera && camera.estado !== "ok") {
     return (
       <section className="prep-concluida">
-        <p className="body">{camera.estado === "negado" ? "Você não liberou a câmera. Libere a câmera e o microfone para este site nos Ajustes e tente de novo." : "Não consegui abrir a câmera deste aparelho."}</p>
+        <p className="body">Ah, não conseguimos acessar a sua câmera! Então, vamos seguir com o roteiro em outra tela.</p>
+        {camera.estado === "negado" ? (
+          <p className="body-sm">
+            Para gravar pelo app da próxima vez, libere a câmera e o microfone: no iPhone, em Ajustes → Apps → Safari → Câmera (e Microfone), escolha Permitir. Depois toque em Gravar pelo app de novo.
+          </p>
+        ) : null}
         <button type="button" className="cs-btn cs-btn-secondary" onClick={aoJeitoDeSempre}>
-          Usar o jeito de sempre
+          Seguir com o roteiro em outra tela
         </button>
       </section>
     );

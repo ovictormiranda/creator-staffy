@@ -518,6 +518,7 @@ export type Database = {
       }
       jobs: {
         Row: {
+          motivo: string | null
           created_at: string
           creator_id: string
           custo_ia_usd: number
@@ -538,6 +539,7 @@ export type Database = {
           worker: string | null
         }
         Insert: {
+          motivo?: string | null
           created_at?: string
           creator_id: string
           custo_ia_usd?: number
@@ -555,6 +557,7 @@ export type Database = {
           worker?: string | null
         }
         Update: {
+          motivo?: string | null
           created_at?: string
           creator_id?: string
           custo_ia_usd?: number
@@ -874,6 +877,7 @@ export type Database = {
       }
       videos: {
         Row: {
+          job_id: string | null
           arquivo_apagado_em: string | null
           na_lixeira_em: string | null
           postado_em: string | null
@@ -899,6 +903,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          job_id?: string | null
           arquivo_apagado_em?: string | null
           na_lixeira_em?: string | null
           postado_em?: string | null
@@ -924,6 +929,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          job_id?: string | null
           arquivo_apagado_em?: string | null
           na_lixeira_em?: string | null
           postado_em?: string | null
@@ -993,6 +999,10 @@ export type Database = {
       postar_videos: {
         Args: { p_videos: string[]; p_em: string | null }
         Returns: number
+      }
+      reeditar_sessao: {
+        Args: { p_sessao: string; p_motivo: string }
+        Returns: string
       }
       iniciar_revisao: {
         Args: { p_sessao: string }

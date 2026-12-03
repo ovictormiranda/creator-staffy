@@ -79,12 +79,17 @@ END $$;
 
 -- liberáveis: sessão com barrado fora da lixeira não é liberável
 DO $$
-DECLARE ca uuid; s uuid; qtd int;
+DECLARE ca uuid; s uuid; j uuid; qtd int;
 BEGIN
   INSERT INTO creators (nome) VALUES ('A20') RETURNING id INTO ca;
   INSERT INTO sessoes (creator_id, status) VALUES (ca, 'validado') RETURNING id INTO s;
   INSERT INTO brutos (creator_id, sessao_id, ordem, nome, status, tamanho_bytes) VALUES (ca, s, 1, 'c.mov', 'enviado', 10);
   INSERT INTO jobs (creator_id, sessao_id, status) VALUES (ca, s, 'pronto');
-  INSERT INTO videos (creator_id, sessao_id, n, status) VALUES (ca, s, 1, 'aprovado'), (ca, s, 2, 'barrado');
-  SELECT count(*) INTO qtd FROM privado.liberaveis(ca); ASSERT qtd = 0, 'barrado segura o bruto';
+  INSERT INTO videos (creator_id, sessao_id, n, status) VALUES (ca, s, 1, 'aprovado');
+  -- barrado de uma edição que pediu ajuda segura o bruto; o de uma edição pronta (regra dos 80%) não
+  INSERT INTO jobs (creator_id, sessao_id, status) VALUES (ca, s, 'precisa_ajuda') RETURNING id INTO j;
+  INSERT INTO videos (creator_id, sessao_id, job_id, n, status) VALUES (ca, s, j, 2, 'barrado');
+  SELECT count(*) INTO qtd FROM privado.liberaveis(ca); ASSERT qtd = 0, 'barrado de edição pedindo ajuda segura o bruto';
+  UPDATE jobs SET status = 'pronto' WHERE id = j;
+  SELECT count(*) INTO qtd FROM privado.liberaveis(ca); ASSERT qtd = 1, 'barrado de edição pronta não segura o bruto';
 END $$;

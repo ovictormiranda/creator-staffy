@@ -33,6 +33,8 @@ def fluxo_avulso(sessao: dict, brutos: list[dict], palavras: dict, audio: dict, 
         itens = _apertar(itens, pasta) if itens else itens
     else:
         itens = []
+        if obs:  # sem cortes o worker não mexe no vídeo: a observação fica para o Victor ver (e vai para os textos)
+            avisos.append(f"observação não atendida (sem cortes): {obs}")
     if not itens:  # sem cortes (ou nada falado): cada arquivo inteiro, na ordem em que ela enviou
         fala = {b: " ".join(w.w.strip() for w in palavras.get(b, [])).strip() for b in ordem}
         itens = [Item(n, "C", "A", b, 0.0, round(_duracao(origens.get(b)), 3), fala[b]) for n, b in enumerate(ordem)]
@@ -69,5 +71,6 @@ def fluxo_avulso(sessao: dict, brutos: list[dict], palavras: dict, audio: dict, 
         nomes=nomes,
         contexto_textos={"observacoes": obs} if obs else {},
         avisos=avisos,
-        nvid=len(plano),
+        nvid=1,  # o principal decide; curto barrado fica barrado sem derrubar a edição
+        opcionais={v.n for v in plano if v.n != 1},
     )

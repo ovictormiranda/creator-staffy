@@ -269,7 +269,9 @@ def processar_job(job: dict, deps: Deps) -> None:
             for x in resultados
         ]
     bons = [x for x in resultados if x["ok"]]
-    status = cf.decidir_saida([cf.Resultado(x["n"], x["ok"], x.get("motivo")) for x in resultados], nvid)
+    status = cf.decidir_saida(
+        [cf.Resultado(x["n"], x["ok"], x.get("motivo")) for x in resultados], nvid, fluxo.opcionais
+    )
     por_n = {v.n: v for v in plano}
     videos = [
         {"n": x["n"], "final": finais[str(x["n"])], "capa": x["capa"], "nome": fluxo.nomes.get(x["n"]) or nome_do_video(por_n[x["n"]], por_i, lista),

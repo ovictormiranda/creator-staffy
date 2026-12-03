@@ -163,7 +163,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     AND b.status = 'enviado' AND b.deleted_at IS NULL AND b.na_lixeira_em IS NULL
     AND s.status = 'validado' AND s.deleted_at IS NULL
     AND NOT EXISTS (SELECT 1 FROM public.videos v WHERE v.sessao_id = s.id AND v.deleted_at IS NULL AND v.na_lixeira_em IS NULL
-                    AND v.status IN ('pendente', 'reprovado', 'barrado'))
+                    AND v.status IN ('pendente', 'reprovado'))
+    -- barrado só segura enquanto a edição dele pede ajuda; o de uma edição pronta (regra dos 80%) não prende o espaço
+    AND NOT EXISTS (SELECT 1 FROM public.videos v JOIN public.jobs jb ON jb.id = v.job_id
+                    WHERE v.sessao_id = s.id AND v.deleted_at IS NULL AND v.na_lixeira_em IS NULL AND v.status = 'barrado'
+                      AND jb.status <> 'pronto')
     AND EXISTS (SELECT 1 FROM public.jobs j WHERE j.sessao_id = s.id AND j.status = 'pronto' AND j.deleted_at IS NULL)
   ORDER BY b.tamanho_bytes DESC NULLS LAST
 $$;

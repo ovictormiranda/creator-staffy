@@ -25,6 +25,8 @@ class Fluxo:
     avisos: list[str] = field(default_factory=list)
     #: quantos vídeos foram pedidos (regra dos 80%); None = len(plano)
     nvid: int | None = None
+    #: n dos vídeos que não contam na regra dos 80% (curtos do avulso)
+    opcionais: set[int] = field(default_factory=set)
 
 
 def fluxo_para_json(f: Fluxo) -> dict:
@@ -32,6 +34,7 @@ def fluxo_para_json(f: Fluxo) -> dict:
     d["itens"], d["plano"] = para_json(f.itens), plano_para_json(f.plano)
     d["forcar_barrado"] = {str(k): v for k, v in f.forcar_barrado.items()}
     d["nomes"] = {str(k): v for k, v in f.nomes.items()}
+    d["opcionais"] = sorted(f.opcionais)
     return d
 
 
@@ -43,5 +46,6 @@ def fluxo_de_json(d: dict) -> Fluxo:
             "plano": plano_de_json(d["plano"]),
             "forcar_barrado": {int(k): v for k, v in d.get("forcar_barrado", {}).items()},
             "nomes": {int(k): v for k, v in d.get("nomes", {}).items()},
+            "opcionais": set(d.get("opcionais", [])),
         }
     )

@@ -118,3 +118,12 @@ def test_conferir_pula_palavra(tmp_path, monkeypatch):
     assert r[0]["ok"] and chamadas == []
     conferir_job.conferir_videos(plano, por_i, finais, audio, pasta, deps)
     assert chamadas == ["tem fala"]  # trecho sem texto nunca confere palavra
+
+
+def test_curto_barrado_nao_derruba_o_principal():
+    R = c.Resultado
+    # avulso: vídeo 1 é o principal; 2 e 3 são curtos (opcionais)
+    assert c.decidir_saida([R(1, True, None), R(2, False, "x"), R(3, True, None)], 1, opcionais={2, 3}) == "pronto"
+    assert (
+        c.decidir_saida([R(1, False, "x"), R(2, True, None), R(3, True, None)], 1, opcionais={2, 3}) == "precisa_ajuda"
+    )

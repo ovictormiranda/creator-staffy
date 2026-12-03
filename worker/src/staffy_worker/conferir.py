@@ -179,6 +179,7 @@ def capa(final: Path, destino: Path) -> Path:
     return destino
 
 
-def decidir_saida(resultados: list[Resultado], nvid: int) -> str:
-    bons = sum(1 for r in resultados if r.ok)
+def decidir_saida(resultados: list[Resultado], nvid: int, opcionais: set[int] | frozenset[int] = frozenset()) -> str:
+    """`opcionais` (08b: curtos do avulso) não contam na regra dos 80%: barrado ali não derruba o principal."""
+    bons = sum(1 for r in resultados if r.ok and r.n not in opcionais)
     return "pronto" if nvid > 0 and bons >= MINIMO * nvid else "precisa_ajuda"

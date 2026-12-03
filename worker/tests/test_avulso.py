@@ -82,4 +82,18 @@ def test_curtos_viram_videos_2_e_3(monkeypatch):
     f = avulso.fluxo_avulso(
         sessao(cortes=False, curto=True), [{"id": "b1", "ordem": 1, "meta": {}}], {"b1": []}, {}, {}, PASTA, deps()
     )
-    assert [v.n for v in f.plano] == [1, 2, 3] and f.nomes == {1: "Avulso", 2: "Curto 1", 3: "Curto 2"} and f.nvid == 3
+    assert [v.n for v in f.plano] == [1, 2, 3] and f.nomes == {1: "Avulso", 2: "Curto 1", 3: "Curto 2"}
+
+
+def test_curtos_sao_opcionais_na_regra_dos_80(monkeypatch):
+    monkeypatch.setattr(avulso, "achar_curtos", lambda *a, **k: [(1.0, 6.0), (7.0, 12.0)])
+    f = avulso.fluxo_avulso(
+        sessao(cortes=False, curto=True), [{"id": "b1", "ordem": 1, "meta": {}}], {"b1": []}, {}, {}, PASTA, deps()
+    )
+    assert f.nvid == 1 and f.opcionais == {2, 3}
+
+
+def test_observacao_sem_cortes_fica_anotada():
+    f = avulso.fluxo_avulso(sessao(cortes=False, obs="tira o começo onde arrumo o cabelo"), [{"id": "b1", "ordem": 1, "meta": {}}],
+                            {"b1": []}, {}, {}, PASTA, deps())  # fmt: skip
+    assert "observação não atendida (sem cortes): tira o começo onde arrumo o cabelo" in f.avisos

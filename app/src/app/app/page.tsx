@@ -7,7 +7,7 @@ import { diaDaSemana, hojeLocal, somarDias } from "@/lib/agenda/tempo";
 import { consultasHoje } from "@/lib/estudio/consultas";
 import { espacoUsado, limiteEspacoBytes } from "@/lib/espaco/deps";
 import { LIMIAR_AVISO } from "@/lib/espaco/medir";
-import { emPreparo, enviosPendentes, faltaPostar, montarProdutos, paraRevisar, sessaoParaRevisar } from "@/lib/estudio/hoje";
+import { emEdicao, emPreparo, enviosPendentes, faltaPostar, montarProdutos, paraRevisar, sessaoParaRevisar } from "@/lib/estudio/hoje";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { fraseDoDia } from "@/lib/frase/servidor";
 import { FraseDoDia } from "./_componentes/FraseDoDia";
@@ -72,6 +72,7 @@ async function Conteudo() {
         podeEditar={creator.papel !== "mentora"}
         emPreparo={emPreparo(dados.sessoes)}
         pendentes={enviosPendentes(dados.sessoes, new Map(Object.entries(nomes)))}
+        editando={emEdicao(dados.sessoes, dados.videos, new Map(Object.entries(nomes)))}
       />
       <Historico sessoes={dados.sessoes} videos={dados.videos} nomes={nomes} />
     </main>

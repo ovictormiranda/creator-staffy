@@ -134,3 +134,11 @@ export function enviosPendentes(sessoes: SessaoHoje[], nomes: Map<string, string
     .filter((s) => s.status === "bruto" && !s.teste && !s.naLixeira)
     .map((s) => ({ id: s.id, titulo: (s.produtoId && nomes.get(s.produtoId)) || (s.tipo === "avulso" ? "Vídeo avulso" : "Sessão") }));
 }
+
+/** Sessões mandadas para edição que ainda não têm vídeo: o Estúdio leva até a barra de progresso. */
+export function emEdicao(sessoes: SessaoHoje[], videos: VideoHoje[], nomes: Map<string, string>): { id: string; titulo: string }[] {
+  const comVideo = new Set(videos.filter((v) => !v.naLixeira).map((v) => v.sessaoId));
+  return sessoes
+    .filter((s) => s.status === "gravado" && !s.teste && !s.naLixeira && !comVideo.has(s.id))
+    .map((s) => ({ id: s.id, titulo: (s.produtoId && nomes.get(s.produtoId)) || (s.tipo === "avulso" ? "Vídeo avulso" : "Sessão") }));
+}

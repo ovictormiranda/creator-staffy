@@ -23,3 +23,10 @@ describe("cartões do Estúdio (07d)", () => {
     expect(screen.queryByText(/Seu espaço está quase cheio/)).toBeNull();
   });
 });
+
+describe("Em edição", () => {
+  it("leva à sessão para ver o andamento", () => {
+    render(<HojeCliente {...base} revisar={0} editando={[{ id: "s9", titulo: "Kit Clea" }]} />);
+    expect(screen.getByRole("link", { name: "Ver o andamento de Kit Clea" })).toHaveAttribute("href", "/app/sessao/s9");
+  });
+});

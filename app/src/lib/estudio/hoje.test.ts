@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { emPreparo, enviosPendentes, faltaPostar, montarHistorico, montarProdutos, paraRevisar, sessaoParaRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
+import { emEdicao, emPreparo, enviosPendentes, faltaPostar, montarHistorico, montarProdutos, paraRevisar, sessaoParaRevisar, type SessaoHoje, type VideoHoje } from "./hoje";
 
 const prod = (id: string, extra = {}) => ({ id, nome: `Produto ${id}`, dados: {}, ...extra });
 const ses = (id: string, produtoId: string | null, criada: string, extra: Partial<SessaoHoje> = {}): SessaoHoje => ({
@@ -119,5 +119,12 @@ describe("faltaPostar e sessaoParaRevisar", () => {
     const videos = [vid("1", "nova", { status: "pendente" }), vid("2", "velha", { status: "pendente" }), vid("3", "sem")];
     expect(sessaoParaRevisar(videos, sessoes)).toBe("velha");
     expect(sessaoParaRevisar([vid("3", "sem")], sessoes)).toBeNull();
+  });
+});
+
+describe("emEdicao", () => {
+  it("mandadas para edição ainda sem vídeo", () => {
+    const sessoes = [ses("a", "p1", "2026-12-01T10:00:00Z", { status: "gravado" }), ses("b", "p2", "2026-12-01T10:00:00Z", { status: "gravado" }), ses("c", "p1", "2026-12-01T10:00:00Z", { status: "bruto" })];
+    expect(emEdicao(sessoes, [vid("v", "b")], new Map([["p1", "Saia"]]))).toEqual([{ id: "a", titulo: "Saia" }]);
   });
 });

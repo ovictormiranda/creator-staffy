@@ -20,6 +20,8 @@ interface Props {
   revisarSessao?: string | null;
   faltaPostar?: number;
   espacoCheio?: boolean;
+  /** 08a: sessões mandadas para edição, ainda sem vídeo (levam à barra de progresso). */
+  editando?: { id: string; titulo: string }[];
   produtos: CardProduto[];
   capasPorProduto: Record<string, string[]>;
   podeEditar: boolean;
@@ -51,7 +53,7 @@ function Cartao({ href, titulo, numero, legenda }: { href: string | null; titulo
 
 type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
 
-export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, revisarSessao = null, faltaPostar = 0, espacoCheio = false, produtos, capasPorProduto, podeEditar, emPreparo = {}, pendentes = [] }: Props) {
+export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, revisarSessao = null, faltaPostar = 0, espacoCheio = false, editando = [], produtos, capasPorProduto, podeEditar, emPreparo = {}, pendentes = [] }: Props) {
   const agora = useAgora(agoraIso);
   const [ficha, setFicha] = useState<Ficha>(null);
   const [produto, setProduto] = useState<CardProduto | null>(null);
@@ -101,6 +103,21 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, revisar, revisa
                 <span className="body">{p.titulo}</span>
                 <Link className="cs-btn cs-btn-primary cs-btn-sm" href={`/app/sessao/${p.id}`} aria-label={`Enviar o vídeo de ${p.titulo}`}>
                   Enviar
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {editando.length ? (
+        <section className="hoje-pendentes" aria-label="Em edição">
+          <h2 className="h3">Em edição</h2>
+          <ul>
+            {editando.map((p) => (
+              <li key={p.id}>
+                <span className="body">{p.titulo}</span>
+                <Link className="cs-btn cs-btn-secondary cs-btn-sm" href={`/app/sessao/${p.id}`} aria-label={`Ver o andamento de ${p.titulo}`}>
+                  Ver andamento
                 </Link>
               </li>
             ))}

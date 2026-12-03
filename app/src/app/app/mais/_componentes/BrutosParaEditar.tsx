@@ -31,6 +31,9 @@ export function BrutosParaEditar({ pedidos: iniciais, sinalEm = null, agoraIso }
           {pedidos.map((p) => (
             <li key={p.jobId}>
               <b>{p.produto}</b>
+              <a className="caption" href={`/app/sessao/${p.sessaoId}`}>
+                Abrir a sessão
+              </a>
               <span className="caption">
                 {quando(p.criadoEm)} · {p.detalhe}
               </span>

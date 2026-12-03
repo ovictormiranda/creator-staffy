@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { EmptyState, SearchField, SegmentedControl } from "@/design-system";
+import { SearchField, SegmentedControl } from "@/design-system";
 import { filtrar, type Periodo } from "@/lib/acervo/regras";
 import type { Acervo as AcervoDados } from "@/lib/acervo/tipos";
 import { Brutos } from "./Brutos";
+import { Editados } from "./Editados";
 import { Painel } from "./Painel";
 import "./acervo.css";
 
@@ -81,7 +82,15 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
           aoVerResultado={(sessao) => mudar({ parte: "editados", filtro: "", sessao })}
         />
       ) : (
-        <EmptyState icon="video" title="Em breve" />
+        <Editados
+          acervo={visivel}
+          podeEditar={papel !== "mentora"}
+          hoje={hoje}
+          filtro={e.filtro}
+          sessao={e.sessao}
+          aoFiltrar={(filtro) => mudar({ filtro })}
+          aoTirarSessao={() => mudar({ sessao: null })}
+        />
       )}
     </main>
   );

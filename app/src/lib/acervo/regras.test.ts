@@ -40,6 +40,13 @@ describe("edicoes", () => {
   });
 });
 
+describe("edicoes — vídeo com job que não é da sessão", () => {
+  it("cai na Edição 1 em vez de sumir", () => {
+    const es = edicoes("s1", [], [video({ id: "v9", jobId: "j-sumiu" })]);
+    expect(es.map((e) => [e.chave, e.videos.map((v) => v.id)])).toEqual([["sem-job", ["v9"]]]);
+  });
+});
+
 describe("contadores", () => {
   it("conta gravações e vídeos, ignorando teste e lixeira", () => {
     const a = acervo({

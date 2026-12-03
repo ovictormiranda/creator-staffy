@@ -50,10 +50,13 @@ export interface Edicao {
 /** Edições de uma gravação, na ordem: "sem-job" (Edição 1), depois os jobs com vídeo por data de criação. */
 export function edicoes(sessaoId: string, jobs: JobA[], videos: VideoA[]): Edicao[] {
   const vs = videos.filter((v) => v.sessaoId === sessaoId);
+  const js = jobs.filter((x) => x.sessaoId === sessaoId).sort(porData);
+  const dosJobs = new Set(js.map((j) => j.id));
   const r: Edicao[] = [];
-  const sem = vs.filter((v) => !v.jobId);
+  // sem job (antes do 07h) ou com um job que não está mais aqui: Edição 1, para nunca sumir
+  const sem = vs.filter((v) => !v.jobId || !dosJobs.has(v.jobId));
   if (sem.length) r.push({ chave: "sem-job", numero: 0, sessaoId, data: sem.map((v) => v.criadoEm).sort()[0], videos: sem });
-  for (const j of jobs.filter((x) => x.sessaoId === sessaoId).sort(porData)) {
+  for (const j of js) {
     const dela = vs.filter((v) => v.jobId === j.id);
     if (dela.length) r.push({ chave: j.id, numero: 0, sessaoId, data: j.terminadoEm ?? j.criadoEm, videos: dela });
   }

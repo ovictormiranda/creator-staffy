@@ -1,4 +1,4 @@
-/* ============ Aba Vídeos (07d) ============ */
+/* ============ Acervo › Editados (07d → 07h) ============ */
 .videos { display: grid; gap: 16px; }
 .videos-grupo { display: grid; gap: 10px; }
 .videos-grupo-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
@@ -17,3 +17,8 @@
 .videos-data input { font: inherit; font-size: 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line, #d9d7e6); padding: 0 10px; }
 .videos-detalhe { display: grid; gap: 14px; }
 .videos-detalhe p { margin: 4px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.videos-grupo-sub { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.videos-selo { font-size: var(--text-caption); padding: 2px 8px; border-radius: var(--radius-pill); background: var(--fill-subtle); justify-self: start; }
+.videos-selo-reprovado { color: var(--danger); }
+.videos-selo-pendente { background: var(--violet-100); }
+.videos-so { display: flex; gap: var(--space-2); align-items: center; }

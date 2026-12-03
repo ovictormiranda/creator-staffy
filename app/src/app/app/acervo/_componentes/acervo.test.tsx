@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Acervo as AcervoDados, BrutoA, JobA, SessaoA, VideoA } from "@/lib/acervo/tipos";
 import { Acervo, type Inicial } from "./Acervo";
 
+const cliente = vi.hoisted(() => ({ postar: vi.fn(async (ids: string[]) => ({ mudaram: ids.length })) }));
+vi.mock("@/lib/revisao/cliente", () => cliente);
+const salvarMock = vi.hoisted(() => ({ salvarNoIphone: vi.fn(async () => "compartilhado") }));
+vi.mock("@/lib/revisao/salvar", () => salvarMock);
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav, usePathname: () => "/app/acervo" }));
 
@@ -132,3 +136,101 @@ function cleanupAndOperador(a: AcervoDados) {
   expect(screen.getByText("Vídeo 3 barrado: palavra cortada")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Baixar clea_store.MOV" })).toHaveAttribute("href", "/api/media/bruto/b1?baixar=1");
 }
+
+describe("Editados (07h)", () => {
+  const duasEdicoes = () =>
+    dados({
+      jobs: [job({ id: "j0", criadoEm: "2026-12-02T10:00:00Z", terminadoEm: "2026-12-02T11:00:00Z" }), job()],
+      videos: [
+        video({ id: "a1", jobId: "j0", n: 1, headline: "Velho 1", status: "aprovado", postadoEm: "2026-12-02T15:00:00Z" }),
+        video({ id: "b1", n: 1, headline: "Novo 1", status: "aprovado" }),
+        video({ id: "b2", n: 2, headline: "Novo 2", status: "pendente" }),
+        video({ id: "b3", n: 3, headline: "Novo 3", status: "reprovado" }),
+        video({ id: "b4", n: 4, headline: "Novo 4", status: "aprovado" }),
+      ],
+    });
+  const editados = (acervo: AcervoDados, o: Partial<Inicial> = {}, papel: "dona" | "mentora" = "dona") =>
+    render(<Acervo acervo={acervo} papel={papel} hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial({ parte: "editados", ...o })} />);
+
+  it("cada edição é um grupo, com contagem e o link para revisar", () => {
+    editados(duasEdicoes());
+    const e2 = screen.getByRole("region", { name: "Kit 3 t-shirts, Edição 2" });
+    expect(within(e2).getByText("4 vídeos · 2 aprovados · 0 postados")).toBeInTheDocument();
+    expect(within(e2).getByRole("link", { name: "Revisar esta edição" })).toHaveAttribute("href", "/app/sessao/s1?edicao=j1");
+    expect(screen.getByRole("region", { name: "Kit 3 t-shirts, Edição 1" })).toBeInTheDocument();
+  });
+  it("Não postados mostra só aprovados sem postar", async () => {
+    const u = userEvent.setup();
+    editados(duasEdicoes());
+    await u.click(screen.getByRole("button", { name: "Não postados" }));
+    expect(screen.getByText("Novo 1")).toBeInTheDocument();
+    expect(screen.getByText("Novo 4")).toBeInTheDocument();
+    for (const t of ["Novo 2", "Novo 3", "Velho 1"]) expect(screen.queryByText(t)).not.toBeInTheDocument();
+  });
+  it("Postei com a data trocada marca o vídeo naquele dia", async () => {
+    const u = userEvent.setup();
+    editados(duasEdicoes(), { filtro: "nao_postados" });
+    const card = screen.getByText("Novo 1").closest("article")!;
+    await u.click(within(card).getByRole("button", { name: "Postei" }));
+    const quadro = await screen.findByRole("dialog", { name: "Quando você postou?" });
+    const data = within(quadro).getByLabelText("Data do post");
+    await u.clear(data);
+    await u.type(data, "2026-12-01");
+    await u.click(within(quadro).getByRole("button", { name: "Marcar como postado" }));
+    expect(cliente.postar).toHaveBeenCalledWith(["b1"], "2026-12-01");
+    expect(screen.queryByText("Novo 1")).not.toBeInTheDocument();
+  });
+  it("se salvar falhar, só aquele vídeo volta", async () => {
+    const u = userEvent.setup();
+    cliente.postar.mockRejectedValueOnce(new Error("rede"));
+    editados(duasEdicoes(), { filtro: "nao_postados" });
+    await u.click(within(screen.getByText("Novo 1").closest("article")!).getByRole("button", { name: "Postei" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Marcar como postado" }));
+    expect(await screen.findByText(/Não consegui salvar/)).toBeInTheDocument();
+    expect(screen.getByText("Novo 1")).toBeInTheDocument();
+  });
+  it("marcar todos da edição", async () => {
+    const u = userEvent.setup();
+    editados(duasEdicoes(), { filtro: "nao_postados" });
+    await u.click(screen.getByRole("button", { name: "Marcar todos como postados" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Marcar como postado" }));
+    expect(cliente.postar).toHaveBeenCalledWith(["b1", "b4"], "2026-12-03");
+  });
+  it("desmarcar volta para não postado", async () => {
+    const u = userEvent.setup();
+    editados(duasEdicoes(), { filtro: "postados" });
+    await u.click(screen.getByRole("button", { name: "Postado 02/12 ✎" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Desmarcar" }));
+    expect(cliente.postar).toHaveBeenCalledWith(["a1"], null);
+  });
+  it("Postei só em aprovado; mentora vê sem botões e pode salvar", async () => {
+    const u = userEvent.setup();
+    editados(duasEdicoes(), {}, "mentora");
+    expect(screen.queryByRole("button", { name: "Postei" })).not.toBeInTheDocument();
+    expect(screen.getByText("Postado 02/12")).toBeInTheDocument();
+    await u.click(within(screen.getByText("Novo 1").closest("article")!).getByRole("button", { name: "Salvar" }));
+    expect(salvarMock.salvarNoIphone).toHaveBeenCalledWith({ id: "b1", nome: "video-1" }, "video");
+  });
+  it("reprovado e pendente não têm Postei; selo de revisão aparece", () => {
+    editados(duasEdicoes());
+    const c2 = screen.getByText("Novo 2").closest("article")!;
+    expect(within(c2).getByText("Para revisar")).toBeInTheDocument();
+    expect(within(c2).queryByRole("button", { name: "Postei" })).not.toBeInTheDocument();
+    expect(within(screen.getByText("Novo 3").closest("article")!).getByText("Reprovado")).toBeInTheDocument();
+  });
+  it("tocar no vídeo abre os textos para copiar", async () => {
+    const u = userEvent.setup();
+    editados(duasEdicoes());
+    await u.click(screen.getByRole("button", { name: "Novo 1" }));
+    const quadro = await screen.findByRole("dialog", { name: "Vídeo 1 · Kit 3 t-shirts" });
+    expect(within(quadro).getByRole("button", { name: "Copiar legenda + hashtags" })).toBeInTheDocument();
+  });
+  it("Ver resultado de uma gravação filtra por ela; sem nada → vazio", () => {
+    const { unmount } = editados(dados({ sessoes: [sessao(), sessao({ id: "s2", produto: "Blusa" })], videos: [video(), video({ id: "x", sessaoId: "s2", headline: "Da blusa" })] }), { sessao: "s2" });
+    expect(screen.getByText("Da blusa")).toBeInTheDocument();
+    expect(screen.queryByText("Headline 1")).not.toBeInTheDocument();
+    unmount();
+    editados(dados({ videos: [] }));
+    expect(screen.getByText("Nenhum vídeo aqui")).toBeInTheDocument();
+  });
+});

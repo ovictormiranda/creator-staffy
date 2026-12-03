@@ -44,12 +44,27 @@ def op(h="Saia que gira 💃", hs="#saiamidi #saiaplissada #saiafluida #lookdove
     }
 
 
-def test_textos_recusa_headline_longa_e_hashtag_errada():
-    ruim = json.dumps({"videos": {"1": op(h="uma duas tres quatro cinco seis sete oito nove")}})
-    ruim2 = json.dumps({"videos": {"1": op(hs="#fyp #a #b #c #d")}})
-    c = Cliente([ruim, ruim2])
-    assert escrever_textos(IA(c, "claude-haiku-5-5", "x"), {"produto": "Saia"}, [{"n": 1, "fala": "olha"}]) == {}
-    assert "mais de 8 palavras" in c.pedidos[1]["messages"][0]["content"][-1]["text"]
+def test_textos_descarta_opcoes_fora_da_regra_e_pede_de_novo_so_o_que_faltou():
+    longa = "uma duas tres quatro cinco seis sete oito nove"
+    ruim = {"headline": [longa] * 3, "legenda": ["Vem no carrinho laranja"] * 3, "hashtags": ["#fyp #a #b #c #d"] * 3}
+    r1 = json.dumps(
+        {"videos": {"1": ruim, "2": op(hs="saiamidi #saiaplissada #saiafluida #lookverao #achadinhos #fyp")}}
+    )
+    r2 = json.dumps({"videos": {"1": op()}})
+    c = Cliente([r1, r2])
+    erros = []
+    r = escrever_textos(
+        IA(c, "claude-haiku-5-5", "x"), {"produto": "Saia"}, [{"n": 1, "fala": "a"}, {"n": 2, "fala": "b"}], erros
+    )
+    assert sorted(r) == [1, 2]
+    assert r[2]["hashtags"]["hist"] == [
+        "#saiamidi #saiaplissada #saiafluida #lookverao #achadinhos"
+    ]  # # acrescentado, #fyp fora
+    assert (
+        "Vídeo 1" in c.pedidos[1]["messages"][0]["content"][-1]["text"]
+        and "Vídeo 2" not in c.pedidos[1]["messages"][0]["content"][-1]["text"]
+    )
+    assert erros == ["vídeo 1: headline: nenhuma opção dentro das regras"]
 
 
 def test_textos_ok_com_regras_e_edicoes_no_pedido():
@@ -99,9 +114,11 @@ def test_pedido_recusado_pela_api_vira_erro_ia():
 
 
 def test_lote_de_textos_sem_resposta_fica_de_fora():
-    ok = json.dumps({"videos": {str(n): op() for n in range(1, 11)}})
-    c = Cliente([ok, "lixo", "lixo"])
+    ok = lambda ns: json.dumps({"videos": {str(n): op() for n in ns}})  # noqa: E731
+    c = Cliente([ok(range(1, 6)), "lixo", "lixo", ok([11, 12]), "lixo", "lixo"])
+    erros = []
     r = escrever_textos(
-        IA(c, "claude-haiku-5-5", "x"), {"produto": "Saia"}, [{"n": n, "fala": "a"} for n in range(1, 13)]
+        IA(c, "claude-haiku-5-5", "x"), {"produto": "Saia"}, [{"n": n, "fala": "a"} for n in range(1, 13)], erros
     )
-    assert sorted(r) == list(range(1, 11))
+    assert sorted(r) == [1, 2, 3, 4, 5, 11, 12]
+    assert erros and "fora do formato" in erros[0]

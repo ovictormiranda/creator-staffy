@@ -22,5 +22,7 @@ def test_instalar_seco_mostra_o_plist_com_os_caminhos():
     assert "staffy-worker rodar" in r.stdout and "__" not in r.stdout
     # fora de Documentos: o macOS não deixa o launchd ler lá
     assert "Library/Application Support/CreatorStaffy/worker" in r.stdout
-    assert "Application Support/CreatorStaffy/credentials.env" in r.stdout and "CreatorStaffy/logs/worker.log" in r.stdout
+    assert (
+        "Application Support/CreatorStaffy/credentials.env" in r.stdout and "CreatorStaffy/logs/worker.log" in r.stdout
+    )
     assert "_secrets" not in r.stdout

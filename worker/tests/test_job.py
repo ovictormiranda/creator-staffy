@@ -147,8 +147,7 @@ def test_sessao_inteira_publica_e_retomar_nao_duplica(tmp_path, bruto):
     banco.ao_publicar = lambda: trecho.stat().st_mtime == antes  # retomou sem refazer o render
     processar_job(JOB, d)
     assert banco.retomou_sem_refazer
-    assert not (tmp_path / "w" / "job1" / "trechos").exists() and not (tmp_path / "w" / "job1" / "brutos").exists()
-    assert (tmp_path / "w" / "job1" / "estado.json").exists()
+    assert not (tmp_path / "w" / "job1").exists()  # pasta do job apagada do Mac depois de publicar
     status, videos, resumo = banco.publicados[0]
     assert status == "pronto" and len(videos) == 4 and resumo["barrados"] == []
     assert len(r2.subidos) == 8 and len(set(r2.subidos)) == 8  # 4 finais + 4 capas, nada duplicado
@@ -160,7 +159,8 @@ def test_sessao_inteira_publica_e_retomar_nao_duplica(tmp_path, bruto):
     )
 
 
-def test_dois_brutos_e_um_video_barrado(tmp_path, bruto):
+def test_dois_brutos_e_um_video_barrado(tmp_path, bruto, monkeypatch):
+    monkeypatch.setattr("staffy_worker.job.limpar", lambda pasta: None)  # para ler o estado no fim
     d1 = gerar_video(tmp_path / "x1.mov", dur=8.0, ruido=True)
     d2 = gerar_video(tmp_path / "x2.mov", dur=8.0, ruido=True, cor="blue")
     banco = Banco([bruto_row("x1", "k1"), bruto_row("x2", "k2")])

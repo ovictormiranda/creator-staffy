@@ -3,7 +3,7 @@ com as edições e reprovações recentes dela no pedido."""
 
 import re
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from staffy_worker.erros import ErroIA
 from staffy_worker.ia import IA
@@ -14,34 +14,46 @@ REGRAS = {
     "hashtags": "EXATAMENTE 5 hashtags específicas do produto (nada genérico tipo #fyp ou #modafeminina), separadas por espaço",
 }
 PROIBIDAS = {"#fyp", "#foryou", "#viral", "#modafeminina", "#tiktok", "#paravoce"}
-LOTE = 10
+LOTE = 5
 
 
 class Opcoes(BaseModel):
-    headline: list[str]
-    legenda: list[str]
-    hashtags: list[str]
+    headline: list[str] = Field(min_length=1)
+    legenda: list[str] = Field(min_length=1)
+    hashtags: list[str] = Field(min_length=1)
 
 
 class Lote(BaseModel):
     videos: dict[str, Opcoes]
 
 
+def _palavras(h: str) -> int:
+    return len([w for w in h.split() if re.search(r"\w", w)])
+
+
+def _tags(hs: str) -> str:
+    ts: list[str] = []
+    for t in hs.replace(",", " ").split():
+        t = "#" + t.lstrip("#")
+        if len(t) > 1 and t.lower() not in PROIBIDAS and t.lower() not in {x.lower() for x in ts}:
+            ts.append(t)
+    return " ".join(ts[:5])
+
+
+def arrumar(o: Opcoes) -> Opcoes:
+    """Conserta o que não muda o sentido (hashtags sem #, repetidas, genéricas ou mais de 5) e descarta as opções
+    fora das regras; o vídeo só falha se um campo ficar sem nenhuma opção boa."""
+    return Opcoes.model_construct(
+        headline=[h.strip() for h in o.headline if h.strip() and _palavras(h) <= 8][:3],
+        legenda=[x.strip() for x in o.legenda if x.strip() and "#" not in x][:3],
+        hashtags=[t for t in (_tags(h) for h in o.hashtags) if len(t.split()) == 5][:3],
+    )
+
+
 def problema(o: Opcoes) -> str | None:
-    if not (len(o.headline) == len(o.legenda) == len(o.hashtags) == 3):
-        return "cada campo precisa de exatamente 3 opções"
-    for h in o.headline:
-        if len(h.split()) > 9 or len([w for w in h.split() if re.search(r"\w", w)]) > 8:
-            return f"headline com mais de 8 palavras: {h}"
-    for leg in o.legenda:
-        if "#" in leg:
-            return "legenda não pode ter hashtag"
-    for hs in o.hashtags:
-        tags = hs.split()
-        if len(tags) != 5 or not all(t.startswith("#") for t in tags):
-            return f"hashtags precisam ser exatamente 5: {hs}"
-        if PROIBIDAS & {t.lower() for t in tags}:
-            return f"hashtag genérica proibida: {hs}"
+    for c in REGRAS:
+        if not getattr(o, c):
+            return f"{c}: nenhuma opção dentro das regras"
     return None
 
 
@@ -57,34 +69,47 @@ def _contexto(ctx: dict) -> str:
     )
 
 
-def escrever_textos(ia: IA, ctx: dict, videos: list[dict]) -> dict[int, dict]:
-    """videos = [{n, fala}] → {n: {headline|legenda|hashtags: {hist: [x], i: 0, alts: [y, z]}}}; lote que o Claude
-    não acerta fica de fora (o job segura esses vídeos)."""
+def escrever_textos(ia: IA, ctx: dict, videos: list[dict], erros: list[str] | None = None) -> dict[int, dict]:
+    """videos = [{n, fala}] → {n: {headline|legenda|hashtags: {hist: [x], i: 0, alts: [...]}}}. Em lotes de 5; o que vier
+    bom fica, o que não passar nas regras vai num 2º pedido só com esses; o que ainda falhar fica de fora (o job
+    segura esses vídeos) e o motivo vai em `erros`."""
     out: dict[int, dict] = {}
-    for k in range(0, len(videos), LOTE):
-        lote = videos[k : k + LOTE]
-        lista = "\n".join(f'Vídeo {v["n"]}: "{v["fala"]}"' for v in lote)
-        p = (
-            _contexto(ctx)
-            + f"\n\nVídeos (o que ela fala em cada um):\n{lista}\n\nPara cada vídeo, escreva 3 opções de cada campo:\n"
-            + "\n".join(f"- {c}: {r}" for c, r in REGRAS.items())
-            + "\nVarie entre os vídeos (não repita a mesma headline).\n"
-            + 'Formato: {"videos": {"<n>": {"headline": [3], "legenda": [3], "hashtags": [3]}}}'
-        )
-        ns = {str(v["n"]) for v in lote}
-
-        def validar(o: Lote, ns=ns) -> str | None:
-            if set(o.videos) != ns:
-                return f"precisa ter exatamente os vídeos {sorted(ns)}"
-            for n, op in o.videos.items():
-                if pr := problema(op):
-                    return f"vídeo {n}: {pr}"
-            return None
-
-        try:
-            r = ia.json(p, Lote, max_tokens=400 * len(lote) + 400, validar=validar)
-        except ErroIA:
-            continue  # esses vídeos ficam sem texto e são segurados (não chega vídeo sem legenda para ela)
-        for n, op in r.videos.items():
-            out[int(n)] = {c: {"hist": [getattr(op, c)[0]], "i": 0, "alts": getattr(op, c)[1:]} for c in REGRAS}
+    pendentes = list(videos)
+    for rodada in range(2):
+        falhos: list[dict] = []
+        for k in range(0, len(pendentes), LOTE):
+            lote = pendentes[k : k + LOTE]
+            lista = "\n".join(f'Vídeo {v["n"]}: "{v["fala"]}"' for v in lote)
+            p = (
+                _contexto(ctx)
+                + f"\n\nVídeos (o que ela fala em cada um):\n{lista}\n\nPara cada vídeo, escreva 3 opções de cada campo:\n"
+                + "\n".join(f"- {c}: {r}" for c, r in REGRAS.items())
+                + "\nVarie entre os vídeos (não repita a mesma headline).\n"
+                + 'Formato: {"videos": {"<n>": {"headline": [3], "legenda": [3], "hashtags": [3]}}}'
+                + (
+                    "\nAtenção: na tentativa anterior estes vídeos saíram fora das regras; confira cada regra."
+                    if rodada
+                    else ""
+                )
+            )
+            try:
+                r = ia.json(p, Lote, max_tokens=900 * len(lote) + 500)
+            except ErroIA as e:
+                (erros if erros is not None else []).append(str(e))
+                falhos += lote
+                continue
+            for v in lote:
+                op = r.videos.get(str(v["n"]))
+                op = arrumar(op) if op else None
+                pr = problema(op) if op else "vídeo ausente na resposta"
+                if pr:
+                    (erros if erros is not None else []).append(f"vídeo {v['n']}: {pr}")
+                    falhos.append(v)
+                    continue
+                out[int(v["n"])] = {
+                    c: {"hist": [getattr(op, c)[0]], "i": 0, "alts": getattr(op, c)[1:]} for c in REGRAS
+                }
+        pendentes = falhos
+        if not pendentes:
+            break
     return out

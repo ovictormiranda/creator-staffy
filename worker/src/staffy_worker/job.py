@@ -17,7 +17,7 @@ from staffy_worker.planejar import corpo_da_sessao, planejar
 from staffy_worker.planejar import de_json as plano_de_json
 from staffy_worker.planejar import para_json as plano_para_json
 from staffy_worker.publicar import nome_do_video, publicar
-from staffy_worker.render import duracao_video, nome_trecho, render_todos
+from staffy_worker.render import duracao_video, render_todos
 from staffy_worker.segmentar import segmentar
 from staffy_worker.takes import itens_dos_takes, juntar_itens
 from staffy_worker.textos import escrever_textos
@@ -179,10 +179,11 @@ def processar_job(job: dict, deps: Deps) -> None:
                         for e in evs if e.get("tipo") == "editar" and isinstance(e.get("depois"), dict)],
             "reprovacoes": [e.get("motivo") for e in evs if e.get("tipo") == "reprovar" and e.get("motivo")],
         }  # fmt: skip
-        return {
-            str(n): t
-            for n, t in escrever_textos(deps.ia, ctx, [{"n": x["n"], "fala": falas[x["n"]]} for x in bons]).items()
-        }
+        erros: list[str] = []
+        r = escrever_textos(deps.ia, ctx, [{"n": x["n"], "fala": falas[x["n"]]} for x in bons], erros)
+        if erros:
+            banco.etapa(job["id"], "textos", {"sem_texto": len(bons) - len(r), "erros": "; ".join(erros[:4])[:400]})
+        return {str(n): t for n, t in r.items()}
 
     txt = _etapa(deps, job, pasta, "textos", textos) if bons else {}
     # sem texto (o Claude não acertou aquele lote) o vídeo não sobe: conta na regra dos 80%
@@ -209,18 +210,9 @@ def processar_job(job: dict, deps: Deps) -> None:
     limpar(pasta)
 
 
-PESADOS = ("brutos", "audio48", "trechos", "videos", "conferir", "quadros")
-
-
 def limpar(pasta: Pasta) -> None:
-    """Depois de publicar, apaga do Mac as cópias pesadas (brutos baixados, wavs, trechos, finais). Fica o
-    estado.json e a transcrição (json), para reprocessar no 08b sem ouvir tudo de novo. O R2 não é tocado."""
+    """Depois de publicar, apaga a pasta do job no Mac (brutos baixados, wavs, trechos, finais). O R2 não é tocado;
+    reprocessar (08b) começa do zero, baixando de novo."""
     import shutil
 
-    for d in PESADOS:
-        shutil.rmtree(pasta.dir / d, ignore_errors=True)
-    for w in (pasta.dir / "transcricao").glob("*.wav"):
-        w.unlink(missing_ok=True)
-
-
-__all__ = ["Deps", "processar_job", "nome_trecho"]
+    shutil.rmtree(pasta.dir, ignore_errors=True)

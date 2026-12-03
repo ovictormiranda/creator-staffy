@@ -124,7 +124,11 @@ def checar_palavras(trecho: Path, esperado: str, modelo, pasta: Path) -> str | N
     segs, _ = modelo.transcribe(audio, language="pt", beam_size=1, condition_on_previous_text=False)
     ouvido = " ".join(s.text for s in segs)
     wav.unlink(missing_ok=True)
-    return None if palavras_conferem(esperado, ouvido) else "primeira ou última palavra cortada"
+    if palavras_conferem(esperado, ouvido):
+        return None
+    e, o = esperado.split(), ouvido.split()
+    esp, ouv = f"{' '.join(e[:3])} … {' '.join(e[-3:])}", f"{' '.join(o[:3])} … {' '.join(o[-3:])}"
+    return f"primeira ou última palavra cortada (esperado “{esp}”, ouvido “{ouv}”)"
 
 
 def folha_de_contato(final: Path, destino: Path) -> Path:

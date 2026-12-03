@@ -39,7 +39,7 @@ class IA:
             for p in imagens or []
         ]
         pedido = prompt + "\n\nResponda só com JSON, sem texto em volta."
-        erro = ""
+        erro = problema = ""
         for _ in range(2):
             try:
                 r = self.cliente.messages.create(
@@ -63,5 +63,8 @@ class IA:
                     return obj
                 erro = f"\n\nA resposta anterior não serviu: {problema}. Corrija."
             except (json.JSONDecodeError, ValidationError) as e:
+                problema = f"{type(e).__name__}" + (
+                    " (resposta cortada: max_tokens)" if getattr(r, "stop_reason", "") == "max_tokens" else ""
+                )
                 erro = f"\n\nA resposta anterior não era o JSON pedido ({type(e).__name__}). Siga o formato."
-        raise ErroIA(f"resposta fora do formato: {esquema.__name__}")
+        raise ErroIA(f"resposta fora do formato {esquema.__name__}: {problema}")

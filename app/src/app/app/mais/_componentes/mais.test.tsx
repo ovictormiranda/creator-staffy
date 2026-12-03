@@ -1,47 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { BrutosParaEditar } from "./BrutosParaEditar";
+import { describe, expect, it } from "vitest";
 import { TestesDosAparelhos } from "./TestesDosAparelhos";
 
-const pedidos = [
-  { jobId: "j1", sessaoId: "s1", produto: "Vestido longo azul", criadoEm: "2026-12-02T21:00:00Z", detalhe: "Montagem: mesmo cenário", status: "na_fila", etapa: null, log: [], barrados: [], brutos: [{ id: "b1", nome: "IMG_1.MOV", tamanho: 2 * 1024 ** 3 }] },
-  { jobId: "j2", sessaoId: "s2", produto: "Biquíni · avulso", criadoEm: "2026-12-02T22:00:00Z", detalhe: "Pedido: cortes, áudio, textos", status: "na_fila", etapa: null, log: [], barrados: [], brutos: [{ id: "b2", nome: "IMG_2.MOV", tamanho: 300 * 1024 ** 2 }] },
-];
-
-const AGORA = "2026-12-04T15:00:00Z";
-
-describe("BrutosParaEditar", () => {
-  it("mostra a edição automática: etapa, log e vídeos barrados; sem Marcar enquanto edita", () => {
-    const p = [
-      { ...pedidos[0], status: "processando", etapa: "transcrever", log: ["baixar", "transcrever · bloco 2"] },
-      { ...pedidos[1], status: "precisa_ajuda", barrados: [{ n: 3, motivo: "buraco no áudio" }] },
-    ];
-    render(<BrutosParaEditar pedidos={p} sinalEm={AGORA} agoraIso={AGORA} />);
-    expect(screen.getByText("Editando: ouvindo o que você falou")).toBeInTheDocument();
-    expect(screen.getByText("transcrever · bloco 2")).toBeInTheDocument();
-    expect(screen.getByText("Precisa de ajuda")).toBeInTheDocument();
-    expect(screen.getByText("Vídeo 3 barrado: buraco no áudio")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Marcar como editado" })).toHaveLength(1);
-  });
-
-  it("lista os pedidos com Baixar e Marcar como editado", async () => {
-    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    vi.stubGlobal("fetch", f);
-    render(<BrutosParaEditar pedidos={pedidos} sinalEm={AGORA} agoraIso={AGORA} />);
-    expect(screen.getByText("Vestido longo azul")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Baixar IMG_1.MOV/ })).toHaveAttribute("href", "/api/media/bruto/b1?baixar=1");
-    expect(screen.getByText(/2,0 GB/)).toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole("button", { name: "Marcar como editado" })[0]);
-    expect(f).toHaveBeenCalledWith("/api/sessao/editado", expect.objectContaining({ body: JSON.stringify({ jobId: "j1" }) }));
-    expect(screen.queryByText("Vestido longo azul")).toBeNull();
-    expect(screen.getByText("Biquíni · avulso")).toBeInTheDocument();
-  });
-  it("sem pedidos mostra o vazio", () => {
-    render(<BrutosParaEditar pedidos={[]} agoraIso={AGORA} />);
-    expect(screen.getByText("Nada esperando edição.")).toBeInTheDocument();
-  });
-});
 
 describe("TestesDosAparelhos", () => {
   const R = {

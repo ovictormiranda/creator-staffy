@@ -4,6 +4,8 @@ import { linhasDoLog } from "@/lib/preparacao/fila";
 import { textosDe } from "@/lib/revisao/consultas";
 import { atual } from "@/lib/revisao/regras";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import type { PedidoAvulso } from "@/lib/preparacao/rotas";
+import { detalheDoPedido } from "./regras";
 import type { Acervo, VideoA } from "./tipos";
 
 const LIMITE = 5000;
@@ -29,9 +31,9 @@ export async function acervoDaCreator(creatorId: string): Promise<Acervo> {
   const nomeProduto = new Map((ps.data ?? []).map((p) => [p.id, p.nome as string]));
   return {
     sessoes: (ss.data ?? []).map((s) => {
-      const cfg = (s.config ?? {}) as { produto_nome?: unknown };
+      const cfg = (s.config ?? {}) as { produto_nome?: unknown; modo?: string; pedido?: PedidoAvulso };
       const produto = (s.produto_id && nomeProduto.get(s.produto_id)) || (typeof cfg.produto_nome === "string" ? cfg.produto_nome : s.tipo === "avulso" ? "Vídeo avulso" : "Gravação");
-      return { id: s.id, tipo: s.tipo, status: s.status, produto, criadaEm: s.created_at, teste: !!s.is_teste, naLixeira: !!s.na_lixeira_em };
+      return { id: s.id, tipo: s.tipo, status: s.status, produto, criadaEm: s.created_at, teste: !!s.is_teste, naLixeira: !!s.na_lixeira_em, detalhe: detalheDoPedido(s.tipo, cfg) };
     }),
     brutos: (bs.data ?? [])
       .filter((b) => !b.na_lixeira_em)

@@ -1,0 +1,155 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button, EmptyState, SegmentedControl } from "@/design-system";
+import { edicoes, estadoDaGravacao, ROTULO_ESTADO, type EstadoGravacao } from "@/lib/acervo/regras";
+import type { Acervo, BrutoA, SessaoA } from "@/lib/acervo/tipos";
+import { progressoDoJob } from "@/lib/jobs/estado";
+import { tamanhoLegivel } from "@/lib/preparacao/brutos";
+import { diaDoPost } from "@/lib/revisao/regras";
+import { DetalhesTecnicos } from "./DetalhesTecnicos";
+import { EditarDeNovo } from "./EditarDeNovo";
+
+const FILTROS = [
+  { value: "", label: "Todos" },
+  { value: "enviar", label: "A enviar" },
+  { value: "edicao", label: "Edição" },
+  { value: "ajuda", label: "Ajuda" },
+  { value: "editado", label: "Editados" },
+];
+const PASSA: Record<string, (e: EstadoGravacao) => boolean> = {
+  enviar: (e) => e === "falta_enviar" || e === "pronto_para_editar",
+  edicao: (e) => e === "em_edicao",
+  ajuda: (e) => e === "precisa_ajuda",
+  editado: (e) => e === "editado",
+};
+const ddmm = (iso: string) => diaDoPost(iso).split("-").reverse().slice(0, 2).join("/");
+
+function arquivos(bs: BrutoA[]): string[] {
+  const takes = bs.filter((b) => b.take).length;
+  return [...bs.filter((b) => !b.take).map((b) => `${b.nome} · ${tamanhoLegivel(b.tamanho)}${b.apagado ? " · apagado" : ""}`), ...(takes ? [`${takes} ${takes === 1 ? "take" : "takes"}`] : [])];
+}
+
+interface Props {
+  acervo: Acervo;
+  papel: "dona" | "mentora" | "operador";
+  filtro: string;
+  sinalEm: string | null;
+  agoraIso: string;
+  aoFiltrar: (f: string) => void;
+  aoVerResultado: (sessaoId: string) => void;
+}
+
+/** Brutos: cada gravação com seus arquivos (enviados ou takes do app), o estado e o que dá para fazer. */
+export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, aoVerResultado }: Props) {
+  const router = useRouter();
+  const [reeditando, setReeditando] = useState<string | null>(null);
+  const [erro, setErro] = useState("");
+  const pode = papel !== "mentora";
+
+  const linhas = acervo.sessoes
+    .filter((s) => !s.teste && !s.naLixeira)
+    .map((s) => ({ s, estado: estadoDaGravacao(s, acervo.brutos, acervo.jobs, acervo.videos) }))
+    .filter((x): x is { s: SessaoA; estado: EstadoGravacao } => !!x.estado && (!PASSA[filtro] || PASSA[filtro](x.estado)))
+    .sort((a, b) => b.s.criadaEm.localeCompare(a.s.criadaEm));
+
+  async function mandar(id: string) {
+    setErro("");
+    const r = await fetch("/api/sessao/mandar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
+    if (r?.ok) router.refresh();
+    else setErro("Não consegui mandar agora. Confira se o envio terminou e tente de novo.");
+  }
+
+  return (
+    <section aria-label="Brutos" className="acv-parte">
+      <SegmentedControl label="Mostrar" options={FILTROS} value={PASSA[filtro] ? filtro : ""} onChange={aoFiltrar} />
+      {erro ? (
+        <p className="prep-aviso" role="alert">
+          {erro}
+        </p>
+      ) : null}
+      {linhas.length === 0 ? (
+        <EmptyState icon="video" title="Nenhuma gravação aqui" text="As gravações aparecem aqui quando chegam na etapa de enviar o bruto." />
+      ) : (
+        <ul className="acv-lista">
+          {linhas.map(({ s, estado }) => {
+            const bs = acervo.brutos.filter((b) => b.sessaoId === s.id);
+            const js = acervo.jobs.filter((j) => j.sessaoId === s.id).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm));
+            const ultimo = js.at(-1) ?? null;
+            const eds = edicoes(s.id, acervo.jobs, acervo.videos);
+            const ed = eds.at(-1);
+            const prog = ultimo ? progressoDoJob({ ...ultimo, prontos: acervo.videos.filter((v) => v.jobId === ultimo.id).length }, sinalEm ? new Date(sinalEm) : null, new Date(agoraIso)) : null;
+            let detalhe: string = ROTULO_ESTADO[estado];
+            if (estado === "em_edicao") detalhe = prog?.pct != null ? `Em edição · ${prog.pct}%` : `Em edição · ${prog?.titulo ?? "na fila"}`;
+            return (
+              <li key={s.id} aria-label={s.produto} className="acv-item">
+                <div className="acv-item-topo">
+                  <b>{s.produto}</b>
+                  <span className="caption">gravado {ddmm(s.criadaEm)}</span>
+                </div>
+                <ul className="acv-arquivos">
+                  {arquivos(bs).map((a) => (
+                    <li key={a} className="caption">
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+                <span className={`acv-estado acv-estado-${estado}`}>{detalhe}</span>
+                {estado === "editado" && ed ? <span className="body-sm">{`${ed.videos.length} vídeos · Edição ${ed.numero}`}</span> : null}
+                {estado === "precisa_ajuda" ? <span className="body-sm">{prog?.linhas[0]}</span> : null}
+                <div className="acv-acoes">
+                  {estado === "falta_enviar" && pode ? (
+                    <Link className="cs-btn cs-btn-primary" href={`/app/sessao/${s.id}`}>
+                      Enviar
+                    </Link>
+                  ) : null}
+                  {estado === "pronto_para_editar" && pode ? (
+                    <Button variant="primary" onClick={() => void mandar(s.id)}>
+                      Mandar para edição
+                    </Button>
+                  ) : null}
+                  {estado === "em_edicao" || estado === "precisa_ajuda" ? (
+                    <Link className="cs-btn cs-btn-secondary" href={`/app/sessao/${s.id}`}>
+                      Ver andamento
+                    </Link>
+                  ) : null}
+                  {eds.length ? (
+                    <a
+                      className="cs-btn cs-btn-secondary"
+                      href={`/app/acervo?parte=editados&sessao=${s.id}`}
+                      onClick={(ev) => {
+                        ev.preventDefault();
+                        aoVerResultado(s.id);
+                      }}
+                    >
+                      Ver resultado
+                    </a>
+                  ) : null}
+                  {estado === "editado" && pode ? (
+                    <Button variant="ghost" onClick={() => setReeditando(s.id)}>
+                      Editar de novo
+                    </Button>
+                  ) : null}
+                </div>
+                {papel === "operador" ? <DetalhesTecnicos job={ultimo} brutos={bs} detalhe={s.detalhe} aoMarcar={() => router.refresh()} /> : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {reeditando ? (
+        <EditarDeNovo
+          sessaoId={reeditando}
+          aoFechar={() => setReeditando(null)}
+          aoPedir={() => {
+            const id = reeditando;
+            setReeditando(null);
+            router.push(`/app/sessao/${id}`);
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}

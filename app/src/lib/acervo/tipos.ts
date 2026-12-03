@@ -9,6 +9,8 @@ export interface SessaoA {
   criadaEm: string;
   teste: boolean;
   naLixeira: boolean;
+  /** para o operador: o pedido do avulso ou a montagem escolhida */
+  detalhe: string;
 }
 export interface BrutoA {
   id: string;

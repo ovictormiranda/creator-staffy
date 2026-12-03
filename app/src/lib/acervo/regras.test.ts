@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { contadores, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
+import { contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
 import type { Acervo, BrutoA, JobA, SessaoA, VideoA } from "./tipos";
 
-const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "bruto", produto: "Saia Midí", criadaEm: "2026-12-01T12:00:00Z", teste: false, naLixeira: false, ...o });
+const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "bruto", produto: "Saia Midí", criadaEm: "2026-12-01T12:00:00Z", teste: false, naLixeira: false, detalhe: "", ...o });
 const bruto = (o: Partial<BrutoA> = {}): BrutoA => ({ id: "b1", sessaoId: "s1", nome: "b.mov", tamanho: 10, duracaoS: 120, status: "enviado", criadoEm: "2026-12-01T12:00:00Z", apagado: false, take: false, ...o });
 const job = (o: Partial<JobA> = {}): JobA => ({ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-01T13:00:00Z", terminadoEm: "2026-12-01T14:00:00Z", motivo: null, log: [], barrados: [], ...o });
 const video = (o: Partial<VideoA> = {}): VideoA => ({ id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "pendente", postadoEm: null, headline: "", legenda: "", hashtags: "", temArquivo: true, temCapa: true, criadoEm: "2026-12-01T14:00:00Z", ...o });
@@ -106,5 +106,12 @@ describe("painel", () => {
     expect(p.porDia.find((d) => d.dia === "2026-12-01")?.n).toBe(1);
     const nov = painel(a, { tipo: "dia", ref: "2026-12-01" });
     expect(nov.postados).toBe(1);
+  });
+});
+
+describe("detalheDoPedido", () => {
+  it("avulso mostra o pedido; normal mostra a montagem", () => {
+    expect(detalheDoPedido("avulso", { pedido: { o_que: { cortes: true, audio: true, textos: false, curto: false }, obs: "tirar o começo" } })).toBe("Pedido: cortes, áudio · “tirar o começo”");
+    expect(detalheDoPedido("normal", { modo: "aleatorio" })).toBe("Montagem: aleatório");
   });
 });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EmptyState, SearchField, SegmentedControl } from "@/design-system";
 import { filtrar, type Periodo } from "@/lib/acervo/regras";
 import type { Acervo as AcervoDados } from "@/lib/acervo/tipos";
+import { Brutos } from "./Brutos";
 import { Painel } from "./Painel";
 import "./acervo.css";
 
@@ -46,11 +47,14 @@ interface Props {
   papel: "dona" | "mentora" | "operador";
   /** hoje em Brasília (YYYY-MM-DD), vindo do servidor */
   hoje: string;
+  /** último sinal do worker (worker_vivo), para "na fila" saber se o Mac está ligado */
+  sinalEm: string | null;
+  agoraIso: string;
   inicial: Inicial;
 }
 
 /** Aba Acervo: tudo o que ela gravou (Brutos), o que virou (Editados) e os números (Painel), com busca por produto. */
-export function Acervo({ acervo, papel, hoje, inicial }: Props) {
+export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Props) {
   const [e, setE] = useState(inicial);
   function mudar(p: Partial<Inicial>) {
     const novo = { ...e, ...p };
@@ -58,7 +62,6 @@ export function Acervo({ acervo, papel, hoje, inicial }: Props) {
     window.history.replaceState(null, "", paraUrl(novo));
   }
   const visivel = filtrar(acervo, e.busca);
-  void papel;
 
   return (
     <main className="app-pagina acervo">
@@ -67,6 +70,16 @@ export function Acervo({ acervo, papel, hoje, inicial }: Props) {
       <SegmentedControl label="Parte do acervo" options={PARTES} value={e.parte} onChange={(v) => mudar({ parte: v as Parte, filtro: "", sessao: null })} />
       {e.parte === "painel" ? (
         <Painel acervo={visivel} periodo={e.periodo} hoje={hoje} aoMudar={(periodo) => mudar({ periodo })} />
+      ) : e.parte === "brutos" ? (
+        <Brutos
+          acervo={visivel}
+          papel={papel}
+          filtro={e.filtro}
+          sinalEm={sinalEm}
+          agoraIso={agoraIso}
+          aoFiltrar={(filtro) => mudar({ filtro })}
+          aoVerResultado={(sessao) => mudar({ parte: "editados", filtro: "", sessao })}
+        />
       ) : (
         <EmptyState icon="video" title="Em breve" />
       )}

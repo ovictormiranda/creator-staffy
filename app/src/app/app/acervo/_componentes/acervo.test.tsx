@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Acervo as AcervoDados, BrutoA, JobA, SessaoA, VideoA } from "@/lib/acervo/tipos";
@@ -7,18 +7,27 @@ import { Acervo, type Inicial } from "./Acervo";
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav, usePathname: () => "/app/acervo" }));
 
-export const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "validado", produto: "Kit 3 t-shirts", criadaEm: "2026-12-03T15:00:00Z", teste: false, naLixeira: false, ...o });
+export const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "validado", produto: "Kit 3 t-shirts", criadaEm: "2026-12-03T15:00:00Z", teste: false, naLixeira: false, detalhe: "Montagem: aleatório", ...o });
 export const bruto = (o: Partial<BrutoA> = {}): BrutoA => ({ id: "b1", sessaoId: "s1", nome: "clea_store.MOV", tamanho: 403 * 1024 * 1024, duracaoS: 480, status: "enviado", criadoEm: "2026-12-03T15:00:00Z", apagado: false, take: false, ...o });
 export const job = (o: Partial<JobA> = {}): JobA => ({ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-03T16:27:00Z", terminadoEm: "2026-12-03T16:50:00Z", motivo: null, log: [], barrados: [], ...o });
 export const video = (o: Partial<VideoA> = {}): VideoA => ({ id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "aprovado", postadoEm: null, headline: "Headline 1", legenda: "Vem ver", hashtags: "#kit", temArquivo: true, temCapa: false, criadoEm: "2026-12-03T16:50:00Z", ...o });
 export const dados = (o: Partial<AcervoDados> = {}): AcervoDados => ({ sessoes: [sessao()], brutos: [bruto()], jobs: [job()], videos: [video(), video({ id: "v2", n: 2, status: "reprovado" })], ...o });
 const inicial = (o: Partial<Inicial> = {}): Inicial => ({ parte: "painel", busca: "", filtro: "", sessao: null, periodo: { tipo: "mes", ref: "2026-12-03" }, ...o });
 
-beforeEach(() => vi.clearAllMocks());
+const resp = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
+const fetchMock = vi.fn<(u: string, i?: RequestInit) => Promise<Response>>(async () => resp(200, { jobId: "j9" }));
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("fetch", fetchMock);
+});
+const brutos = (o: Partial<Inicial> = {}) => inicial({ parte: "brutos", ...o });
+const abrir = (acervo: AcervoDados, papel: "dona" | "mentora" | "operador" = "dona", o: Partial<Inicial> = {}) =>
+  render(<Acervo acervo={acervo} papel={papel} hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={brutos(o)} />);
+const linha = (produto: string) => screen.getByRole("listitem", { name: produto });
 
 describe("Painel (07h)", () => {
   it("mostra os números do mês com rótulo", () => {
-    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" inicial={inicial()} />);
+    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
     const painel = screen.getByRole("region", { name: "Painel" });
     expect(within(painel).getByText("dezembro de 2026")).toBeInTheDocument();
     const rotulos = [...painel.querySelectorAll(".cs-stat-label")].map((x) => x.textContent);
@@ -27,21 +36,99 @@ describe("Painel (07h)", () => {
   });
   it("◀ volta um mês", async () => {
     const u = userEvent.setup();
-    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" inicial={inicial()} />);
+    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
     await u.click(screen.getByRole("button", { name: "Período anterior" }));
     expect(screen.getByText("novembro de 2026")).toBeInTheDocument();
   });
   it("acervo vazio → Nada neste período", () => {
-    render(<Acervo acervo={{ sessoes: [], brutos: [], jobs: [], videos: [] }} papel="dona" hoje="2026-12-03" inicial={inicial()} />);
+    render(<Acervo acervo={{ sessoes: [], brutos: [], jobs: [], videos: [] }} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
     expect(screen.getAllByText("Nada neste período").length).toBeGreaterThan(0);
     expect(screen.getByText("—")).toBeInTheDocument();
   });
   it("busca filtra pelo produto e as partes trocam", async () => {
     const u = userEvent.setup();
-    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" inicial={inicial()} />);
+    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
     await u.type(screen.getByRole("searchbox", { name: "Buscar produto" }), "blusa");
     expect(within(screen.getByRole("region", { name: "Painel" })).getAllByText("0").length).toBeGreaterThan(0);
     await u.click(screen.getByRole("button", { name: "Brutos" }));
     expect(screen.queryByRole("region", { name: "Painel" })).not.toBeInTheDocument();
   });
 });
+
+describe("Brutos (07h)", () => {
+  it("mostra arquivos, takes agrupados e o estado Editado com a edição", () => {
+    const a = dados({
+      brutos: [bruto(), ...[1, 2, 3].map((i) => bruto({ id: `t${i}`, nome: `take-${i}.mp4`, take: true }))],
+      jobs: [job({ id: "j0", criadoEm: "2026-12-02T10:00:00Z" }), job()],
+      videos: [video({ id: "v0", jobId: "j0" }), video(), video({ id: "v2", n: 2 })],
+    });
+    abrir(a);
+    const l = linha("Kit 3 t-shirts");
+    expect(within(l).getByText("clea_store.MOV · 403 MB")).toBeInTheDocument();
+    expect(within(l).getByText("3 takes")).toBeInTheDocument();
+    expect(within(l).getByText("Editado")).toBeInTheDocument();
+    expect(within(l).getByText("2 vídeos · Edição 2")).toBeInTheDocument();
+    expect(within(l).getByRole("link", { name: "Ver resultado" })).toHaveAttribute("href", "/app/acervo?parte=editados&sessao=s1");
+  });
+  it("em edição mostra o andamento e o link para a sessão", () => {
+    abrir(dados({ sessoes: [sessao({ status: "gravado" })], videos: [], jobs: [job({ status: "processando", progresso: { pct: 45 }, terminadoEm: null })] }));
+    const l = linha("Kit 3 t-shirts");
+    expect(within(l).getByText("Em edição · 45%")).toBeInTheDocument();
+    expect(within(l).getByRole("link", { name: "Ver andamento" })).toHaveAttribute("href", "/app/sessao/s1");
+  });
+  it("pronto para editar manda para edição", async () => {
+    const u = userEvent.setup();
+    abrir(dados({ sessoes: [sessao({ status: "bruto" })], jobs: [], videos: [] }));
+    await u.click(within(linha("Kit 3 t-shirts")).getByRole("button", { name: "Mandar para edição" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/sessao/mandar", expect.objectContaining({ body: JSON.stringify({ id: "s1" }) }));
+    expect(nav.refresh).toHaveBeenCalled();
+  });
+  it("editar de novo: confirma, pede o motivo e manda", async () => {
+    const u = userEvent.setup();
+    abrir(dados());
+    await u.click(within(linha("Kit 3 t-shirts")).getByRole("button", { name: "Editar de novo" }));
+    expect(screen.getByText("Esse vídeo já foi editado. Tem certeza que deseja multiplicar de novo?")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Sim" }));
+    const campo = screen.getByLabelText("Conte-nos o motivo, para que possamos melhorar a sua experiência");
+    await u.type(campo, "ok");
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+    await u.type(campo, " cortes ruins");
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/sessao/reeditar", expect.objectContaining({ body: JSON.stringify({ id: "s1", motivo: "ok cortes ruins" }) }));
+    expect(nav.push).toHaveBeenCalledWith("/app/sessao/s1");
+  });
+  it("bruto apagado: explica", async () => {
+    fetchMock.mockResolvedValueOnce(resp(409, { erro: "bruto_apagado" }));
+    const u = userEvent.setup();
+    abrir(dados());
+    await u.click(within(linha("Kit 3 t-shirts")).getByRole("button", { name: "Editar de novo" }));
+    await u.click(screen.getByRole("button", { name: "Sim" }));
+    await u.type(screen.getByLabelText("Conte-nos o motivo, para que possamos melhorar a sua experiência"), "cortes ruins");
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(await screen.findByText("O arquivo bruto desta gravação já foi apagado para liberar espaço.")).toBeInTheDocument();
+  });
+  it("mentora não vê botões; detalhes técnicos só para o operador", () => {
+    const a = dados({ jobs: [job({ log: ["publicado · videos 2"], barrados: [{ n: 3, motivo: "palavra cortada" }] })] });
+    const { unmount } = abrir(a, "mentora");
+    expect(within(linha("Kit 3 t-shirts")).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText("Detalhes técnicos")).not.toBeInTheDocument();
+    unmount();
+    abrir(a, "dona");
+    expect(screen.queryByText("Detalhes técnicos")).not.toBeInTheDocument();
+    cleanupAndOperador(a);
+  });
+  it("filtro Ajuda mostra só quem precisa de ajuda", () => {
+    abrir(dados({ sessoes: [sessao(), sessao({ id: "s2", produto: "Blusa", status: "gravado" })], jobs: [job(), job({ id: "j2", sessaoId: "s2", status: "precisa_ajuda" })] }), "dona", { filtro: "ajuda" });
+    expect(screen.getByRole("listitem", { name: "Blusa" })).toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: "Kit 3 t-shirts" })).not.toBeInTheDocument();
+  });
+});
+
+function cleanupAndOperador(a: AcervoDados) {
+  cleanup();
+  abrir(a, "operador");
+  expect(screen.getByText("Detalhes técnicos")).toBeInTheDocument();
+  expect(screen.getByText("Montagem: aleatório")).toBeInTheDocument();
+  expect(screen.getByText("Vídeo 3 barrado: palavra cortada")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Baixar clea_store.MOV" })).toHaveAttribute("href", "/api/media/bruto/b1?baixar=1");
+}

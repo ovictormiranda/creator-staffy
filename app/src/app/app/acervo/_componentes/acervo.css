@@ -15,3 +15,14 @@
 .acv-numeros table { width: 100%; font-size: var(--text-caption); border-collapse: collapse; }
 .acv-numeros th { text-align: left; font-weight: 400; }
 .acv-numeros td { text-align: right; }
+.acv-parte { display: grid; gap: var(--space-4); }
+.acv-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.acv-item { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--paper); box-shadow: var(--shadow-card); }
+.acv-item-topo { display: flex; justify-content: space-between; gap: var(--space-2); align-items: baseline; }
+.acv-arquivos, .acv-log, .acv-baixar { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.acv-baixar li { display: flex; gap: var(--space-2); align-items: center; }
+.acv-estado { font-weight: 600; }
+.acv-estado-precisa_ajuda { color: var(--danger); }
+.acv-acoes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.acv-acoes .cs-btn { min-height: 44px; }
+.acv-tecnico { border-top: 1px solid var(--line); padding-top: var(--space-2); display: grid; gap: var(--space-2); }

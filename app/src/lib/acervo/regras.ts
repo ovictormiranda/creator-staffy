@@ -1,4 +1,6 @@
 import { diaDaSemana, somarDias } from "@/lib/agenda/tempo";
+import { MODOS } from "@/lib/preparacao/regras";
+import type { PedidoAvulso } from "@/lib/preparacao/rotas";
 import { diaDoPost } from "@/lib/revisao/regras";
 import type { Acervo, BrutoA, JobA, SessaoA, VideoA } from "./tipos";
 
@@ -24,6 +26,16 @@ export function estadoDaGravacao(s: SessaoA, brutos: BrutoA[], jobs: JobA[], vid
   if (s.status !== "bruto") return null;
   const bs = brutos.filter((b) => b.sessaoId === s.id);
   return bs.some((b) => b.status === "enviado") && !bs.some((b) => b.status === "enviando") ? "pronto_para_editar" : "falta_enviar";
+}
+
+/** Para o operador (veio do "Brutos para editar" do Mais): o pedido do avulso ou a montagem da sessão. */
+export function detalheDoPedido(tipo: string, config: { modo?: string; pedido?: PedidoAvulso }): string {
+  if (tipo === "avulso") {
+    const o = config.pedido?.o_que;
+    const itens = [o?.cortes && "cortes", o?.audio && "áudio", o?.textos && "textos", o?.curto && "cortes curtos"].filter(Boolean).join(", ");
+    return `Pedido: ${itens || "sem pedido"}${config.pedido?.obs ? ` · “${config.pedido.obs}”` : ""}`;
+  }
+  return `Montagem: ${(MODOS[config.modo ?? "aleatorio"] ?? MODOS.aleatorio)[0].toLowerCase()}`;
 }
 
 export interface Edicao {

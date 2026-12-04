@@ -17,6 +17,7 @@ import type { BrutoDaSessao } from "@/lib/preparacao/rotas";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { BlocoRoteiro, type Ida } from "./BlocoRoteiro";
 import { FolhaTake, type TentativaNaFolha } from "./FolhaTake";
+import { usePrevia } from "./usePrevia";
 import "./gravar.css";
 
 type Trava = { release(): Promise<void> };
@@ -83,6 +84,7 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
   const [folha, setFolha] = useState<{ k: string; atual: string | null } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [nota, setNota] = useState<string | null>(null);
   // trava síncrona: dois toques rápidos não abrem dois gravadores, e nada começa enquanto o take anterior é guardado
   const trancado = useRef(false);
   const stream = useRef<MediaStream | null>(null);
@@ -91,6 +93,7 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
   const vivo = useRef(true);
   const sid = sessao.id;
   const p = passo(cs, pos);
+  const previa = usePrevia(deps.guarda, sid, folha?.atual ?? null);
 
   const pendentes = useSyncExternalStore(
     deps.envios.assinar,
@@ -167,6 +170,7 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
     setOcupado(true);
     setFolha(null);
     setErro(null);
+    setNota(null);
     deps.envios.pausar();
     try {
       // número da tentativa pelo que está guardado agora (não pela tela, que pode estar atrasada)
@@ -217,22 +221,35 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
     }
   }
 
+  /** Essa é a boa: fecha a folha na hora e já vai para o próximo take; o que falhar no aparelho aparece como aviso. */
   async function marcarBoa(id: string) {
     if (!folha) return;
-    for (const g of locais.filter((x) => x.marca.k === folha.k)) {
-      const boa = `l:${g.nome}` === id;
-      if (g.marca.boa !== boa) await deps.guarda.marcar(sid, g.nome, { marca: { ...g.marca, boa } });
+    const k = folha.k;
+    const nome = p.take.k === k ? p.take.n : k.toUpperCase();
+    setFolha(null);
+    setErro(null);
+    const n = p.take.k === k ? proximo(cs, pos) : null;
+    if (n) setPos(n);
+    try {
+      for (const g of locais.filter((x) => x.marca.k === k)) {
+        const boa = `l:${g.nome}` === id;
+        if (g.marca.boa !== boa) await deps.guarda.marcar(sid, g.nome, { marca: { ...g.marca, boa } });
+      }
+      despachar({ t: "feito", k, v: true });
+      const alvo = id.startsWith("s:") ? id.slice(2) : servidor.find((b) => `l:${b.nome}` === id)?.id;
+      if (alvo) void deps.marcarBoaNoServidor(alvo, true).catch(() => {});
+      setNota(`${nome} marcado como a boa ✓`);
+    } catch {
+      setErro(`Não consegui marcar este take como a boa. Abra Tentativas no ${nome} e tente de novo.`);
     }
-    despachar({ t: "feito", k: folha.k, v: true });
-    const alvo = id.startsWith("s:") ? id.slice(2) : servidor.find((b) => `l:${b.nome}` === id)?.id;
-    if (alvo) void deps.marcarBoaNoServidor(alvo, true).catch(() => {});
-    setFolha({ ...folha, atual: id });
-    await atualizar();
+    await atualizar().catch(() => {});
   }
 
   async function tirar(id: string) {
     const g = locais.find((x) => `l:${x.nome}` === id);
     const b = servidor.find((x) => `s:${x.id}` === id);
+    setFolha(null);
+    setNota(null);
     try {
       if (g) await deps.descartar(g);
       else if (b) await deps.descartar({ brutoId: b.id, status: b.status });
@@ -249,6 +266,7 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
     if (n) {
       setPos(n);
       setFolha(null);
+      setNota(null);
     }
   }
   function mudarModo(m: "parado" | "tele") {
@@ -290,7 +308,12 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
           <p>{erro}</p>
         </div>
       ) : null}
-      {avisos.length && !gravando && !erro ? (
+      {nota && !gravando && !erro && !folha ? (
+        <div className="gravar-aviso" role="status">
+          <p>{nota}</p>
+        </div>
+      ) : null}
+      {avisos.length && !gravando && !erro && !nota ? (
         <div className="gravar-aviso" role="status">
           {avisos.map((a) => (
             <p key={a}>{a}</p>
@@ -302,6 +325,7 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
           titulo={`${NOME_PARTE[p.parte]} ${p.take.n} · tentativa ${tentativas.find((t) => t.id === folha.atual)?.tentativa ?? tentativas.length}`}
           tentativas={tentativas}
           atual={folha.atual}
+          previa={previa}
           aoBoa={(id) => void marcarBoa(id)}
           aoGuardar={() => setFolha(null)}
           aoDescartar={(id) => void tirar(id)}

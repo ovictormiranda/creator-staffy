@@ -79,6 +79,50 @@ describe("GravarPeloApp", () => {
     expect(g.marca.boa).toBe(true);
   });
 
+  it("essa é a boa: fecha a folha e já vai para o próximo take", async () => {
+    montar();
+    await screen.findByText(/G1 de 2/);
+    await gravar();
+    await parar();
+    await userEvent.click(await screen.findByRole("button", { name: "Essa é a boa ✓" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Cenário 1 · Gancho · G2 de 2")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("G1 marcado como a boa");
+  });
+
+  it("guardar e gravar de novo: fecha a folha e fica no mesmo take", async () => {
+    montar();
+    await screen.findByText(/G1 de 2/);
+    await gravar();
+    await parar();
+    await userEvent.click(await screen.findByRole("button", { name: "Guardar e gravar de novo" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Cenário 1 · Gancho · G1 de 2")).toBeInTheDocument();
+  });
+
+  it("a folha mostra a prévia do take para assistir", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:previa");
+    URL.revokeObjectURL = vi.fn();
+    montar();
+    await screen.findByText(/G1 de 2/);
+    await gravar();
+    await parar();
+    const v = await screen.findByLabelText("Prévia do take");
+    expect(v).toHaveAttribute("src", "blob:previa");
+  });
+
+  it("se não der para marcar a boa no aparelho, avisa em vez de ficar parado", async () => {
+    const { guarda } = montar();
+    await screen.findByText(/G1 de 2/);
+    await gravar();
+    await parar();
+    vi.spyOn(guarda, "marcar").mockRejectedValueOnce(new Error("opfs"));
+    await userEvent.click(await screen.findByRole("button", { name: "Essa é a boa ✓" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não consegui marcar este take");
+  });
+
+
+
   it("gravar de novo com a folha aberta guarda e começa a tentativa 2", async () => {
     montar();
     await screen.findByText(/G1 de 2/);
@@ -97,6 +141,8 @@ describe("GravarPeloApp", () => {
     await parar();
     await userEvent.click(await screen.findByRole("button", { name: "Descartar" }));
     expect(deps.descartar).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Cenário 1 · Gancho · G1 de 2")).toBeInTheDocument();
   });
 
   it("próximo take muda o bloco", async () => {

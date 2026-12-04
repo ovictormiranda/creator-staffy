@@ -29,6 +29,7 @@
 
 .folha { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--paper, #fff); color: var(--ink, #0c0a26); border-radius: 24px 24px 0 0; padding: 18px 16px max(22px, env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #0006; display: grid; gap: 10px; }
 .folha h2 { margin: 0; font-size: 18px; }
+.folha-cabeca { display: flex; gap: 12px; align-items: flex-start; }
 .folha-tentativas { display: flex; flex-wrap: wrap; gap: 6px; }
 .folha-tentativas button { min-height: 36px; border-radius: 99px; border: 1px solid var(--line, #ddd); background: transparent; color: inherit; padding: 0 12px; font-weight: 600; }
 .folha-tentativas button[aria-pressed="true"] { background: #d8ff3d; color: #0c0a26; border-color: #d8ff3d; }

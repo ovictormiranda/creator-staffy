@@ -21,9 +21,9 @@ const montar = (s: Sessao, podeEditar = true) => render(<Preparacao inicial={{ s
 const resp = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status });
 const arquivo = (nome: string, tamanho: number) => new File([new Uint8Array(tamanho)], nome, { type: "video/quicktime" });
 
-let brutos: { id: string; nome: string; tamanho: number; status: string; ordem: number }[];
+let brutos: { id: string; nome: string; tamanho: number; status: string; ordem: number; duracaoS?: number | null }[];
 let respostaMandar: Response;
-const fetchMock = vi.fn(async (url: string) => {
+const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
   if (url === "/api/sessao/brutos") return resp(200, { brutos });
   if (url === "/api/sessao/mandar") return respostaMandar;
   if (url === "/api/sessao/ler") return resp(200, { sessao: { id: S, status: "gravado", config: { cen: 2, modo: "mesmo" }, roteiro: {}, tempos: { rec_ini: 1000, rec_fim: 61_000 }, updated_at: "v2" } });
@@ -80,6 +80,30 @@ describe("enviar o bruto", () => {
     await userEvent.click(mandar);
     expect(await screen.findByRole("heading", { name: "Mandado para edição" })).toBeInTheDocument();
     expect(screen.getByText("Os vídeos aparecem aqui quando ficarem prontos, e você recebe um aviso no iPhone.")).toBeInTheDocument();
+  });
+
+  it("escolhe o nível da edição vendo o tempo de cada um (08c)", async () => {
+    brutos = [{ id: "b1", nome: "A.MOV", tamanho: 10, status: "enviado", ordem: 1, duracaoS: 457 }];
+    montar(sessao());
+    const grupo = await screen.findByRole("radiogroup", { name: "Nível da edição" });
+    const pro = within(grupo).getByRole("radio", { name: "Edição PRO" });
+    expect(pro).toBeChecked();
+    expect(await within(grupo).findByText("Pronta em ~17 min")).toBeInTheDocument();
+    expect(within(grupo).getByText("Pronta em ~1 h")).toBeInTheDocument();
+    expect(within(grupo).getByText("A IA edita trecho a trecho, como um editor, e confere cada vídeo.")).toBeInTheDocument();
+    await userEvent.click(within(grupo).getByRole("radio", { name: "Edição PRO MAX" }));
+    const mandar = screen.getByRole("button", { name: "Mandar para edição" });
+    await vi.waitFor(() => expect(mandar).toBeEnabled());
+    await userEvent.click(mandar);
+    const chamada = fetchMock.mock.calls.find((c) => c[0] === "/api/sessao/mandar");
+    expect(JSON.parse(String(chamada?.[1]?.body))).toEqual({ id: S, nivel: "pro_max" });
+  });
+
+  it("avulso não mostra a escolha do nível", async () => {
+    brutos = [{ id: "b1", nome: "A.MOV", tamanho: 10, status: "enviado", ordem: 1 }];
+    montar(sessao({ tipo: "avulso", pedido: { o_que: { cortes: true, audio: false, textos: false, curto: false }, obs: "" } } as Partial<Sessao>));
+    await screen.findByRole("button", { name: "Mandar para edição" });
+    expect(screen.queryByRole("radiogroup", { name: "Nível da edição" })).toBeNull();
   });
 
   it("servidor recusa (sem bruto pronto) → mensagem", async () => {

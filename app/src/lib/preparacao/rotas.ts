@@ -67,6 +67,8 @@ export interface BrutoDaSessao {
   status: "enviando" | "enviado" | "falhou";
   ordem: number;
   take?: MarcaTake;
+  /** 08c: duração do bruto em segundos (para o tempo estimado da edição), quando o banco sabe */
+  duracaoS?: number | null;
 }
 export interface PedidoAvulso {
   o_que: { cortes: boolean; audio: boolean; textos: boolean; curto: boolean };

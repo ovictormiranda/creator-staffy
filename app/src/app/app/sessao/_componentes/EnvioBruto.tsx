@@ -1,5 +1,7 @@
 "use client";
 
+import type { Nivel } from "@/lib/edicao/niveis";
+import { EscolhaNivel } from "./EscolhaNivel";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/design-system";
 import type { Acao } from "@/lib/preparacao/acoes";
@@ -31,9 +33,12 @@ export function EnvioBruto({ sessao, podeEditar, despachar, aoMandado, adicionan
   const [servidor, setServidor] = useState<BrutoDaSessao[]>([]);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [mandando, setMandando] = useState(false);
+  const [nivel, setNivel] = useState<Nivel>("pro");
   const locais = useSyncExternalStore(envios.assinar, () => envios.lista(sessao.id), () => NENHUM);
   const versaoFila = useSyncExternalStore(envios.assinar, envios.versao, () => 0);
   const avulso = sessao.tipo === "avulso";
+  // 08c: único e avulso seguem o caminho de sempre; a escolha é da sessão normal
+  const comEscolha = !sessao.tipo || sessao.tipo === "normal";
 
   const atualizar = useCallback(() => {
     listarBrutos(sessao.id)
@@ -59,7 +64,7 @@ export function EnvioBruto({ sessao, podeEditar, despachar, aoMandado, adicionan
 
   async function mandar() {
     setMandando(true);
-    const r = await mandarParaEdicao(sessao.id);
+    const r = await mandarParaEdicao(sessao.id, comEscolha ? nivel : "pro");
     setMandando(false);
     if (r.ok) aoMandado();
     else setMensagem(r.mensagem);
@@ -67,6 +72,7 @@ export function EnvioBruto({ sessao, podeEditar, despachar, aoMandado, adicionan
 
   const emAndamento = locais.some((l) => l.estado !== "falhou");
   const prontos = servidor.filter((b) => b.status === "enviado");
+  const brutoS = prontos.length && prontos.every((b) => typeof b.duracaoS === "number") ? prontos.reduce((t, b) => t + (b.duracaoS ?? 0), 0) : null;
   const podeMandar = prontos.length > 0 && !locais.length && !servidor.some((b) => b.status === "enviando");
   const pedido = sessao.pedido as PedidoAvulso | undefined;
   const localDe = (b: BrutoDaSessao) => locais.some((l) => chaveDe(l.nome, l.tamanho) === chaveDe(b.nome, b.tamanho));
@@ -154,6 +160,7 @@ export function EnvioBruto({ sessao, podeEditar, despachar, aoMandado, adicionan
               ? `Pedido: ${[pedido?.o_que.cortes && "cortes", pedido?.o_que.audio && "áudio", pedido?.o_que.textos && "textos", pedido?.o_que.curto && "cortes curtos"].filter(Boolean).join(", ") || "sem pedido"}`
               : `Montagem: ${(MODOS[sessao.modo ?? "aleatorio"] ?? MODOS.aleatorio)[0].toLowerCase()}`}
           </p>
+          {comEscolha ? <EscolhaNivel valor={nivel} brutoS={brutoS} aoMudar={setNivel} /> : null}
           <Button variant="accent" size="auto" block disabled={!podeMandar || mandando} onClick={mandar}>
             Mandar para edição
           </Button>

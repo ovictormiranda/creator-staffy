@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Button, Modal, TextArea } from "@/design-system";
+import type { Nivel } from "@/lib/edicao/niveis";
+import { EscolhaNivel } from "@/app/app/sessao/_componentes/EscolhaNivel";
 
 const ROTULO = "Conte-nos o motivo, para que possamos melhorar a sua experiência";
 const ERROS: Record<string, string> = {
@@ -11,17 +13,18 @@ const ERROS: Record<string, string> = {
 };
 
 /** "Editar de novo": confirma, pede o motivo (obrigatório) e cria a nova edição; a anterior continua no Acervo. */
-export function EditarDeNovo({ sessaoId, aoFechar, aoPedir }: { sessaoId: string; aoFechar: () => void; aoPedir: () => void }) {
+export function EditarDeNovo({ sessaoId, aoFechar, aoPedir, nivelAnterior = "pro", brutoS = null }: { sessaoId: string; aoFechar: () => void; aoPedir: () => void; nivelAnterior?: Nivel; brutoS?: number | null }) {
   const [passo, setPasso] = useState<"confirmar" | "motivo">("confirmar");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+  const [nivel, setNivel] = useState<Nivel>(nivelAnterior);
   const ok = motivo.trim().length >= 3 && motivo.trim().length <= 500;
 
   async function enviar() {
     setEnviando(true);
     setErro("");
-    const r = await fetch("/api/sessao/reeditar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: sessaoId, motivo: motivo.trim() }) }).catch(() => null);
+    const r = await fetch("/api/sessao/reeditar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: sessaoId, motivo: motivo.trim(), nivel }) }).catch(() => null);
     setEnviando(false);
     if (r?.ok) return aoPedir();
     const corpo = (await r?.json().catch(() => null)) as { erro?: string } | null;
@@ -60,6 +63,7 @@ export function EditarDeNovo({ sessaoId, aoFechar, aoPedir }: { sessaoId: string
         </Button>,
       ]}
     >
+      <EscolhaNivel valor={nivel} brutoS={brutoS} aoMudar={setNivel} nome="nivel-reeditar" />
       <TextArea label={ROTULO} value={motivo} maxLength={500} rows={4} onChange={(e) => setMotivo(e.currentTarget.value)} />
       {erro ? (
         <p className="prep-aviso" role="alert">

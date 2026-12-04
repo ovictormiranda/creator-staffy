@@ -100,8 +100,20 @@ describe("Brutos (07h)", () => {
     expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
     await u.type(campo, " cortes ruins");
     await u.click(screen.getByRole("button", { name: "Enviar" }));
-    expect(fetchMock).toHaveBeenCalledWith("/api/sessao/reeditar", expect.objectContaining({ body: JSON.stringify({ id: "s1", motivo: "ok cortes ruins" }) }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/sessao/reeditar", expect.objectContaining({ body: JSON.stringify({ id: "s1", motivo: "ok cortes ruins", nivel: "pro" }) }));
     expect(nav.push).toHaveBeenCalledWith("/app/sessao/s1");
+  });
+  it("editar de novo: escolhe o nível, começando no da edição anterior (08c)", async () => {
+    const u = userEvent.setup();
+    abrir(dados());
+    await u.click(within(linha("Kit 3 t-shirts")).getByRole("button", { name: "Editar de novo" }));
+    await u.click(screen.getByRole("button", { name: "Sim" }));
+    const grupo = screen.getByRole("radiogroup", { name: "Nível da edição" });
+    expect(within(grupo).getByRole("radio", { name: "Edição PRO" })).toBeChecked();
+    await u.click(within(grupo).getByRole("radio", { name: "Edição PRO MAX" }));
+    await u.type(screen.getByLabelText("Conte-nos o motivo, para que possamos melhorar a sua experiência"), "cortes ruins");
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/sessao/reeditar", expect.objectContaining({ body: JSON.stringify({ id: "s1", motivo: "cortes ruins", nivel: "pro_max" }) }));
   });
   it("bruto apagado: explica", async () => {
     fetchMock.mockResolvedValueOnce(resp(409, { erro: "bruto_apagado" }));

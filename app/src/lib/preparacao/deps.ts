@@ -114,14 +114,14 @@ export function depsSessaoReais(): DepsSessao {
       const supabase = await criarClienteServidor();
       const { data } = await supabase
         .from("brutos")
-        .select("id, nome, tamanho_bytes, status, ordem, meta")
+        .select("id, nome, tamanho_bytes, duracao_s, status, ordem, meta")
         .eq("sessao_id", sessaoId)
         .is("deleted_at", null)
         .is("na_lixeira_em", null)
         .order("ordem");
       return (data ?? []).map((b) => {
         const take = (b.meta as { take?: MarcaTake } | null)?.take;
-        return { id: b.id, nome: b.nome ?? "bruto", tamanho: Number(b.tamanho_bytes ?? 0), status: b.status as "enviando" | "enviado" | "falhou", ordem: b.ordem, ...(take ? { take } : {}) };
+        return { id: b.id, nome: b.nome ?? "bruto", tamanho: Number(b.tamanho_bytes ?? 0), status: b.status as "enviando" | "enviado" | "falhou", ordem: b.ordem, duracaoS: b.duracao_s ?? null, ...(take ? { take } : {}) };
       });
     },
     async marcarBoa(brutoId, boa) {

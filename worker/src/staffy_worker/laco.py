@@ -39,8 +39,21 @@ def rodar_laco(cfg, banco, processar: Callable[[dict], None], dormir=time.sleep,
                 dormir(cfg.poll_s)
                 continue
             processar_um(job, banco, processar)
+            _avisar_gasto(cfg, banco)
     finally:
         fim.set()
+
+
+def _avisar_gasto(cfg, banco) -> None:
+    from datetime import UTC, datetime
+
+    from staffy_worker.gasto import avisar_gasto
+
+    try:
+        if aviso := avisar_gasto(banco, getattr(cfg, "limite_ia_mes_usd", 55.0), datetime.now(UTC)):
+            print(f"ATENÇÃO: {aviso}", flush=True)
+    except Exception:
+        pass  # aviso é informação: não para o worker
 
 
 def processar_um(job: dict, banco, processar: Callable[[dict], None]) -> None:

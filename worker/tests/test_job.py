@@ -160,7 +160,7 @@ def test_sessao_inteira_publica_e_retomar_nao_duplica(tmp_path, bruto):
 
 
 def test_dois_brutos_e_um_video_barrado(tmp_path, bruto, monkeypatch):
-    monkeypatch.setattr("staffy_worker.job.limpar", lambda pasta: None)  # para ler o estado no fim
+    monkeypatch.setattr("staffy_worker.job.limpar", lambda pasta, *a: None)  # para ler o estado no fim
     d1 = gerar_video(tmp_path / "x1.mov", dur=8.0, ruido=True)
     d2 = gerar_video(tmp_path / "x2.mov", dur=8.0, ruido=True, cor="blue")
     banco = Banco([bruto_row("x1", "k1"), bruto_row("x2", "k2")])

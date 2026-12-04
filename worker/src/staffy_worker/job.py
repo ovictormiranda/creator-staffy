@@ -234,12 +234,25 @@ def processar_job(job: dict, deps: Deps) -> None:
     prog.etapa("publicar")
     banco.etapa(job["id"], "publicar", {})
     publicar(job, status, videos, resumo, deps.r2, banco, pasta)
-    limpar(pasta)
+    limpar(pasta, Path(deps.work_dir) / "_planos")
 
 
-def limpar(pasta: Pasta) -> None:
+def limpar(pasta: Pasta, guardar_em: Path | None = None, dias: int = 30) -> None:
     """Depois de publicar, apaga a pasta do job no Mac (brutos baixados, wavs, trechos, finais). O R2 não é tocado;
-    reprocessar (08b) começa do zero, baixando de novo."""
+    reprocessar (08b) começa do zero, baixando de novo. 08c: antes, guarda os .json de decisão (estado, itens,
+    plano, revisão, entrega do agente) em `guardar_em/<pasta>` por `dias` dias, para comparar edições."""
     import shutil
+    import time
 
+    if guardar_em is not None:
+        destino = Path(guardar_em) / pasta.dir.name
+        for arq in pasta.dir.rglob("*"):
+            if arq.is_file() and arq.suffix in (".json", ".jsonl") and "transcricao" not in arq.parts:
+                alvo = destino / arq.relative_to(pasta.dir)
+                alvo.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(arq, alvo)
+        limite = time.time() - dias * 86400
+        for d in Path(guardar_em).iterdir():
+            if d.is_dir() and d.stat().st_mtime < limite:
+                shutil.rmtree(d, ignore_errors=True)
     shutil.rmtree(pasta.dir, ignore_errors=True)

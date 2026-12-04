@@ -1,0 +1,26 @@
+# Junta os trechos de cada vídeo do plan.json + loudnorm 2 passos (-14 LUFS). Config em sessao.json (ver clips.py).
+# uso: python3 build.py   (rodar de novo continua de onde parou). Curtos sem fala: curtos.py + curtos_render.py.
+import json,subprocess,os,time
+CFG=json.load(open('sessao.json'));OUT=CFG['saida'];PRE=CFG['prefixo']
+os.makedirs(OUT,exist_ok=True)
+P=json.load(open('plan.json'));t0=time.time()
+DONE=set(json.load(open('done.json'))) if os.path.exists('done.json') else set()
+def ln(src,dst):
+    r=subprocess.run(['ffmpeg','-hide_banner','-i',src,'-af','loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
+    j=json.loads(r[r.rindex('{'):r.rindex('}')+1])
+    f=f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true"
+    subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-c:v','copy','-tag:v','hvc1','-af','aformat=channel_layouts=stereo,'+f+',aresample=48000,aformat=channel_layouts=stereo','-ac','2','-c:a','aac','-b:a','192k','-movflags','+faststart',dst],check=True)
+for v in P:
+    if v['n'] in DONE:continue
+    if time.time()-t0>130:print('PARAR — rode de novo');break
+    open('l.txt','w').write(''.join(f"file 'clips/c{i:02d}{'z' if z else ''}.mp4'\n" for i,z in zip(v['seq'],v['zoom'])))
+    fs=[f"clips/c{i:02d}{'z' if z else ''}.mp4" for i,z in zip(v['seq'],v['zoom'])]
+    # v4 (01/12): vídeo pelo concat (copy); áudio cortado na duração EXATA do vídeo de cada trecho (sem isso o AAC sobra ~20 ms por corte e o áudio atrasa no fim)
+    open('lv.txt','w').write(''.join(f"file '{f.replace('clips/','clips_v/')}'\n" for f in fs))   # só vídeo: o concat usa a duração do vídeo
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','lv.txt','-c','copy','cat_v.mp4'],check=True)
+    dv=[float(subprocess.run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout.strip()) for f in fs]
+    inp=sum([['-i',f] for f in fs],[]);fc=''.join(f'[{k}:a]apad,atrim=0:{d:.6f},asetpts=PTS-STARTPTS[a{k}];' for k,d in enumerate(dv))+''.join(f'[a{k}]' for k in range(len(fs)))+f'concat=n={len(fs)}:v=0:a=1[a]'
+    subprocess.run(['ffmpeg','-v','error','-y']+inp+['-filter_complex',fc,'-map','[a]','-c:a','pcm_s16le','cat_a.wav'],check=True)
+    subprocess.run(['ffmpeg','-v','error','-y','-i','cat_v.mp4','-i','cat_a.wav','-map','0:v','-map','1:a','-c:v','copy','-c:a','pcm_s16le','-shortest','cat.mov'],check=True)
+    ln('cat.mov',f"{OUT}/{PRE}-{v['n']:02d}.mp4");DONE.add(v['n']);json.dump(sorted(DONE),open('done.json','w'));print(v['n'],v['modo'],v['cantos'],round(time.time()-t0,1),flush=True)
+print('ok',len(DONE),'de',len(P))

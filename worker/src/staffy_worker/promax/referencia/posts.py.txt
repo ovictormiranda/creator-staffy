@@ -1,0 +1,29 @@
+import json,os
+I=json.load(open('items.json'));P=json.load(open('plan.json'))
+HL={0:'Meus sentimentos pra quem pagou caro 😭',1:'O recorte que afina a cintura',2:'Loja famosa R$200 x aqui menos de R$60',3:'Que estampa é essa? 💙',4:'Como eles lucram com esse preço?',
+11:'O vestido do verão ☀️',12:'Quem pagou mais de R$100 vai chorar',13:'Me pararam 3x na rua 😅',14:'Agora olha as costas 😍',15:'Esse app vai me falir',
+20:'Não me aguentei e pedi mais um',21:'Quando eu vi o preço… 😱',22:'Agora entendi por que esgota',23:'Coloca esse na mala 🌴',24:'Todo mulher precisa ter 💙'}
+HL[24]='Toda mulher precisa ter 💙'
+HALT=['Vestido estampado que afina a cintura 💙','Esse vestido tá QUASE de graça','Vestido de verão por menos de R$60']
+TOP={5:'recorte',6:'estampa',7:'tecido',16:'caimento',17:'shortinho',25:'bojo',26:'elástico'}
+NOME={0:'Meus sentimentos',1:'Recorte',2:'Loja com F',3:'Estampa',4:'Fornecedor',11:'Vestido do verão',12:'Quem pagou +R$100',13:'Me pararam na rua',14:'Costas',15:'App vai me falir',20:'Pedi mais um',21:'Quando vi o preço',22:'Vive esgotando',23:'Praia',24:'Toda mulher'}
+LEG=['Vestido estampado com recorte na cintura 💙 Tamanho único (veste do 36 ao 42), já tem bojo, shortinho por baixo e elástico nas costas. Eu visto 36 e tenho 1,53. Link no carrinho laranja 🧡',
+'Vestido estampado cut out que afina a cintura e não fica curto 😍 Tecido leve e fresquinho, perfeito pro verão. Tamanho único do 36 ao 42. Deixei no carrinho laranja 🧡',
+'Vestido estampado azul e branco que é a cara do verão ☀️ Tem bojo, shortinho por baixo e mais de 14 estampas. Corre no carrinho laranja 🧡']
+HT=['#vestidoestampado #vestidocutout #vestidocurto #vestidodeverao #achadinhostiktokshop','#vestidoestampado #vestidofloral #vestidocomrecorte #lookverao #modatiktokshop','#vestidoestampado #vestidoazul #vestidotamanhounico #vestidocombojo #achadinhosdemoda']
+CTA={9:'A1',10:'A2',19:'B',28:'C'}
+out=[]
+for v in P:
+    seq=v['seq'];h=seq[0];mods=[TOP[i] for i in seq[1:] if i in TOP]
+    hl=HL[h];alts=[x for x in HALT if x!=hl][:2]
+    k=(v['n']-1)%3
+    out.append({'n':v['n'],'arquivo':f"vestido-{v['n']:02d}",'nome':f"G·{NOME[h]} + {' + '.join(mods)} + tamanhos · CTA {CTA[seq[-1]]}",'duracao_s':v['dur'],'fala':' '.join(I[i]['texto'] for i in seq),
+      'headline':{'hist':[hl],'i':0,'alts':alts},'legenda':{'hist':[LEG[k]],'i':0,'alts':[LEG[(k+1)%3],LEG[(k+2)%3]]},'hashtags':{'hist':[HT[k]],'i':0,'alts':[HT[(k+1)%3],HT[(k+2)%3]]}})
+CH=['O vestido do verão 💙','Agora olha as costas 😍','O recorte que afina a cintura','Look pronto em 1 peça ✨','Mais de 14 estampas 😍','Qual estampa você escolhe? 💙🩷💛']
+CD=['entrando no quadro (sala)','virando de costas','close no recorte','espelho com bolsa','mostrando outras estampas','troca azul → rosa → dourado']
+for k in range(6):
+    n=31+k;kk=k%3
+    out.append({'n':n,'arquivo':f"curto-{k+1:02d}",'nome':f"Curto sem fala · {CD[k]} (pôr música no TikTok)",'duracao_s':9 if k==5 else 8,'fala':'(sem fala — escolha uma música no TikTok)',
+      'headline':{'hist':[CH[k]],'i':0,'alts':[x for x in CH if x!=CH[k]][:2]},'legenda':{'hist':[LEG[kk]],'i':0,'alts':[LEG[(kk+1)%3],LEG[(kk+2)%3]]},'hashtags':{'hist':[HT[kk]],'i':0,'alts':[HT[(kk+1)%3],HT[(kk+2)%3]]}})
+json.dump(out,open(os.path.expanduser('~/mnt/creatoros/videos-edited/2026-11-25/vestido-estampado/posts.json'),'w'),ensure_ascii=False,indent=1)
+print(len(out),out[0]['nome'],out[-1]['nome'])

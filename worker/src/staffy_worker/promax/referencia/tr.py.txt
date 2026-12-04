@@ -1,0 +1,13 @@
+import json,sys,time
+from faster_whisper import WhisperModel
+t0=time.time()
+m=WhisperModel(sys.argv[1],device='cpu',compute_type='int8',cpu_threads=4)
+st=float(sys.argv[3]);du=float(sys.argv[4])
+import subprocess
+subprocess.run(['ffmpeg','-v','error','-y','-ss',str(st),'-t',str(du),'-i','full.wav','c.wav'])
+segs,info=m.transcribe('c.wav',language='pt',word_timestamps=True,vad_filter=False,beam_size=1,condition_on_previous_text=False,initial_prompt='Gancho. Módulo. Final. De novo. Essa é a boa. Curto. Palma. Começa. Fim. Carrinho laranja.')
+out=[]
+for s in segs:
+    out.append({'start':s.start+st,'end':s.end+st,'text':s.text,'words':[{'w':w.word,'s':w.start+st,'e':w.end+st,'p':round(w.probability,2)} for w in s.words]})
+json.dump(out,open(sys.argv[2],'w'),ensure_ascii=False)
+print(sys.argv[2],len(out),round(time.time()-t0,1),'s')

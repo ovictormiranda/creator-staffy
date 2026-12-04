@@ -1,0 +1,9 @@
+# re-encode p/ o app: alvo 24 MiB (corpo 3–4). Encoda no ~/w (VM) e copia pronto pra pasta.
+S="$1"; X="${2:-vlongo}"; T=~/w/$X-app; mkdir -p $T; t0=$(date +%s)
+for p in $S/$X-*.mp4; do f=$(basename $p)
+  [ -f $S/app/$f ] && continue
+  [ $(( $(date +%s) - t0 )) -gt 85 ] && { echo PARAR; break; }
+  s=$(stat -c%s $p); if [ $s -le 25165824 ]; then cp $p $S/app/$f; echo $f copia; continue; fi
+  d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $p); br=$(python3 -c "print(min(5800,int(24*8388.6/$d-230)))")
+  ffmpeg -v error -y -i $p -c:v libx265 -preset ultrafast -threads 4 -b:v ${br}k -x265-params log-level=error -tag:v hvc1 -c:a copy -movflags +faststart $T/$f && cp $T/$f $S/app/$f; echo $f $br $(stat -c%s $T/$f)
+done; ls $S/app | grep -c "^$X"

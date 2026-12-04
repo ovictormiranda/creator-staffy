@@ -1,0 +1,24 @@
+# Encoda cada trecho usado no plan.json UMA vez (com e/ou sem zoom). Config em sessao.json:
+#  {"video": ".../bruto.MOV", "saida": ".../videos-edited/AAAA-MM-DD/slug", "prefixo": "slug", "cen": 3, "modo": "misturar"}
+# v3 (27/11): áudio com aresample async (iPhone escorrega) + apad/-shortest → áudio sempre = duração do vídeo.
+# uso: python3 clips.py [limite_s=160] [bitrate_k=5800]   (rodar de novo continua de onde parou)
+import json,subprocess,sys,os,time
+CFG=json.load(open('sessao.json'));V=CFG['video']
+I=json.load(open('items.json'));P=json.load(open('plan.json'))
+fr=lambda t:round(t*30)/30
+ZOOM=1.12
+need=sorted({(i,z) for v in P for i,z in zip(v['seq'],v['zoom'])})
+t0=time.time();lim=float(sys.argv[1]) if len(sys.argv)>1 else 110;BR=sys.argv[2] if len(sys.argv)>2 else '5800'
+os.makedirs('clips',exist_ok=True)
+for i,z in need:
+    out=f"clips/c{i:02d}{'z' if z else ''}.mp4"
+    if os.path.exists(out):continue
+    if time.time()-t0>lim:print('PARAR — rode de novo');break
+    s,e=fr(I[i]['s']),fr(I[i]['e']);d=e-s
+    vf='fps=30,'+(f'crop=trunc(iw/{ZOOM}/2)*2:trunc(ih/{ZOOM}/2)*2:(iw-ow)/2:(ih-oh)*0.4,' if z else '')+'scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1'
+    cmd=['ffmpeg','-v','error','-y','-ss',f'{s:.3f}','-i',V,'-t',f'{d:.3f}','-vf',vf,
+         '-c:v','libx265','-preset','veryfast','-b:v',BR+'k','-x265-params',f'vbv-maxrate={int(int(BR)*1.15)}:vbv-bufsize={int(BR)*2}:keyint=30:log-level=error','-tag:v','hvc1','-threads','4',
+         '-af',f'aresample=async=1000:first_pts=0,aresample=48000,afade=t=in:d=0.02,afade=t=out:st={max(0,d-0.04):.3f}:d=0.04,apad','-shortest','-c:a','aac','-b:a','160k','-ar','48000','-ac','2']
+    subprocess.run(cmd+[out+'.tmp.mp4'],check=True);os.rename(out+'.tmp.mp4',out)
+    print(out,round(d,2),round(time.time()-t0,1),flush=True)
+print('prontos',sum(os.path.exists(f"clips/c{i:02d}{'z' if z else ''}.mp4") for i,z in need),'de',len(need))

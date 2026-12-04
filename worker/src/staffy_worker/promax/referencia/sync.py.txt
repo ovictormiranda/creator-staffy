@@ -1,0 +1,21 @@
+# Checa sincronia (27/11). Pega os dois problemas vistos na blusa morcego (vídeos 23/24):
+#  1) buraco no áudio dentro do trecho (amostras de áudio < duração) → no concat o resto do vídeo adianta;
+#  2) duração do áudio x vídeo no arquivo final.
+# Falha (exit 1) se: buraco > 40 ms, ou diferença áudio x vídeo > 150 ms.
+# uso: python3 sync.py PASTA_OU_ARQUIVOS...   (rodar nos clips/ antes do build e na pasta final antes de subir)
+import sys,subprocess,glob,os,json
+fs=[]
+for a in sys.argv[1:]:fs+=sorted(glob.glob(os.path.join(a,'*.mp4'))) if os.path.isdir(a) else [a]
+ruim=[]
+for f in fs:
+    out=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_type,duration,nb_frames,sample_rate','-of','json',f],capture_output=True,text=True).stdout
+    try:st=json.loads(out)['streams']
+    except Exception:ruim.append((os.path.basename(f),'ilegível'));continue
+    v=next((x for x in st if x['codec_type']=='video'),None);a=next((x for x in st if x['codec_type']=='audio'),None)
+    if not v or not a:continue
+    da=float(a['duration']);dv=float(v['duration'])
+    real=int(a.get('nb_frames',0))*1024/int(a.get('sample_rate',48000))
+    if da-real>0.04:ruim.append((os.path.basename(f),'buraco no áudio',round(da-real,3)))
+    elif abs(da-dv)>0.15:ruim.append((os.path.basename(f),'áudio x vídeo',round(da-dv,3)))
+print('arquivos',len(fs),'com problema',len(ruim));[print(' ',x) for x in ruim]
+sys.exit(1 if ruim else 0)

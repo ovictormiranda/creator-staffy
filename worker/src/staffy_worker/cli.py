@@ -61,7 +61,13 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument(
         "--descartar-anterior", action="store_true", help="manda os vídeos das outras edições para a lixeira"
     )
+    f = sub.add_parser("ferramenta", help="ferramentas do agente PRO MAX (presas à pasta do pedido)")
+    f.add_argument("resto", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
+    if args.comando == "ferramenta":  # sem config: o agente roda sem os segredos do worker
+        from staffy_worker.promax.ferramentas import main as ferramenta
+
+        return ferramenta(args.resto)
 
     if args.comando == "version":
         print(version("staffy-worker"))

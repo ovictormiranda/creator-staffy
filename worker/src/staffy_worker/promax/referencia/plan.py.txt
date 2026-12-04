@@ -1,0 +1,50 @@
+# Plano de montagem (v2, 25/11/2026) — 2 vídeos por gancho (1 e 2 módulos) + tamanhos + CTA.
+# uso: python3 plan.py MODO [MIN MAX]   (aleatorio | troca | mesmo | misturar; MIN/MAX = módulos no corpo, padrão 1 2 — vem de sessao.corpo: 12, 23 ou 34)
+# v3 (27/11): corpo escolhido pela creator; gancho que já responde tamanho não repete o módulo de tamanho.
+#  aleatorio: cada corte troca de cenário quando dá · troca: gancho em X, corpo+tamanhos+CTA juntos em Y≠X
+#  mesmo: vídeo inteiro no cenário do gancho · misturar: os 3 modos em rodízio pelos ganchos
+# Cortes seguidos no MESMO cenário alternam zoom (z=1 → 1,12) pra não dar "pulinho".
+import json,sys,re,collections
+MODO=sys.argv[1] if len(sys.argv)>1 else 'aleatorio'
+MIN=int(sys.argv[2]) if len(sys.argv)>2 else 1;MAX=int(sys.argv[3]) if len(sys.argv)>3 else 2
+I=json.load(open('items.json'))
+for i,x in enumerate(I):x['i']=i
+H=[x for x in I if x['tipo']=='G'];C=[x for x in I if x['tipo']=='F']
+TAM=re.compile(r'tamanho|veste d[oa]|visto (o )?\d|numera|uso (o )?\d|p ao g',re.I)
+T=[x for x in I if x['tipo']=='M' and TAM.search(x['texto'])]
+M=[x for x in I if x['tipo']=='M' and x not in T]
+CANTOS=sorted({x['canto'] for x in I})
+use=collections.Counter();cuse=collections.Counter()
+STOP=set('esse essa isso aqui muito super para pra você vocês tem que com como mais esse daqui gente olha'.split())
+pal=lambda t:{w for w in re.findall(r'\w{5,}',t.lower())}-STOP
+def pick(pool,ok,hook=None,longo=False):
+    c=[x for x in pool if ok(x)] or pool          # se não tiver no cenário pedido, usa qualquer um
+    if not c:return None
+    return min(c,key=lambda x:(use[x['i']],len(pal(x['texto'])&pal(hook['texto']))>0 if hook else 0,-x['dur'] if longo else 0,x['i']))
+V=[];ciclo=['aleatorio','troca','mesmo']
+for hi,h in enumerate(H):
+    modo=ciclo[hi%3] if MODO=='misturar' else MODO
+    if len(CANTOS)==1:modo='mesmo'
+    for var in (MIN,MAX):
+        seq=[h]
+        if modo=='mesmo':alvo=h['canto']
+        elif modo=='troca':
+            outros=[c for c in CANTOS if c!=h['canto']] or CANTOS
+            alvo=min(outros,key=lambda c:(cuse[c],c));cuse[alvo]+=1
+        for k in range(var):
+            last=seq[-1]['canto']
+            ok=(lambda x,l=last:x['canto']!=l) if modo=='aleatorio' else (lambda x:x['canto']==alvo)
+            m=pick([x for x in M if x not in seq],ok,h,longo=var==MAX)
+            if m:seq.append(m);use[m['i']]+=1
+        for pool in ((C,) if TAM.search(h['texto']) else (T,C)):
+            last=seq[-1]['canto']
+            ok=(lambda x,l=last:x['canto']!=l) if modo=='aleatorio' else (lambda x:x['canto']==alvo)
+            m=pick(pool,ok)
+            if m:seq.append(m);use[m['i']]+=1
+        # zoom alternado em cortes seguidos no mesmo cenário
+        z=[0]
+        for a,b in zip(seq,seq[1:]):z.append(1-z[-1] if a['canto']==b['canto'] else 0)
+        V.append({'n':len(V)+1,'modo':modo,'seq':[x['i'] for x in seq],'zoom':z,'cantos':''.join(x['canto'] for x in seq),'dur':round(sum(x['dur'] for x in seq),1)})
+json.dump(V,open('plan.json','w'))
+for v in V:print(v['n'],v['modo'][:5],v['dur'],v['cantos'],' + '.join(f"{I[i]['tipo']}{I[i]['canto']}{i}{'z' if z else ''}" for i,z in zip(v['seq'],v['zoom'])))
+print('módulos usados:',dict(use))

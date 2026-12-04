@@ -1,0 +1,37 @@
+import json,wave,numpy as np
+w=wave.open('full.wav');sr=w.getframerate();a=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
+hop=int(sr*0.01);n=len(a)//hop
+db=20*np.log10(np.array([np.sqrt(np.mean(a[i*hop:(i+1)*hop]**2)) for i in range(n)])+1e-6)
+I=json.load(open('items.json'))
+def runs(seg,thr):
+    on=seg>thr;r=[];k=0
+    while k<len(on):
+        j=k
+        while j<len(on) and on[j]==on[k]:j+=1
+        r.append((bool(on[k]),k,j));k=j
+    return r
+for i,x in enumerate(I):
+    s0,e0=x['s'],x['e'];base=int(s0*100);seg=db[base:int(e0*100)]
+    thr=np.percentile(seg,70)-20
+    R=runs(seg,thr)
+    # onset: first speech run >=25 frames after which... preceded by silence >=15 (or at start if start already silence)
+    onset=None
+    for idx,(sp,k,j) in enumerate(R):
+        if not sp:continue
+        # sustained: total speech in next 40 frames >= 60%
+        if np.mean(seg[k:k+40]>thr)<0.6:continue
+        prev_sil=R[idx-1][2]-R[idx-1][1] if idx>0 else 99
+        if idx==0 and k==0:
+            # starts with sound: accept only if long run (real speech) 
+            if j-k<35:continue
+        elif prev_sil<15 and idx>0 and R[idx-1][1]==0 and False:continue
+        onset=k;break
+    # if sound at very start is short (keyword tail) skip to next speech after silence>=15
+    offset=None
+    for idx in range(len(R)-1,-1,-1):
+        sp,k,j=R[idx]
+        if sp and np.mean(seg[max(0,j-40):j]>thr)>=0.5:offset=j;break
+    s=round(s0+onset/100-0.02,3);e=round(s0+offset/100-0.02,3)
+    x['s_old'],x['e_old']=s0,e0;x['s'],x['e']=max(s,s0),min(e,e0+0.05);x['dur']=round(x['e']-x['s'],2)
+    print(i,f"corta inicio {x['s']-s0:+.2f}  fim {x['e']-e0:+.2f}  dur {e0-s0:.2f}->{x['dur']:.2f}")
+json.dump(I,open('items_tight.json','w'),ensure_ascii=False,indent=0)

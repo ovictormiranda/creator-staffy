@@ -1,0 +1,26 @@
+# Sem "CENÁRIO N" falado: agrupa os itens por cenário pela IMAGEM (cor do fundo: topo + laterais).
+# uso: python3 cenario_img.py VIDEO N   → reescreve o campo 'canto' (A..E) em items.json, na ordem em que os cenários aparecem
+import sys,json,subprocess,numpy as np,cv2
+V,N=sys.argv[1],int(sys.argv[2])
+I=json.load(open('items.json'))
+def feat(t):
+    p=subprocess.run(['ffmpeg','-v','error','-ss',f'{t:.2f}','-i',V,'-frames:v','1','-vf','scale=90:160','-f','rawvideo','-pix_fmt','bgr24','-'],capture_output=True)
+    f=np.frombuffer(p.stdout,np.uint8).reshape(160,90,3)
+    hsv=cv2.cvtColor(f,cv2.COLOR_BGR2HSV)
+    m=np.zeros((160,90),np.uint8);m[:30,:]=1;m[:,:16]=1;m[:,-16:]=1
+    h=cv2.calcHist([hsv],[0,1,2],m,[8,4,4],[0,180,0,256,0,256]).flatten();return h/h.sum()
+X=np.array([(feat(x['s']+0.3*x['dur'])+feat(x['s']+0.7*x['dur']))/2 for x in I],np.float32)
+if N<=1:lab=np.zeros(len(I),int)
+else:
+    _,lab,_=cv2.kmeans(X,N,None,(cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER,100,1e-4),10,cv2.KMEANS_PP_CENTERS);lab=lab.flatten()
+# suaviza: a gravação é sequencial por cenário → item isolado entre dois do mesmo grupo vira desse grupo
+for i in range(1,len(lab)-1):
+    if lab[i-1]==lab[i+1]!=lab[i]:lab[i]=lab[i-1]
+# borda de grupo: item diferente dos dois vizinhos vai pro vizinho mais parecido
+for i in range(1,len(lab)-1):
+    if lab[i]!=lab[i-1] and lab[i]!=lab[i+1]:
+        d0=np.abs(X[i]-X[i-1]).sum();d1=np.abs(X[i]-X[i+1]).sum();lab[i]=lab[i-1] if d0<d1 else lab[i+1]
+ordem=[];[ordem.append(l) for l in lab if l not in ordem]
+for x,l in zip(I,lab):x['canto']='ABCDE'[ordem.index(l)]
+json.dump(I,open('items.json','w'),ensure_ascii=False,indent=0)
+print(''.join(x['canto'] for x in I))

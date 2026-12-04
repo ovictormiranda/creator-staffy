@@ -1,0 +1,16 @@
+import json,subprocess,numpy as np,sys,wave
+O=sys.argv[1];P=json.load(open('plan.json'));I=json.load(open('items.json'))
+w=wave.open('full.wav');sr=w.getframerate();A=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(float)
+fr=lambda t:round(t*30)/30
+def wav(f,ss,t):
+    r=subprocess.run(['ffmpeg','-v','error','-ss',str(ss),'-t',str(t),'-i',f,'-ac','1','-ar',str(sr),'-f','s16le','-'],capture_output=True).stdout
+    return np.frombuffer(r,np.int16).astype(float)
+def vdur(f):return float(subprocess.run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout)
+def lag(final,T,s):  # final audio at T+0.5.. vs source at s+0.5
+    a=A[int((s+0.5)*sr):int((s+2.5)*sr)];b=wav(final,T+0.5-0.25,2.5)
+    c=np.correlate(b,a,'valid');return round(np.argmax(c)/sr-0.25,3)
+ns=[int(x) for x in sys.argv[2:]] or [v['n'] for v in P]
+for n in ns:
+    v=P[n-1];fs=[f"clips/c{i:02d}{'z' if z else ''}.mp4" for i,z in zip(v['seq'],v['zoom'])]
+    dv=[vdur(f) for f in fs];T=np.cumsum([0]+dv[:-1]);f=f"{O}/pijama-{n:02d}.mp4"
+    print(n,[lag(f,T[k],fr(I[i]['s'])) for k,i in enumerate(v['seq'])],flush=True)

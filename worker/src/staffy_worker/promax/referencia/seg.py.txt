@@ -1,0 +1,59 @@
+import json,re,wave,numpy as np
+W=json.load(open('words.json'))
+w=wave.open('full.wav');sr=w.getframerate();a=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
+def rms(t0,t1):
+    x=a[int(t0*sr):int(t1*sr)];return 20*np.log10(np.sqrt(np.mean(x**2))+1e-6) if len(x) else -99
+# blocos de curtos (sem fala): abertos por CURTO/PALMA falado, fechados pelo próximo GANCHO/MÓDULO/FINAL
+_n=lambda s:re.sub(r'[^\wáéíóúãõâêôç]','',s.lower())
+CURTO=[];_a=None
+for _x in W:
+    _k=_n(_x['w'])
+    if not __import__('os').environ.get('SEM_CURTO') and _k in ('curto','curta','palma') and _a is None:_a=_x['s']-0.2
+    elif _k in ('gancho','módulo','modulo','final') and _a is not None:CURTO.append((_a,_x['s']-0.2));_a=None
+if _a is not None:CURTO.append((_a,1e9))
+# sessões antigas (palma física, sem fala): informar à mão, ex. CURTO=[(132.5,188.0),...]
+# cenário: falado "CENÁRIO 1/2/…" (ou "CANTO") muda o cenário dali pra frente. Sem fala → cenario_img.py decide pela imagem.
+NUM={'1':1,'um':1,'uma':1,'primeiro':1,'2':2,'dois':2,'segundo':2,'3':3,'três':3,'tres':3,'terceiro':3,'4':4,'quatro':4,'quarto':4,'5':5,'cinco':5,'quinto':5}
+CEN=[]   # (t, letra)
+for _i,_x in enumerate(W):
+    _ini=_i==0 or _x['s']-W[_i-1]['e']>=0.5 or W[_i-1]['w'].strip()[-1:] in '.!?'   # só no começo de uma fala
+    if _ini and _n(_x['w']) in ('cenário','cenario','canto') and _i+1<len(W):
+        _v=NUM.get(_n(W[_i+1]['w']))
+        if _v:CEN.append((_x['s'],'ABCDE'[_v-1]))
+def canto(t):
+    c='A'
+    for t0,l in CEN:
+        if t0<=t:c=l
+    return c
+norm=lambda s:re.sub(r'[^\wáéíóúãõâêôç]','',s.lower())
+KW={'gancho':'G','módulo':'M','modulo':'M','final':'F'}
+W=[x for x in W if not any(a0<=x['s']<b0 for a0,b0 in CURTO)]
+items=[];cur=None
+for i,x in enumerate(W):
+    if any(abs(x['s']-t0)<0.01 for t0,_ in CEN):
+        if cur and cur['w']:items.append(cur)
+        cur=None;continue
+    if i>0 and any(abs(W[i-1]['s']-t0)<0.01 for t0,_ in CEN):continue
+    k=KW.get(norm(x['w']))
+    if k:
+        if cur and cur['w']:items.append(cur)
+        cur={'tipo':k,'kw_e':x['e'],'w':[]}
+    elif cur is not None:
+        if cur['w'] and x['s']-cur['w'][-1]['e']>2.5:
+            items.append(cur);cur=None;continue
+        cur['w'].append(x)
+if cur and cur['w']:items.append(cur)
+out=[]
+for it in items:
+    ws=it['w'];txt=''.join(x['w'] for x in ws).strip()
+    if len(txt)<8:continue
+    s=max(it['kw_e']+0.05,ws[0]['s']-0.12)
+    # walk back while energy high (word start may be late)
+    while s-0.02>it['kw_e']+0.05 and rms(s-0.04,s)>-38:s-=0.02
+    e=ws[-1]['e']+0.1
+    k=0
+    while k<20 and rms(e,e+0.04)>-40:e+=0.02;k+=1
+    out.append({'tipo':it['tipo'],'canto':canto(s),'s':round(s,2),'e':round(e,2),'dur':round(e-s,2),'texto':txt})
+json.dump(out,open('items.json','w'),ensure_ascii=False,indent=0)
+print('cenários falados:',CEN or 'nenhum (rodar cenario_img.py N)')
+for i,o in enumerate(out):print(i,o['tipo'],o['canto'],o['s'],o['e'],o['dur'],o['texto'][:90])

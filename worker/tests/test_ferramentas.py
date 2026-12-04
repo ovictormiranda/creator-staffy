@@ -102,3 +102,10 @@ def test_cli_chama_a_ferramenta_sem_config(pasta, capsys, monkeypatch):
         monkeypatch.delenv(k, raising=False)
     assert cli(["ferramenta", "transcricao", "--pasta", str(pasta), "--fonte", "b1"]) == 0
     assert "frases" in json.loads(capsys.readouterr().out)
+
+
+def test_so_escreve_em_entrega_e_trechos(pasta, capsys):
+    c, r = rodar(capsys, "montar", "--pasta", str(pasta), "--trechos", "a", "--saida", "brutos/b1.mov")
+    assert c == 2 and (pasta / "brutos" / "b1.mov").exists()
+    c, r = rodar(capsys, "capa", "--pasta", str(pasta), "--video", "entrega/v01.mp4", "--saida", "transcricao/b1.json")
+    assert c == 2 and (pasta / "transcricao" / "b1.json").exists()

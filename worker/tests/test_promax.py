@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 
 import pytest
@@ -101,9 +102,9 @@ def test_fora_de_1080x1920_vai_barrado(tmp_path, monkeypatch, prontos, comum):
     assert videos[1]["status"] == "barrado" and "1080x1920" in videos[1]["motivo"]
 
 
-def test_entrega_ilegivel_precisa_de_ajuda_sem_videos(tmp_path, monkeypatch, prontos, comum):
+def test_entrega_ilegivel_precisa_de_ajuda(tmp_path, monkeypatch, prontos, comum):
     (status, videos, resumo), _ = rodar(tmp_path, monkeypatch, prontos, [("a", "bom")], quebrado=True)
-    assert status == "precisa_ajuda" and videos == [] and "entrega ilegível" in resumo["motivo"]
+    assert status == "precisa_ajuda" and "import.json ilegível" in resumo["motivo"]
 
 
 def test_parou_no_custo_publica_so_os_bons_e_explica(tmp_path, monkeypatch, prontos, comum):
@@ -144,3 +145,59 @@ def test_pasta_do_agente_sobrevive_a_rodada_nova(tmp_path):
     (a / "entrega").mkdir(parents=True)
     pasta_do_job(tmp_path, {"id": "j1", "rodada": 2})
     assert (a / "entrega").exists()
+
+
+def test_parou_antes_de_entregar_explica_o_teto(tmp_path, monkeypatch, prontos, comum):
+    def agente(pasta, ctx, cfg, ao_status, query_fn=None):
+        return ResultadoAgente(5.0, "custo", 0)
+
+    monkeypatch.setattr(fx, "rodar_agente", agente)
+    prog = type("P", (), {"etapa": lambda self, n: None, "avanco": lambda self, a, b: None})()
+    status, videos, resumo = fx.fluxo_promax(
+        {"id": "j3", "creator_id": "c1", "sessao_id": "s1"}, {}, {"nvid": 30}, [], {}, {}, Deps(tmp_path), prog
+    )
+    assert status == "precisa_ajuda" and videos == [] and resumo["motivo"] == "PRO MAX parou (custo) com 0 de 30 vídeos"
+
+
+def test_import_quebrado_nao_perde_os_mp4_entregues(tmp_path, monkeypatch, prontos, comum):
+    (status, videos, resumo), _ = rodar(tmp_path, monkeypatch, prontos, [("a", "bom"), ("b", "bom")], quebrado=True)
+    assert status == "precisa_ajuda" and len(videos) == 2 and all(v["status"] == "barrado" for v in videos)
+    assert all("import.json ilegível" in v["motivo"] for v in videos)
+
+
+def test_video_ilegivel_barra_so_ele(tmp_path, monkeypatch, prontos, comum):
+    def agente(pasta, ctx, cfg, ao_status, query_fn=None):
+        entrega(pasta, prontos, [("a", "bom"), ("b", "bom")])
+        (pasta / "entrega" / "b.mp4").write_text("não sou vídeo")
+        return ResultadoAgente(1.0, None, 2)
+
+    monkeypatch.setattr(fx, "rodar_agente", agente)
+    prog = type("P", (), {"etapa": lambda self, n: None, "avanco": lambda self, a, b: None})()
+    status, videos, _ = fx.fluxo_promax(
+        {"id": "j4", "creator_id": "c1", "sessao_id": "s1"}, {}, {"nvid": 2}, [], {}, {}, Deps(tmp_path), prog
+    )
+    assert [v["status"] for v in videos] == ["pendente", "barrado"] and videos[1]["motivo"] == "vídeo ilegível"
+
+
+def test_arquivo_com_extensao_no_import(tmp_path, monkeypatch, prontos, comum):
+    def agente(pasta, ctx, cfg, ao_status, query_fn=None):
+        entrega(pasta, prontos, [("a", "bom")])
+        posts = json.loads((pasta / "entrega" / "import.json").read_text())
+        posts[0]["arquivo"] = "a.mp4"
+        (pasta / "entrega" / "import.json").write_text(json.dumps(posts))
+        return ResultadoAgente(1.0, None, 1)
+
+    monkeypatch.setattr(fx, "rodar_agente", agente)
+    prog = type("P", (), {"etapa": lambda self, n: None, "avanco": lambda self, a, b: None})()
+    status, videos, _ = fx.fluxo_promax(
+        {"id": "j5", "creator_id": "c1", "sessao_id": "s1"}, {}, {"nvid": 1}, [], {}, {}, Deps(tmp_path), prog
+    )
+    assert status == "pronto" and len(videos) == 1
+
+
+def test_brutos_ligados_ficam_so_leitura(tmp_path):
+    o = tmp_path / "job" / "brutos" / "b1.mov"
+    o.parent.mkdir(parents=True)
+    o.write_bytes(b"v")
+    fx._montar_pasta(tmp_path / "ag", [{"id": "b1"}], {"b1": []}, {"b1": o})
+    assert not os.access(tmp_path / "ag" / "brutos" / "b1.mov", os.W_OK)

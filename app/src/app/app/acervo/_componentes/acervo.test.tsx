@@ -123,6 +123,16 @@ describe("Brutos (07h)", () => {
     await u.click(screen.getByRole("button", { name: "Enviar" }));
     expect(fetchMock).toHaveBeenCalledWith("/api/sessao/reeditar", expect.objectContaining({ body: JSON.stringify({ id: "s1", motivo: "cortes ruins", nivel: "pro_max" }) }));
   });
+  it("editar de novo de um vídeo único não oferece PRO MAX (08c)", async () => {
+    const u = userEvent.setup();
+    abrir(dados({ sessoes: [sessao({ tipo: "unico" })] }));
+    await u.click(within(linha("Kit 3 t-shirts")).getByRole("button", { name: "Editar de novo" }));
+    await u.click(screen.getByRole("button", { name: "Sim" }));
+    expect(screen.queryByRole("radiogroup", { name: "Nível da edição" })).toBeNull();
+    await u.type(screen.getByLabelText("Conte-nos o motivo, para que possamos melhorar a sua experiência"), "cortes ruins");
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/sessao/reeditar", expect.objectContaining({ body: JSON.stringify({ id: "s1", motivo: "cortes ruins", nivel: "pro" }) }));
+  });
   it("bruto apagado: explica", async () => {
     fetchMock.mockResolvedValueOnce(resp(409, { erro: "bruto_apagado" }));
     const u = userEvent.setup();

@@ -13,12 +13,13 @@ const ERROS: Record<string, string> = {
 };
 
 /** "Editar de novo": confirma, pede o motivo (obrigatório) e cria a nova edição; a anterior continua no Acervo. */
-export function EditarDeNovo({ sessaoId, aoFechar, aoPedir, nivelAnterior = "pro", brutoS = null }: { sessaoId: string; aoFechar: () => void; aoPedir: () => void; nivelAnterior?: Nivel; brutoS?: number | null }) {
+export function EditarDeNovo({ sessaoId, aoFechar, aoPedir, nivelAnterior = "pro", brutoS = null, comEscolha = true }: { sessaoId: string; aoFechar: () => void; aoPedir: () => void; nivelAnterior?: Nivel; brutoS?: number | null; comEscolha?: boolean }) {
   const [passo, setPasso] = useState<"confirmar" | "motivo">("confirmar");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
-  const [nivel, setNivel] = useState<Nivel>(nivelAnterior);
+  // 08c: único e avulso editam sempre como PRO
+  const [nivel, setNivel] = useState<Nivel>(comEscolha ? nivelAnterior : "pro");
   const ok = motivo.trim().length >= 3 && motivo.trim().length <= 500;
 
   async function enviar() {
@@ -63,7 +64,7 @@ export function EditarDeNovo({ sessaoId, aoFechar, aoPedir, nivelAnterior = "pro
         </Button>,
       ]}
     >
-      <EscolhaNivel valor={nivel} brutoS={brutoS} aoMudar={setNivel} nome="nivel-reeditar" />
+      {comEscolha ? <EscolhaNivel valor={nivel} brutoS={brutoS} aoMudar={setNivel} nome="nivel-reeditar" /> : null}
       <TextArea label={ROTULO} value={motivo} maxLength={500} rows={4} onChange={(e) => setMotivo(e.currentTarget.value)} />
       {erro ? (
         <p className="prep-aviso" role="alert">

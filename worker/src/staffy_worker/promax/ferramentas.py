@@ -22,6 +22,14 @@ def dentro(pasta: Path, rel: str) -> Path:
     return alvo
 
 
+def saida_em(pasta: Path, rel: str, pastas: tuple[str, ...]) -> Path:
+    """Arquivo que a ferramenta escreve: só dentro de `pastas` (nunca brutos/, transcricao/…)."""
+    alvo = dentro(pasta, rel)
+    if not any(dentro(pasta, p) in alvo.parents for p in pastas):
+        raise ForaDaPasta(rel)
+    return alvo
+
+
 def _rel(pasta: Path, p: Path) -> str:
     return str(p.resolve().relative_to(pasta.resolve()))
 
@@ -66,7 +74,9 @@ def retranscrever_cmd(a, pasta: Path) -> dict:
 
     from staffy_worker.transcrever import retranscrever
 
-    modelo = WhisperModel(os.environ["WHISPER_LARGE_DIR"], device="cpu", compute_type="int8")
+    modelo = WhisperModel(
+        getattr(a, "modelo_dir", "") or os.environ["WHISPER_LARGE_DIR"], device="cpu", compute_type="int8"
+    )
     ws = retranscrever(_wav16(pasta, a.fonte), a.s, a.e, modelo, a.fonte, dentro(pasta, "transcricao"))
     return {
         "palavras": [{"w": w.w.strip(), "s": w.s, "e": w.e} for w in ws],
@@ -112,7 +122,7 @@ def trecho(a, pasta: Path) -> dict:
     wav = da / f"{a.fonte}.wav"
     if not wav.exists():
         midia.extrair_wav(origem, wav, sr=48000)
-    destino = dentro(pasta, f"trechos/{a.nome}.mp4")
+    destino = saida_em(pasta, f"trechos/{a.nome}.mp4", ("trechos",))
     if destino.exists():
         destino.unlink()  # o agente pode refazer o trecho com outra borda
     item = Item(0, "M", "A", a.fonte, a.s, a.e, "")
@@ -124,7 +134,7 @@ def montar_cmd(a, pasta: Path) -> dict:
     from staffy_worker.render import montar
 
     trechos = [dentro(pasta, f"trechos/{n.strip()}.mp4") for n in a.trechos.split(",") if n.strip()]
-    saida = dentro(pasta, a.saida)
+    saida = saida_em(pasta, a.saida, ("entrega",))
     saida.parent.mkdir(parents=True, exist_ok=True)
     if saida.exists():
         saida.unlink()
@@ -147,7 +157,7 @@ def conferir_cmd(a, pasta: Path) -> dict:
 def capa_cmd(a, pasta: Path) -> dict:
     from staffy_worker import conferir as cf
 
-    saida = dentro(pasta, a.saida)
+    saida = saida_em(pasta, a.saida, ("entrega",))
     saida.parent.mkdir(parents=True, exist_ok=True)
     return {"arquivo": _rel(pasta, cf.capa(dentro(pasta, a.video), saida))}
 

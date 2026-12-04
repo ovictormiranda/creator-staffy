@@ -23,13 +23,14 @@ def pasta_do_agente(work_dir: Path, job_id: str) -> Path:
 
 
 def _ligar(origem: Path, destino: Path) -> None:
-    if destino.exists():
-        return
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        os.link(origem, destino)  # mesmo disco: sem copiar gigas
-    except OSError:
-        shutil.copy2(origem, destino)
+    """Hard link (mesmo disco: sem copiar gigas) e só leitura: o bruto é o mesmo arquivo da pasta do job."""
+    if not destino.exists():
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.link(origem, destino)
+        except OSError:
+            shutil.copy2(origem, destino)
+    os.chmod(destino, 0o444)
 
 
 def _montar_pasta(pa: Path, brutos: list[dict], palavras: dict, origens: dict) -> None:
@@ -52,21 +53,31 @@ def _slot(v) -> dict | None:
 
 
 def ler_entrega(pa: Path) -> tuple[list[dict], list[dict], str | None]:
-    """(vídeos com arquivo, barrados sem arquivo {n, motivo}, problema geral). JSON quebrado = nenhum vídeo."""
+    """(vídeos com arquivo, barrados sem arquivo {n, motivo}, problema geral). Sem import.json = nada entregue;
+    import.json ilegível = cada mp4 entregue vai barrado (não se perde) e o pedido precisa de ajuda."""
     e = pa / "entrega"
+    if not (e / "import.json").exists():
+        return [], [], None
     try:
         posts = json.loads((e / "import.json").read_text())
         if not isinstance(posts, list):
             raise ValueError
     except (OSError, ValueError):
-        return [], [], "entrega ilegível"
-    videos, barrados, vistos = [], [], set()
-    for k, p in enumerate(posts, 1):
+        mp4s = sorted(e.glob("*.mp4"))
+        soltos = [{"n": k, "final": str(f), "capa": str(e / "capas" / f"{f.stem}.jpg"), "nome": f.stem, "fala": "",
+                   "textos": {}, "barrar": "import.json ilegível"} for k, f in enumerate(mp4s, 1)]  # fmt: skip
+        return soltos, [], "import.json ilegível"
+    videos, barrados = [], []
+    usados = {p.get("n") for p in posts if isinstance(p, dict) and isinstance(p.get("n"), int)}
+    livre = iter(k for k in range(1, 10_000) if k not in usados)
+    vistos: set[int] = set()
+    for p in posts:
         if not isinstance(p, dict):
+            barrados.append({"n": next(livre), "motivo": "item do import.json não é um vídeo"})
             continue
-        n = p.get("n") if isinstance(p.get("n"), int) and p.get("n") not in vistos else k
+        n = p["n"] if isinstance(p.get("n"), int) and p["n"] not in vistos else next(livre)
         vistos.add(n)
-        arq = str(p.get("arquivo") or "")
+        arq = str(p.get("arquivo") or "").removesuffix(".mp4")
         final = (e / f"{arq}.mp4").resolve()
         if not arq or e.resolve() not in final.parents or not final.exists():
             barrados.append({"n": n, "motivo": f"arquivo {arq or '?'} não entregue"})
@@ -82,17 +93,20 @@ def conferir_entrega(videos: list[dict], dc: Path, deps) -> list[dict]:
     out = []
     for v in videos:
         f = Path(v["final"])
-        if not Path(v["capa"]).exists():
-            Path(v["capa"]).parent.mkdir(parents=True, exist_ok=True)
-            cf.capa(f, Path(v["capa"]))
         try:
             w, h, dur = _dims(f)
+            if not Path(v["capa"]).exists():
+                Path(v["capa"]).parent.mkdir(parents=True, exist_ok=True)
+                cf.capa(f, Path(v["capa"]))
         except Exception:
             out.append({**v, "ok": False, "motivo": "vídeo ilegível", "duracao_s": 0.0})
             continue
+        if v.get("barrar"):
+            out.append({**v, "ok": False, "motivo": v["barrar"], "duracao_s": round(dur, 2)})
+            continue
         motivo = None if (w, h) == (1080, 1920) else f"fora de 1080x1920 ({w}x{h})"
         motivo = motivo or (None if DUR_MIN <= dur <= DUR_MAX else f"duração fora de 10–120 s ({dur:.1f} s)")
-        motivo = motivo or cf.checar_sync(f) or cf.checar_amostras(f)
+        motivo = motivo or cf.checar_sync(f) or cf.checar_amostras(f, tolerancia_s=0.15)  # vídeo inteiro: como o sync
         if not motivo:
             try:
                 ok, problema = decisoes.revisar_folha(deps.ia, cf.folha_de_contato(f, dc / f"{f.stem}.folha.jpg"))
@@ -130,7 +144,7 @@ def fluxo_promax(job, sessao, cfg_sessao, brutos, palavras, origens, deps, prog)
     bons = [v for v in conferidos if v["ok"]]
     if problema or r.parou:
         status = "precisa_ajuda"
-        motivo = problema or f"PRO MAX parou ({r.parou}) com {len(bons)} de {nvid} vídeos"
+        motivo = f"PRO MAX parou ({r.parou}) com {len(bons)} de {nvid} vídeos" if r.parou else problema
     else:
         status = cf.decidir_saida(resultados, nvid)
         motivo = None if status == "pronto" else f"só {len(bons)} de {nvid} vídeos passaram nas conferências"

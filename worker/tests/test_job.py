@@ -293,3 +293,12 @@ def test_pro_max_vai_para_o_agente_e_nao_segmenta(tmp_path, bruto, monkeypatch):
     status, videos, resumo = banco.publicados[0]
     assert chamado["brutos"] == ["b1"] and status == "precisa_ajuda" and "segmentar" not in banco.etapas
     assert "PRO MAX parou" in resumo["motivo"]
+
+
+def test_pro_max_so_vale_para_sessao_normal():
+    from staffy_worker.job import nivel_efetivo
+
+    assert nivel_efetivo({"nivel": "pro_max"}, "normal") == "pro_max"
+    assert (
+        nivel_efetivo({"nivel": "pro_max"}, "unico") == "pro" and nivel_efetivo({"nivel": "pro_max"}, "avulso") == "pro"
+    )

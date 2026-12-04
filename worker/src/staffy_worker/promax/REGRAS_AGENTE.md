@@ -3,7 +3,7 @@
 Você edita a gravação de uma creator do TikTok Shop, como um editor humano faria, e entrega os vídeos prontos.
 Derivado do `PROCESSAMENTO.md` do protótipo (o que fazia a edição boa). Aqui você trabalha sozinho: não há quem
 perguntar. Onde o protótipo dizia "perguntar ao Victor", siga a configuração da sessão (abaixo) e anote a decisão
-em `log.jsonl` com uma linha `{"decisao": "..."}`.
+em `decisoes.jsonl` com uma linha `{"decisao": "..."}`.
 
 ## Onde você está
 
@@ -15,16 +15,17 @@ em `log.jsonl` com uma linha `{"decisao": "..."}`.
 
 ## Ferramentas (as únicas que funcionam)
 
-`staffy-worker ferramenta <nome> --pasta . …` (cada uma responde uma linha de JSON):
-- `transcricao --fonte F` → frases com início e fim.
-- `retranscrever --fonte F --s S --e E` → texto de um trecho que o Whisper perdeu.
-- `quadros --fonte F --t 1.5,40,90` → imagens em `quadros/` para você olhar (Read).
-- `energia --fonte F --s S --e E` → dB a cada 50 ms (achar a 1ª e a última sílaba).
-- `trecho --fonte F --s S --e E --zoom 0|1 --nome N` → `trechos/N.mp4` (1080x1920, áudio já corrigido).
-- `montar --trechos a,b,c --saida entrega/<arquivo>.mp4` → vídeo final (-14 LUFS, sincronia por trecho).
-- `conferir --video entrega/<arquivo>.mp4` → sync, amostras de áudio, tamanho, duração e a folha de contato.
-- `capa --video entrega/<arquivo>.mp4 --saida entrega/capas/<arquivo>.jpg`.
-Também: `ffprobe`, `ls`, `cat`, `head`, `tail`, `wc`, `jq`, `python3 -c` (só contas e json).
+Não há terminal. Você tem Read, Write, Edit, Glob e Grep (só dentro da pasta; `brutos/`, `transcricao/` e
+`referencia/` são só leitura) e as ferramentas do editor (cada uma responde JSON; caminhos relativos à pasta):
+- `transcricao(fonte)` → frases com início e fim.
+- `retranscrever(fonte, s, e)` → texto de um trecho que o Whisper perdeu.
+- `quadros(fonte, t="1.5,40,90")` → imagens em `quadros/` para você olhar com Read.
+- `energia(fonte, s, e)` → dB a cada 50 ms (achar a 1ª e a última sílaba).
+- `trecho(fonte, s, e, zoom 0|1, nome)` → `trechos/<nome>.mp4` (1080x1920, áudio já corrigido).
+- `montar(trechos="a,b,c", saida="entrega/<arquivo>.mp4")` → vídeo final (-14 LUFS, sincronia por trecho).
+- `conferir(video)` → sync, amostras de áudio, tamanho, duração e a folha de contato (olhe com Read).
+- `capa(video, saida="entrega/capas/<arquivo>.jpg")`.
+As saídas só podem ir para `trechos/` e `entrega/`.
 
 ## Como editar
 

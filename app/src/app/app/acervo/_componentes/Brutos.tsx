@@ -160,6 +160,7 @@ export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, ao
           sessaoId={reeditando}
           nivelAnterior={acervo.jobs.filter((j) => j.sessaoId === reeditando).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)).at(-1)?.nivel ?? "pro"}
           brutoS={somaDuracao(acervo.brutos.filter((b) => b.sessaoId === reeditando))}
+          comEscolha={(acervo.sessoes.find((x) => x.id === reeditando)?.tipo ?? "normal") === "normal"}
           aoFechar={() => setReeditando(null)}
           aoPedir={() => {
             const id = reeditando;

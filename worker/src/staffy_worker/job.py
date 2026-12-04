@@ -58,6 +58,11 @@ def nivel_do_job(job: dict) -> str:
     return "pro_max" if job.get("nivel") == "pro_max" else "pro"
 
 
+def nivel_efetivo(job: dict, tipo: str) -> str:
+    """PRO MAX só na sessão normal: único e avulso seguem o caminho de sempre (PRO)."""
+    return nivel_do_job(job) if tipo == "normal" else "pro"
+
+
 def pasta_confere(pasta: Pasta) -> bool:
     """A retomada só vale se os arquivos que o estado.json cita ainda existem (uma limpeza antiga apagou os wavs
     e deixou o estado: o job falhou 3 vezes com FileNotFoundError no staging, 03/12)."""
@@ -93,10 +98,11 @@ def processar_job(job: dict, deps: Deps) -> None:
 
         shutil.rmtree(pasta.dir, ignore_errors=True)  # estado aponta para arquivo que sumiu: recomeça do zero
         pasta = pasta_do_job(deps.work_dir, job)
-    prog = Progresso(banco, job["id"], nivel=nivel_do_job(job))
-    job = {**job, "_progresso": prog}
     sessao = banco.sessao(job["sessao_id"])
     tipo = sessao.get("tipo") or "normal"
+    nivel = nivel_efetivo(job, tipo)
+    prog = Progresso(banco, job["id"], nivel=nivel)
+    job = {**job, "_progresso": prog}
     if tipo not in ("normal", "unico", "avulso"):
         raise ErroDefinitivo(f"tipo de sessão desconhecido: {tipo}")
     cfg = sessao.get("config") or {}
@@ -153,7 +159,7 @@ def processar_job(job: dict, deps: Deps) -> None:
     palavras = {b["id"]: carregar(dt / f"{b['id']}.json") for b in brutos}
     audio = {b["id"]: midia.ler_wav(dt / f"{b['id']}.wav") for b in brutos}
 
-    if tipo == "normal" and nivel_do_job(job) == "pro_max":
+    if nivel == "pro_max":
         from staffy_worker.promax.fluxo import fluxo_promax, guardar_agente
 
         status, videos, resumo = fluxo_promax(job, sessao, cfg, brutos, palavras, origens, deps, prog)

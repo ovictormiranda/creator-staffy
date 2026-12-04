@@ -142,6 +142,11 @@ def _trecho_ok(fonte: str, s: float, e: float, canto: str, duracoes: dict[str, f
     return None
 
 
+def _sobrepoe(fonte: str, s: float, e: float, itens) -> int | None:
+    """Item que já cobre mais de 0,2 s deste trecho (incluir por cima duplicaria a fala)."""
+    return next((x.i for x in itens if x.fonte == fonte and min(e, x.e) - max(s, x.s) > 0.2), None)
+
+
 def aplicar_revisao(
     itens: list[Item], rev: Revisao, duracoes: dict[str, float], retranscrever_fn: Callable[[str, float, float], str]
 ) -> tuple[list[Item], list[str]]:
@@ -169,6 +174,13 @@ def aplicar_revisao(
             por[g.i] = por[g.i].com(grp=g.grp)
     for j in rev.juntar:
         if j.i != j.anexo and existe(j.i, "juntar") and existe(j.anexo, "anexo"):
+            d, a = por[j.i], por[j.anexo]
+            if d.fonte != a.fonte or d.canto != a.canto:
+                avisos.append(f"revisor: juntar {j.i}+{j.anexo} ignorado (outro bruto ou cenário)")
+                continue
+            if a.s < d.e:
+                avisos.append(f"revisor: juntar {j.i}+{j.anexo} ignorado (o anexo vem antes na fala)")
+                continue
             grp = por[j.i].grp or por[j.anexo].grp or f"junto-{j.i}"
             por[j.i] = por[j.i].com(anexo=j.anexo, grp=grp)
             por[j.anexo] = por[j.anexo].com(grp=grp)
@@ -177,10 +189,16 @@ def aplicar_revisao(
         if motivo := _trecho_ok(n.fonte, n.s, n.e, n.canto, duracoes, cantos):
             avisos.append(f"revisor: incluir ignorado ({motivo})")
             continue
+        if sob := _sobrepoe(n.fonte, n.s, n.e, por.values()):
+            avisos.append(f"revisor: incluir ignorado (sobrepõe o item {sob})")
+            continue
         novos.append(Item(-1, n.tipo, n.canto, n.fonte, n.s, n.e, n.texto))
     for t in rev.retranscrever:
         if motivo := _trecho_ok(t.fonte, t.s, t.e, t.canto, duracoes, cantos):
             avisos.append(f"revisor: retranscrever ignorado ({motivo})")
+            continue
+        if sob := _sobrepoe(t.fonte, t.s, t.e, por.values()):
+            avisos.append(f"revisor: retranscrever ignorado (sobrepõe o item {sob})")
             continue
         texto = retranscrever_fn(t.fonte, t.s, t.e).strip()
         if not texto:

@@ -164,3 +164,18 @@ def test_revisar_lista_aplica_a_revisao():
 
     out, avisos = revisar_lista(lista(), {"b1": []}, DUR, lambda: [], IAFalsa(), lambda *a: "")
     assert len(out) == 4 and avisos == []
+
+
+def test_juntar_so_vale_mesmo_bruto_mesmo_cenario_e_anexo_depois():
+    xs = lista()
+    xs[3] = xs[3].com(canto="B")
+    _, avisos = aplicar_revisao(xs, rev(juntar=[{"i": 2, "anexo": 3}]), DUR, lambda *a: "")
+    assert avisos and "cenário" in avisos[0]
+    novos, avisos = aplicar_revisao(lista(), rev(juntar=[{"i": 3, "anexo": 2}]), DUR, lambda *a: "")
+    assert avisos and "antes" in avisos[0] and all(x.anexo is None for x in novos)
+
+
+def test_incluir_que_sobrepoe_item_existente_e_ignorado():
+    r = rev(incluir=[{"fonte": "b1", "s": 11, "e": 14, "tipo": "M", "canto": "A", "texto": "Tecido"}])
+    novos, avisos = aplicar_revisao(lista(), r, DUR, lambda *a: "")
+    assert len(novos) == 5 and avisos and "sobrepõe" in avisos[0]

@@ -44,5 +44,7 @@ def test_limpar_guarda_os_json_de_decisao_e_apaga_planos_velhos(tmp_path):
     os.utime(velho, (antigo, antigo))
     limpar(p, tmp_path / "w" / "_planos")
     guardado = tmp_path / "w" / "_planos" / "job9-0"
-    assert (guardado / "estado.json").exists() and not list(guardado.rglob("*.mp4")) and not list(guardado.rglob("*.jpg"))
+    assert (
+        (guardado / "estado.json").exists() and not list(guardado.rglob("*.mp4")) and not list(guardado.rglob("*.jpg"))
+    )
     assert not p.dir.exists() and not velho.exists()

@@ -64,6 +64,18 @@ describe("Preparando (produto sem roteiro)", () => {
     render(<Preparando compromissoId={G} inicio={ini} produtoId={P} produtoNome="Vestido" />);
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/sessao/S9"));
   });
+  it("sem roteiro: enquanto a IA monta, avisa que o Staffy está montando do zero", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url === "/api/sessao/criar") return resp(409, { erro: "sem_roteiro" });
+        if (url === "/api/roteiro/montar") return resp(409, { erro: String(init.body).includes("parecido") ? "sem_parecido" : "x" });
+        return new Promise<Response>(() => {});
+      }),
+    );
+    render(<Preparando compromissoId={G} inicio={ini} produtoId={P} produtoNome="Vestido" />);
+    expect(await screen.findByText("Aguarde um momento enquanto o seu Staffy monta um roteiro do zero pra você.")).toBeInTheDocument();
+  });
   it("sem roteiro e a IA falha: oferece o banco e tentar de novo; o banco monta e abre", async () => {
     const chamadas: string[] = [];
     let criar = 0;

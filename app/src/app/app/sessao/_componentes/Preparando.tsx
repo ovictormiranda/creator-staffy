@@ -81,7 +81,8 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
       {estado.t === "montando" ? (
         <>
           <p className="h3">Montando o roteiro de {produtoNome}…</p>
-          <p className="body">A IA está escrevendo ganchos, módulos e CTAs. Leva até um minuto.</p>
+          <p className="body">Aguarde um momento enquanto o seu Staffy monta um roteiro do zero pra você.</p>
+          <p className="body">São ganchos, módulos e CTAs novos. Leva até um minuto.</p>
         </>
       ) : null}
       {estado.t === "falhou" ? (

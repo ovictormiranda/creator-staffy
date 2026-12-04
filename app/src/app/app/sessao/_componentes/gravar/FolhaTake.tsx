@@ -13,17 +13,22 @@ interface Props {
   titulo: string;
   tentativas: TentativaNaFolha[];
   atual: string | null;
+  /** endereço do arquivo do take no aparelho, para assistir antes de decidir */
+  previa?: string | null;
   aoBoa(id: string): void;
   aoGuardar(): void;
   aoDescartar(id: string): void;
 }
 
 /** Depois de parar um take: essa é a boa, guardar e gravar de novo, ou descartar. */
-export function FolhaTake({ titulo, tentativas, atual, aoBoa, aoGuardar, aoDescartar }: Props) {
+export function FolhaTake({ titulo, tentativas, atual, previa, aoBoa, aoGuardar, aoDescartar }: Props) {
   const sel = tentativas.find((t) => t.id === atual) ?? tentativas[tentativas.length - 1];
   return (
     <section className="folha" role="dialog" aria-label={titulo}>
-      <h2>{titulo}</h2>
+      <div className="folha-cabeca">
+        {previa ? <video className="folha-video" src={previa} aria-label="Prévia do take" controls playsInline loop autoPlay muted /> : null}
+        <h2>{titulo}</h2>
+      </div>
       {tentativas.length > 1 ? (
         <div className="folha-tentativas" role="group" aria-label="Tentativas deste take">
           {tentativas.map((t) => (

@@ -114,3 +114,16 @@ def escrever_textos(ia: IA, ctx: dict, videos: list[dict], erros: list[str] | No
         if not pendentes:
             break
     return out
+
+
+def contexto_dos_textos(banco, sessao: dict, cfg: dict, creator_id: str) -> dict:
+    """Produto, nicho e o que ela ensinou (edições de texto e motivos de reprovação) — para os textos e o agente."""
+    produto = banco.produto(sessao.get("produto_id")) or {}
+    evs = banco.eventos_texto(creator_id)
+    return {
+        "produto": produto.get("nome") or cfg.get("produto_nome") or "produto",
+        "nicho": produto.get("nicho"),
+        "edicoes": [{"campo": (e.get("depois") or {}).get("campo"), "antes": e.get("antes"), "depois": (e.get("depois") or {}).get("texto")}
+                    for e in evs if e.get("tipo") == "editar" and isinstance(e.get("depois"), dict)],
+        "reprovacoes": [e.get("motivo") for e in evs if e.get("tipo") == "reprovar" and e.get("motivo")],
+    }  # fmt: skip

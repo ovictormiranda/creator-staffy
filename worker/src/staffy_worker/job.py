@@ -15,7 +15,7 @@ from staffy_worker.pasta import Pasta
 from staffy_worker.progresso import Progresso
 from staffy_worker.publicar import nome_do_video, publicar
 from staffy_worker.render import duracao_video, render_todos
-from staffy_worker.textos import escrever_textos
+from staffy_worker.textos import contexto_dos_textos, escrever_textos
 from staffy_worker.transcrever import carregar, salvar, transcrever
 
 
@@ -153,6 +153,17 @@ def processar_job(job: dict, deps: Deps) -> None:
     palavras = {b["id"]: carregar(dt / f"{b['id']}.json") for b in brutos}
     audio = {b["id"]: midia.ler_wav(dt / f"{b['id']}.wav") for b in brutos}
 
+    if tipo == "normal" and nivel_do_job(job) == "pro_max":
+        from staffy_worker.promax.fluxo import fluxo_promax, guardar_agente
+
+        status, videos, resumo = fluxo_promax(job, sessao, cfg, brutos, palavras, origens, deps, prog)
+        resumo["avisos"] = baixado["avisos"] + resumo.get("avisos", [])
+        prog.etapa("publicar")
+        banco.etapa(job["id"], "publicar", {})
+        publicar(job, status, videos, resumo, deps.r2, banco, pasta)
+        guardar_agente(deps.work_dir, job["id"], status)
+        limpar(pasta, Path(deps.work_dir) / "_planos")
+        return
     if tipo == "normal":
         from staffy_worker.normal import fluxo_normal
 
@@ -188,16 +199,7 @@ def processar_job(job: dict, deps: Deps) -> None:
     falas = {v.n: " ".join(por_i[i].texto for i in v.seq if por_i[i].texto) for v in plano}
 
     def textos():
-        produto = banco.produto(sessao.get("produto_id")) or {}
-        evs = banco.eventos_texto(job["creator_id"])
-        ctx = {
-            "produto": produto.get("nome") or cfg.get("produto_nome") or "produto",
-            "nicho": produto.get("nicho"),
-            "edicoes": [{"campo": (e.get("depois") or {}).get("campo"), "antes": e.get("antes"), "depois": (e.get("depois") or {}).get("texto")}
-                        for e in evs if e.get("tipo") == "editar" and isinstance(e.get("depois"), dict)],
-            "reprovacoes": [e.get("motivo") for e in evs if e.get("tipo") == "reprovar" and e.get("motivo")],
-            **fluxo.contexto_textos,
-        }  # fmt: skip
+        ctx = {**contexto_dos_textos(banco, sessao, cfg, job["creator_id"]), **fluxo.contexto_textos}
         erros: list[str] = []
         # 08b: textos de todos os vídeos montados — o barrado já fica pronto se o Victor liberar
         r = escrever_textos(deps.ia, ctx, [{"n": x["n"], "fala": falas[x["n"]]} for x in resultados], erros)

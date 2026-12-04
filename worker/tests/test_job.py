@@ -265,3 +265,31 @@ def test_pro_passa_pelo_revisor_e_soma_o_custo(tmp_path, bruto):
     status, videos, resumo = banco.publicados[0]
     assert len(pedidos) == 1 and "revisar" in banco.etapas and status == "pronto"
     assert resumo["custo_ia_usd"] >= 0.5
+
+
+def test_pro_max_vai_para_o_agente_e_nao_segmenta(tmp_path, bruto, monkeypatch):
+    from staffy_worker.promax import fluxo as fx
+
+    banco = Banco([bruto_row("b1", "c/c1/raw/s/b1.mov")])
+    d = deps(tmp_path, banco, R2({"c/c1/raw/s/b1.mov": bruto}), Whisper({"b1": palavras(FALA)}))
+    chamado = {}
+
+    def falso(job, sessao, cfg, brutos, pal, origens, deps_, prog):
+        chamado["brutos"] = [b["id"] for b in brutos]
+        return (
+            "precisa_ajuda",
+            [],
+            {
+                "videos": 0,
+                "pedidos": 4,
+                "barrados": [],
+                "custo_ia_usd": 1.0,
+                "motivo": "PRO MAX parou (custo) com 0 de 4 vídeos",
+            },
+        )
+
+    monkeypatch.setattr(fx, "fluxo_promax", falso)
+    processar_job({**JOB, "nivel": "pro_max"}, d)
+    status, videos, resumo = banco.publicados[0]
+    assert chamado["brutos"] == ["b1"] and status == "precisa_ajuda" and "segmentar" not in banco.etapas
+    assert "PRO MAX parou" in resumo["motivo"]

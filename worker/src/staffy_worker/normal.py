@@ -2,7 +2,7 @@
 
 from staffy_worker import decisoes, midia
 from staffy_worker.apertar import apertar
-from staffy_worker.cenarios import separar_cenarios
+from staffy_worker.cenarios import separar_por_tempo
 from staffy_worker.erros import ErroDefinitivo, ErroIA
 from staffy_worker.fluxo import Fluxo
 from staffy_worker.itens import Item, de_json, para_json
@@ -47,15 +47,9 @@ def fluxo_normal(
                     avisos.append(f"item {x.i}: pausa longa mantida (Claude não respondeu)")
         n_cen = int(cfg.get("cen") or 1)
         if n_cen > 1 and longos and not cen:
+            # 08c: pelo ponto de virada no tempo (o k-means trocava o item que "parecia" o outro cenário)
             fala = [x for x in todos if x.origem == "fala"]
-            dq = pasta.dir / "quadros"
-            dq.mkdir(exist_ok=True)
-
-            def duvida(xs):
-                qs = [midia.salvar_quadro(origens[x.fonte], x.s + x.dur / 2, dq / f"{x.i}.jpg") for x in xs]
-                return decisoes.agrupar_cenarios(deps.ia, qs, n_cen)
-
-            sep = separar_cenarios(fala, n_cen, lambda f, t: midia.quadro(origens[f], t), duvida, avisos)
+            sep = separar_por_tempo(fala, n_cen, lambda f, t: midia.quadro(origens[f], t), avisos)
             por = {x.i: x for x in sep}
             todos = [por.get(x.i, x) for x in todos]
         energia = {f: midia.energia_db(*audio[f]) for f in {x.fonte for x in todos}}

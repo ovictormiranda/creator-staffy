@@ -65,3 +65,64 @@ def separar_cenarios(
         if v not in ordem:
             ordem.append(int(v))
     return [x.com(canto=LETRAS[ordem.index(int(v))]) for x, v in zip(itens, lab, strict=True)]
+
+
+# ---------- 08c: cenário pelo ponto de virada no tempo ----------
+# Ela grava um cenário inteiro e depois o outro: em vez de agrupar item a item (k-means troca o item que "parece"
+# o outro cenário), procura os n−1 pontos na linha do tempo que melhor separam a imagem.
+
+
+def _custo(X: np.ndarray, a: int, b: int) -> float:
+    seg = X[a:b]
+    return float(np.abs(seg - seg.mean(axis=0)).sum())
+
+
+def viradas(X: np.ndarray, n: int) -> list[int]:
+    """Índices onde começam os segmentos 2..n (X em ordem de tempo, uma assinatura por linha)."""
+    m = len(X)
+    n = max(1, min(n, m))
+    inf = float("inf")
+    # melhor[k][j]: menor custo para os j primeiros itens em k segmentos; de[k][j]: onde começa o último
+    melhor = [[inf] * (m + 1) for _ in range(n + 1)]
+    de = [[0] * (m + 1) for _ in range(n + 1)]
+    melhor[0][0] = 0.0
+    for k in range(1, n + 1):
+        for j in range(k, m + 1):
+            for i in range(k - 1, j):
+                c = melhor[k - 1][i] + _custo(X, i, j)
+                if c < melhor[k][j] - 1e-9:
+                    melhor[k][j], de[k][j] = c, i
+    cortes, j = [], m
+    for k in range(n, 1, -1):
+        j = de[k][j]
+        cortes.append(j)
+    return sorted(cortes)
+
+
+def separar_por_tempo(
+    itens: list[Item], n: int, quadro: Callable[[str, float], np.ndarray], avisos: list[str]
+) -> list[Item]:
+    if n <= 1 or len(itens) < 2:
+        return [x.com(canto="A") for x in itens]
+    fontes: list[str] = []
+    for x in itens:
+        if x.fonte not in fontes:
+            fontes.append(x.fonte)
+    ordem = sorted(range(len(itens)), key=lambda k: (fontes.index(itens[k].fonte), itens[k].s))
+    X = np.array(
+        [
+            (assinatura(quadro(itens[k].fonte, itens[k].s + 0.3 * itens[k].dur))
+             + assinatura(quadro(itens[k].fonte, itens[k].s + 0.7 * itens[k].dur))) / 2
+            for k in ordem
+        ],
+        np.float32,
+    )  # fmt: skip
+    cortes = viradas(X, n)
+    limites = [0, *cortes, len(ordem)]
+    canto: dict[int, str] = {}
+    for s, (a, b) in enumerate(zip(limites, limites[1:], strict=False)):
+        if b - a == 1:
+            avisos.append(f"cenário {LETRAS[s]} com 1 item só: confira")
+        for k in ordem[a:b]:
+            canto[k] = LETRAS[s]
+    return [x.com(canto=canto[k]) for k, x in enumerate(itens)]

@@ -26,7 +26,7 @@ def test_pesos_monotonico_e_limite_de_5s():
     p.avanco(4, 4)  # fim da etapa sempre envia
     assert b.enviados[-1]["pct"] == 28.0
     p.etapa("montar")
-    assert b.enviados[-1]["pct"] == 3 + 25 + 5 + 1
+    assert b.enviados[-1]["pct"] == 3 + 25 + 5 + 2 + 1  # 08c: revisar (2) antes de planejar
     p.previsao(492)
     assert b.enviados[-1]["previsto_s"] == int(492 * 2.2 + 60)
 
@@ -42,3 +42,17 @@ def test_nunca_volta_e_falha_no_banco_nao_para():
     alto = p.pct
     p.etapa("baixar")
     assert p.pct == alto
+
+
+def test_pro_max_tem_os_pesos_dele_e_previsao_de_8_por_minuto():
+    from staffy_worker.progresso import PESOS_PRO, PESOS_PROMAX
+
+    assert sum(PESOS_PRO.values()) == 100 and sum(PESOS_PROMAX.values()) == 100
+    b = B()
+    p = Progresso(b, "j", agora=lambda: 0.0, nivel="pro_max")
+    p.etapa("agente")
+    assert b.enviados[-1]["pct"] == 3 + 15
+    p.etapa("conferir")
+    assert b.enviados[-1]["pct"] == 3 + 15 + 70
+    p.previsao(457)
+    assert b.enviados[-1]["previsto_s"] == int(457 * 8 + 60)

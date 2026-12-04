@@ -32,8 +32,9 @@ def deps_reais(cfg: WorkerConfig, banco: Banco) -> Deps:
     def ver(trecho: Path, esperado: str):
         return conferir.checar_palavras(trecho, esperado, _whisper(str(cfg.whisper_small_dir)), trecho.parent)
 
+    revisor = IA(ia.cliente, cfg.modelo_revisor, cfg.modelo_revisor)
     return Deps(banco=banco, r2=r2, ia=ia, whisper=lambda: _whisper(str(cfg.whisper_large_dir)), ver=ver,
-                work_dir=cfg.work_dir, paralelo=cfg.paralelo)  # fmt: skip
+                work_dir=cfg.work_dir, paralelo=cfg.paralelo, ia_revisor=revisor, cfg=cfg)  # fmt: skip
 
 
 def acordado(fazer):

@@ -238,3 +238,10 @@ def test_avulso_sem_cortes_ponta_a_ponta(tmp_path, bruto):
     status, videos, _ = banco.publicados[0]
     assert status == "pronto" and len(videos) == 1
     assert videos[0]["nome"] == "Avulso" and videos[0]["status"] == "pendente" and videos[0]["textos"]
+
+
+def test_nivel_do_job():
+    from staffy_worker.job import nivel_do_job
+
+    assert nivel_do_job({}) == "pro" and nivel_do_job({"nivel": "x"}) == "pro"
+    assert nivel_do_job({"nivel": "pro_max"}) == "pro_max"

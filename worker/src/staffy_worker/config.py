@@ -45,6 +45,13 @@ class WorkerConfig:
     ffmpeg: str = "ffmpeg"
     ffprobe: str = "ffprobe"
     paralelo: int = 4
+    # 08c
+    modelo_revisor: str = "claude-sonnet-5-5"
+    modelo_agente: str = "claude-sonnet-5-5"
+    teto_promax_usd: float = 5.0
+    teto_promax_min: int = 120
+    teto_promax_turnos: int = 400
+    limite_ia_mes_usd: float = 55.0
 
 
 def _nomes(nome: str, amb: str) -> list[str]:
@@ -107,4 +114,10 @@ def load_config(env: Mapping[str, str] = os.environ) -> WorkerConfig:
         ffmpeg=env.get("FFMPEG") or "ffmpeg",
         ffprobe=env.get("FFPROBE") or "ffprobe",
         paralelo=int(env.get("PARALELO") or max(1, (os.cpu_count() or 2) // 2)),
+        modelo_revisor=env.get("ANTHROPIC_MODEL_REVISOR") or "claude-sonnet-5-5",
+        modelo_agente=env.get("ANTHROPIC_MODEL_AGENTE") or "claude-sonnet-5-5",
+        teto_promax_usd=float(env.get("TETO_PROMAX_USD") or 5),
+        teto_promax_min=int(env.get("TETO_PROMAX_MIN") or 120),
+        teto_promax_turnos=int(env.get("TETO_PROMAX_TURNOS") or 400),
+        limite_ia_mes_usd=float(env.get("LIMITE_IA_MES_USD") or 55),
     )

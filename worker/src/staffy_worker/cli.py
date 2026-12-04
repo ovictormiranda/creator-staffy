@@ -55,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("referencia", help="roda o pipeline num bruto de referência, sem banco nem R2")
     r.add_argument("slug")
     r.add_argument("--sem-ia", action="store_true", help="não chama o Claude (folha ok, textos de exemplo)")
+    r.add_argument("--nivel", choices=["pro", "pro_max"], default="pro", help="08c: Edição PRO ou PRO MAX")
     m = sub.add_parser("publicar-pasta", help="publica como edição nova da sessão os vídeos editados fora do worker")
     m.add_argument("pasta", help="pasta com os .mp4, capas/ e o import_*.json (ou posts.json) do protótipo")
     m.add_argument("--sessao", required=True, help="id da sessão no app ou o id do protótipo (ex.: smx5fyl8txsqd)")

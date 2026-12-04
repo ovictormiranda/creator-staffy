@@ -23,6 +23,13 @@ REFERENCIAS = {
                 {"nvid": 32, "corpo": "12", "modo": "mesmo", "cen": 3, "produto_nome": "Blusa manga morcego"}),
     "vestido-longo": ("videos-raw/2026-11-30/0eeeece3635842f4831e36d895e10594.MOV", "videos-edited/2026-11-30/vestido-longo-azul",
                       {"nvid": 30, "corpo": "34", "modo": "mesmo", "cen": 2, "produto_nome": "Vestido longo azul"}),
+    # 08c: as três de 03/12 que a sessão do protótipo editou (comparar PRO e PRO MAX com elas)
+    "pijama": ("videos-raw/2026-12-03/665b79dd041e4449847f2a7239962dd3.MOV", "videos-edited/2026-12-03/kit-pijama-suede",
+               {"nvid": 30, "corpo": "34", "modo": "mesmo", "cen": 2, "produto_nome": "Kit 3 pijamas de suede"}),
+    "regata": ("videos-raw/2026-12-03/33a4a6cd49604890bcb12687df66df56.MOV", "videos-edited/2026-12-03/regata-poliamida-alivenn",
+               {"nvid": 30, "corpo": "34", "modo": "mesmo", "cen": 2, "produto_nome": "Regata poliamida Alivenn"}),
+    "blusa": ("videos-raw/2026-12-03/0af2b93c2ee449fd9c8e54d2ff14885d.MOV", "videos-edited/2026-12-03/blusa-assimetrica-renda",
+              {"nvid": 32, "corpo": "34", "modo": "mesmo", "cen": 2, "produto_nome": "Blusa assimétrica barra em renda"}),
 }  # fmt: skip
 
 
@@ -102,7 +109,7 @@ def _lufs(f: Path) -> float:
 
 def relatorio(slug: str, pasta: Path, banco: BancoRef, dela_dir: Path) -> dict:
     estado = json.loads((pasta / "estado.json").read_text())
-    itens = estado["segmentar"]["itens"]
+    itens = (estado.get("revisar") or estado.get("segmentar") or {}).get("itens", [])
     rel: dict = {
         "slug": slug,
         "tempos_s": banco.tempos,
@@ -115,10 +122,14 @@ def relatorio(slug: str, pasta: Path, banco: BancoRef, dela_dir: Path) -> dict:
     conf = estado.get("conferir", [])
     rel["videos"] = {"plano": len(estado.get("planejar", [])), "pedidos": banco.config["nvid"], "passaram": sum(1 for x in conf if x["ok"]),
                      "barrados": [x for x in conf if not x["ok"]]}  # fmt: skip
-    finais = [Path(f) for f in estado.get("montar", {}).values()][:5]
+    finais = [Path(f) for f in estado.get("montar", {}).values() if Path(f).exists()][:5]
     rel["lufs_amostra"] = [round(_lufs(f), 1) for f in finais]
     if banco.publicado:
         rel["status"] = banco.publicado[0]
+        resumo = banco.publicado[2] or {}
+        rel["custo_ia_usd"] = resumo.get("custo_ia_usd")
+        if "agente" in resumo:
+            rel["agente"] = resumo["agente"]
     return rel
 
 
@@ -150,7 +161,7 @@ class ClienteSemIA:
         )
 
 
-def rodar_referencia(slug: str, cfg, deps: Deps, sem_ia: bool = False) -> int:
+def rodar_referencia(slug: str, cfg, deps: Deps, sem_ia: bool = False, nivel: str = "pro") -> int:
     if slug not in REFERENCIAS:
         print("referências:", ", ".join(REFERENCIAS))
         return 2
@@ -163,10 +174,12 @@ def rodar_referencia(slug: str, cfg, deps: Deps, sem_ia: bool = False) -> int:
         from staffy_worker.ia import IA
 
         d = replace(d, ia=IA(ClienteSemIA(), "sem-ia", "sem-ia"))
-    job = {"id": slug, "sessao_id": f"referencia-{slug}", "creator_id": "referencia"}
+    nome = f"{slug}-{nivel}"
+    job = {"id": nome, "sessao_id": f"referencia-{slug}", "creator_id": "referencia", "nivel": nivel}
     processar_job(job, d)
-    rel = relatorio(slug, pasta_ref / slug, banco, CREATOROS / dela)
-    saida = pasta_ref / f"{slug}.json"
+    # o plano fica guardado em _planos/<job>-<rodada> (o job apaga a pasta de trabalho depois de publicar)
+    rel = {"nivel": nivel, **relatorio(slug, pasta_ref / "_planos" / f"{nome}-0", banco, CREATOROS / dela)}
+    saida = pasta_ref / f"{nome}.json"
     saida.write_text(json.dumps(rel, ensure_ascii=False, indent=1))
     print(json.dumps(rel, ensure_ascii=False, indent=1))
     return 0

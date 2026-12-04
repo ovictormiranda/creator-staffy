@@ -72,7 +72,7 @@ def comando(args, cfg: WorkerConfig) -> int:
     if args.comando == "referencia":
         from staffy_worker.referencia import rodar_referencia
 
-        return rodar_referencia(args.slug, cfg, deps_reais(cfg, banco), sem_ia=args.sem_ia)
+        return rodar_referencia(args.slug, cfg, deps_reais(cfg, banco), sem_ia=args.sem_ia, nivel=args.nivel)
     if args.comando == "publicar-pasta":
         from pathlib import Path
 

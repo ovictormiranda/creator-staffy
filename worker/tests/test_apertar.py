@@ -122,4 +122,6 @@ def test_limite_da_resposta_cresce_com_os_quadros(tmp_path):
             return esquema(cenarios=[1] * len(imagens))
 
     agrupar_cenarios(IAFalsa(), [tmp_path / f"{n}.jpg" for n in range(90)], 2)
-    assert pedidos[0] >= 400 + 8 * 90
+    agrupar_cenarios(IAFalsa(), [tmp_path / f"{n}.jpg" for n in range(40)], 2)
+    # bruto de 7min37s (~40 trechos) cortou em 800: o Claude escreve a análise antes do JSON
+    assert pedidos[0] >= 400 + 8 * 90 and pedidos[1] >= 2000

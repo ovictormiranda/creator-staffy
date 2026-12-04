@@ -90,3 +90,37 @@ def test_referencia_reproduz_os_itens_aprovados(ref):
     faltando = [x for x in esperado if not achou(x) and x[0] in "GF"]
     assert iguais / len(esperado) >= 0.9, (iguais, len(esperado), [x for x in esperado if not achou(x)][:5])
     assert not faltando, faltando
+
+
+def test_palavra_chave_no_meio_da_frase_nao_corta():
+    # kit de pijamas, 03/12: "ele não fica curto" fechou o trecho e o resto foi jogado fora
+    W = P("Módulo. Ele é todo em suede. Ele não fica curto e é zero transparência. Final. Corre no carrinho laranja.")
+    itens, _ = segmentar(W, silencio)
+    assert [(x.tipo, x.texto) for x in itens] == [
+        ("M", "Ele é todo em suede. Ele não fica curto e é zero transparência."),
+        ("F", "Corre no carrinho laranja."),
+    ]
+
+
+def test_final_e_palma_no_meio_da_frase_tambem_nao():
+    W = P("Módulo. Uso no final do dia e cabe na palma da mão. Final. Corre no carrinho laranja.")
+    itens, _ = segmentar(W, silencio)
+    assert [x.texto for x in itens] == ["Uso no final do dia e cabe na palma da mão.", "Corre no carrinho laranja."]
+
+
+def test_palavra_chave_depois_de_pausa_conta_mesmo_sem_ponto():
+    W = P("Gancho esse vestido é lindo demais módulo o tecido é leve e fresco", pausas={6: 0.8})
+    itens, _ = segmentar(W, silencio)
+    assert [(x.tipo, x.texto) for x in itens] == [
+        ("G", "esse vestido é lindo demais"),
+        ("M", "o tecido é leve e fresco"),
+    ]
+
+
+def test_curto_no_comeco_da_fala_continua_fechando_o_bloco():
+    W = P("Módulo. O tecido é leve e fresco. Curto. Aqui ela dança um pouco. Final. Corre no carrinho laranja.")
+    itens, _ = segmentar(W, silencio)
+    assert [(x.tipo, x.texto) for x in itens] == [
+        ("M", "O tecido é leve e fresco."),
+        ("F", "Corre no carrinho laranja."),
+    ]

@@ -45,11 +45,21 @@ PAUSA_COLADO = 0.35
 MIN_PALAVRAS_RESTO = 3
 
 
+PAUSA_MARCADOR = 0.5
+
+
+def comeco_de_fala(W: list[Palavra], i: int) -> bool:
+    """Palavra-chave só vale no começo de uma fala: 1ª do arquivo, depois de pausa ou de fim de frase. No meio da
+    frase é palavra comum ("ele não fica curto", "no final do dia" — kit de pijamas, 03/12)."""
+    if i == 0 or W[i - 1].fonte != W[i].fonte:
+        return True
+    return W[i].s - W[i - 1].e >= PAUSA_MARCADOR or W[i - 1].w.strip()[-1:] in ".!?…"
+
+
 def _cenarios(W: list[Palavra]) -> list[tuple[float, str]]:
     cen = []
     for i, x in enumerate(W):
-        ini = i == 0 or x.s - W[i - 1].e >= 0.5 or W[i - 1].w.strip()[-1:] in ".!?" or W[i - 1].fonte != x.fonte
-        if ini and norm(x.w) in ("cenário", "cenario", "canto") and i + 1 < len(W):
+        if comeco_de_fala(W, i) and norm(x.w) in ("cenário", "cenario", "canto") and i + 1 < len(W):
             v = NUM.get(norm(W[i + 1].w))
             if v:
                 cen.append((x.fonte, x.s, "ABCDE"[v - 1]))
@@ -110,9 +120,10 @@ def segmentar(
         if pula:  # o número depois de "CENÁRIO"
             pula = False
             continue
-        k = VARIANTES.get(norm(x.w))
+        marcador = comeco_de_fala(W, i)
+        k = VARIANTES.get(norm(x.w)) if marcador else None
         trocou_arquivo = i > 0 and W[i - 1].fonte != x.fonte
-        if k or trocou_arquivo or norm(x.w) in CURTO:
+        if k or trocou_arquivo or (marcador and norm(x.w) in CURTO):
             if cur and cur[2]:
                 blocos.append(cur)
             cur = (k, x.e, []) if k else None

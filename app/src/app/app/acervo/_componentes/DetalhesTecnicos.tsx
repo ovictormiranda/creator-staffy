@@ -42,6 +42,7 @@ export function DetalhesTecnicos({ job, brutos, detalhe, aoMarcar, barrados = []
       <summary className="caption">Detalhes técnicos</summary>
       {detalhe ? <p className="caption">{detalhe}</p> : null}
       {job?.motivo ? <p className="caption">Editar de novo: “{job.motivo}”</p> : null}
+      {job ? <p className="caption">{`Custo de IA: US$ ${job.custoIaUsd.toFixed(2).replace(".", ",")}`}</p> : null}
       {job?.log.length ? (
         <ul className="acv-log">
           {job.log.map((l, i) => (

@@ -110,11 +110,12 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
           const aprovados = todos.filter((v) => v.status === "aprovado").length;
           const postados = todos.filter((v) => v.postadoEm).length;
           return (
-            <section key={`${e.sessaoId}:${e.chave}`} className="videos-grupo" aria-label={`${produto}, Edição ${e.numero}`}>
+            <section key={`${e.sessaoId}:${e.chave}`} className="videos-grupo" aria-label={`${produto}, Edição ${e.numero}${e.nivel === "pro_max" ? " · PRO MAX" : ""}`}>
               <header className="videos-grupo-topo">
                 <h2 className="h3">{produto}</h2>
                 <span className="caption">
-                  Edição {e.numero} · {ddmm(e.data)}
+                  Edição {e.numero}
+                  {e.nivel === "pro_max" ? " · PRO MAX" : ""} · {ddmm(e.data)}
                 </span>
               </header>
               <div className="videos-grupo-sub">

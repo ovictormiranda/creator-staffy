@@ -4,7 +4,7 @@ import type { Acervo, BrutoA, JobA, SessaoA, VideoA } from "./tipos";
 
 const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "bruto", produto: "Saia Midí", criadaEm: "2026-12-01T12:00:00Z", teste: false, naLixeira: false, detalhe: "", ...o });
 const bruto = (o: Partial<BrutoA> = {}): BrutoA => ({ id: "b1", sessaoId: "s1", nome: "b.mov", tamanho: 10, duracaoS: 120, status: "enviado", criadoEm: "2026-12-01T12:00:00Z", apagado: false, take: false, ...o });
-const job = (o: Partial<JobA> = {}): JobA => ({ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-01T13:00:00Z", terminadoEm: "2026-12-01T14:00:00Z", motivo: null, log: [], barrados: [], ...o });
+const job = (o: Partial<JobA> = {}): JobA => ({ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-01T13:00:00Z", terminadoEm: "2026-12-01T14:00:00Z", motivo: null, log: [], barrados: [], nivel: "pro", custoIaUsd: 0, ...o });
 const video = (o: Partial<VideoA> = {}): VideoA => ({ id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "pendente", motivo: null, postadoEm: null, headline: "", legenda: "", hashtags: "", temArquivo: true, temCapa: true, criadoEm: "2026-12-01T14:00:00Z", ...o });
 const acervo = (o: Partial<Acervo> = {}): Acervo => ({ sessoes: [], brutos: [], jobs: [], videos: [], ...o });
 

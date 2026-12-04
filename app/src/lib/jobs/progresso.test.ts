@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { progressoDoJob } from "./estado";
+import { ETAPAS, progressoDoJob } from "./estado";
 
 const AGORA = new Date("2026-12-04T15:00:00Z");
 const min = (m: number) => new Date(AGORA.getTime() - m * 60_000).toISOString();
@@ -38,5 +38,14 @@ describe("progressoDoJob", () => {
   });
   it("pronto não aparece", () => {
     expect(progressoDoJob({ status: "pronto", etapa: null }, null, AGORA)).toBeNull();
+  });
+});
+
+describe("etapas do 08c", () => {
+  it("revisar e agente têm nome e entram nas etapas da barra", () => {
+    expect(ETAPAS.revisar).toBe("revisando os cortes");
+    expect(ETAPAS.agente).toBe("editando com a IA");
+    const v = progressoDoJob({ status: "processando", etapa: "agente", progresso: { etapa: "agente", pct: 40 }, iniciadoEm: min(5) }, AGORA, AGORA);
+    expect(v?.etapas.find((e) => e.estado === "atual")?.rotulo).toBe("Editando os vídeos");
   });
 });

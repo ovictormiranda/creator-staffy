@@ -84,7 +84,8 @@ export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, ao
             const ed = eds.at(-1);
             const prog = ultimo ? progressoDoJob({ ...ultimo, prontos: acervo.videos.filter((v) => v.jobId === ultimo.id).length }, sinalEm ? new Date(sinalEm) : null, new Date(agoraIso)) : null;
             let detalhe: string = ROTULO_ESTADO[estado];
-            if (estado === "em_edicao") detalhe = prog?.pct != null ? `Em edição · ${prog.pct}%` : `Em edição · ${prog?.titulo ?? "na fila"}`;
+            const max = ultimo?.nivel === "pro_max" ? " · PRO MAX" : "";
+            if (estado === "em_edicao") detalhe = prog?.pct != null ? `Em edição${max} · ${prog.pct}%` : `Em edição${max} · ${prog?.titulo ?? "na fila"}`;
             return (
               <li key={s.id} aria-label={s.produto} className="acv-item">
                 <div className="acv-item-topo">
@@ -157,6 +158,8 @@ export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, ao
       {reeditando ? (
         <EditarDeNovo
           sessaoId={reeditando}
+          nivelAnterior={acervo.jobs.filter((j) => j.sessaoId === reeditando).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)).at(-1)?.nivel ?? "pro"}
+          brutoS={somaDuracao(acervo.brutos.filter((b) => b.sessaoId === reeditando))}
           aoFechar={() => setReeditando(null)}
           aoPedir={() => {
             const id = reeditando;
@@ -167,4 +170,10 @@ export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, ao
       ) : null}
     </section>
   );
+}
+
+/** 08c: duração somada dos brutos enviados, para o tempo estimado de editar de novo; null se algum não sabe. */
+function somaDuracao(bs: { duracaoS: number | null; status: string }[]): number | null {
+  const ok = bs.filter((b) => b.status === "enviado");
+  return ok.length && ok.every((b) => typeof b.duracaoS === "number") ? ok.reduce((t, b) => t + (b.duracaoS ?? 0), 0) : null;
 }

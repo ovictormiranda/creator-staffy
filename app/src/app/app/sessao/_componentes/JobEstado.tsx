@@ -1,10 +1,13 @@
 "use client";
 
+import type { Nivel } from "@/lib/edicao/niveis";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { progressoDoJob, type JobProgresso } from "@/lib/jobs/estado";
 
 export interface JobDaSessao extends JobProgresso {
+  /** 08c: nível do pedido (só PRO MAX ganha rótulo) */
+  nivel?: Nivel;
   /** Último sinal de vida do worker (ISO) ou null. */
   sinalEm: string | null;
   agoraIso: string;
@@ -26,11 +29,13 @@ export function JobEstado({ job }: { job: JobDaSessao }) {
   }, [andando, router]);
   const v = progressoDoJob(job, job.sinalEm ? new Date(job.sinalEm) : null, new Date(job.agoraIso));
   if (!v) return null;
+  const max = job.nivel === "pro_max" ? <span className="caption prog-nivel">PRO MAX</span> : null;
 
   if (v.pct === null) {
     return (
       <div className={`prog prog-${v.tom}`} role="status">
         <b>{v.titulo}</b>
+        {max}
         {v.linhas.map((l) => (
           <p key={l} className="body-sm">
             {l}
@@ -43,6 +48,7 @@ export function JobEstado({ job }: { job: JobDaSessao }) {
     <div className="prog" role="status">
       <button type="button" className="prog-topo" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
         <b>{v.titulo}</b>
+        {max}
         <span className="prog-pct">{v.pct}%</span>
         <span className="prog-seta" aria-hidden="true">
           {aberto ? "▴" : "▾"}

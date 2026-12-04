@@ -1,3 +1,4 @@
+import type { Nivel } from "@/lib/edicao/niveis";
 import type { Progresso } from "@/lib/jobs/estado";
 
 /** Uma gravação (sessão) como o Acervo a vê. */
@@ -37,6 +38,9 @@ export interface JobA {
   terminadoEm: string | null;
   /** motivo do "editar de novo" */
   motivo: string | null;
+  /** 08c: nível da edição e o custo de IA dela */
+  nivel: Nivel;
+  custoIaUsd: number;
   log: string[];
   barrados: { n: number; motivo: string }[];
 }

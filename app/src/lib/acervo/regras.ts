@@ -1,3 +1,4 @@
+import type { Nivel } from "@/lib/edicao/niveis";
 import { diaDaSemana, somarDias } from "@/lib/agenda/tempo";
 import { MODOS } from "@/lib/preparacao/regras";
 import type { PedidoAvulso } from "@/lib/preparacao/rotas";
@@ -47,6 +48,8 @@ export interface Edicao {
   sessaoId: string;
   data: string;
   videos: VideoA[];
+  /** 08c: nível do pedido que gerou a edição (sem job = sem nível) */
+  nivel?: Nivel;
 }
 
 /** Edições de uma gravação, na ordem: "sem-job" (Edição 1), depois os jobs com vídeo por data de criação. */
@@ -60,7 +63,7 @@ export function edicoes(sessaoId: string, jobs: JobA[], videos: VideoA[]): Edica
   if (sem.length) r.push({ chave: "sem-job", numero: 0, sessaoId, data: sem.map((v) => v.criadoEm).sort()[0], videos: sem });
   for (const j of js) {
     const dela = vs.filter((v) => v.jobId === j.id);
-    if (dela.length) r.push({ chave: j.id, numero: 0, sessaoId, data: j.terminadoEm ?? j.criadoEm, videos: dela });
+    if (dela.length) r.push({ chave: j.id, numero: 0, sessaoId, data: j.terminadoEm ?? j.criadoEm, videos: dela, nivel: j.nivel });
   }
   return r.map((e, i) => ({ ...e, numero: i + 1, videos: [...e.videos].sort((a, b) => a.n - b.n) }));
 }

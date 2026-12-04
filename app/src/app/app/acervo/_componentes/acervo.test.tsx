@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => nav, usePathname: () => "/a
 
 export const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "validado", produto: "Kit 3 t-shirts", criadaEm: "2026-12-03T15:00:00Z", teste: false, naLixeira: false, detalhe: "Montagem: aleatório", ...o });
 export const bruto = (o: Partial<BrutoA> = {}): BrutoA => ({ id: "b1", sessaoId: "s1", nome: "clea_store.MOV", tamanho: 403 * 1024 * 1024, duracaoS: 480, status: "enviado", criadoEm: "2026-12-03T15:00:00Z", apagado: false, take: false, ...o });
-export const job = (o: Partial<JobA> = {}): JobA => ({ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-03T16:27:00Z", terminadoEm: "2026-12-03T16:50:00Z", motivo: null, log: [], barrados: [], ...o });
+export const job = (o: Partial<JobA> = {}): JobA => ({ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-03T16:27:00Z", terminadoEm: "2026-12-03T16:50:00Z", motivo: null, log: [], barrados: [], nivel: "pro", custoIaUsd: 0, ...o });
 export const video = (o: Partial<VideoA> = {}): VideoA => ({ id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "aprovado", motivo: null, postadoEm: null, headline: "Headline 1", legenda: "Vem ver", hashtags: "#kit", temArquivo: true, temCapa: false, criadoEm: "2026-12-03T16:50:00Z", ...o });
 export const dados = (o: Partial<AcervoDados> = {}): AcervoDados => ({ sessoes: [sessao()], brutos: [bruto()], jobs: [job()], videos: [video(), video({ id: "v2", n: 2, status: "reprovado" })], ...o });
 const inicial = (o: Partial<Inicial> = {}): Inicial => ({ parte: "painel", busca: "", filtro: "", sessao: null, periodo: { tipo: "mes", ref: "2026-12-03" }, ...o });
@@ -75,6 +75,14 @@ describe("Brutos (07h)", () => {
     expect(within(l).getByText("Editado")).toBeInTheDocument();
     expect(within(l).getByText("2 vídeos · Edição 2")).toBeInTheDocument();
     expect(within(l).getByRole("link", { name: "Ver resultado" })).toHaveAttribute("href", "/app/acervo?parte=editados&sessao=s1");
+  });
+  it("PRO MAX aparece no andamento e no nível da edição (08c)", () => {
+    abrir(dados({ sessoes: [sessao({ status: "gravado" })], videos: [], jobs: [job({ status: "processando", progresso: { pct: 35 }, terminadoEm: null, nivel: "pro_max" })] }));
+    expect(within(linha("Kit 3 t-shirts")).getByText("Em edição · PRO MAX · 35%")).toBeInTheDocument();
+  });
+  it("custo de IA da edição nos detalhes técnicos (08c)", () => {
+    abrir(dados({ jobs: [job({ custoIaUsd: 3.42 })] }), "operador");
+    expect(screen.getByText("Custo de IA: US$ 3,42")).toBeInTheDocument();
   });
   it("em edição mostra o andamento e o link para a sessão", () => {
     abrir(dados({ sessoes: [sessao({ status: "gravado" })], videos: [], jobs: [job({ status: "processando", progresso: { pct: 45 }, terminadoEm: null })] }));
@@ -172,6 +180,12 @@ describe("Editados (07h)", () => {
     expect(within(e2).getByText("4 vídeos · 2 aprovados · 0 postados")).toBeInTheDocument();
     expect(within(e2).getByRole("link", { name: "Revisar esta edição" })).toHaveAttribute("href", "/app/sessao/s1?edicao=j1");
     expect(screen.getByRole("region", { name: "Kit 3 t-shirts, Edição 1" })).toBeInTheDocument();
+  });
+  it("edição PRO MAX leva o nível no grupo (08c)", () => {
+    const d = duasEdicoes();
+    editados({ ...d, jobs: [d.jobs[0], job({ nivel: "pro_max" })] });
+    expect(screen.getByRole("region", { name: "Kit 3 t-shirts, Edição 2 · PRO MAX" })).toBeInTheDocument();
+    expect(screen.getByText(/Edição 2 · PRO MAX ·/)).toBeInTheDocument();
   });
   it("Não postados mostra só aprovados sem postar", async () => {
     const u = userEvent.setup();

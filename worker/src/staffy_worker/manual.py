@@ -16,6 +16,14 @@ UUID = re.compile(r"^[0-9a-f-]{36}$", re.I)
 MANUAL = "manual"
 
 
+def _para_revisao(banco, sessao_id: str) -> None:
+    """Como o mandar_para_edicao: sessão que não passou do bruto vai para gravado, senão o app abre "envie o bruto"
+    em vez da revisão (a edição veio de fora, o bruto nunca subiu pelo app)."""
+    banco.atualizar(
+        "sessoes", {"id": f"eq.{sessao_id}", "status": "in.(preparando,gravando,bruto)"}, {"status": "gravado"}
+    )
+
+
 class _Vivo:
     """Sinal de vida do worker "manual" (no máximo um por minuto): sem ele, o claim_job devolve o job para a fila."""
 
@@ -83,6 +91,7 @@ def publicar_pasta(
     if job_id:
         status = (banco.ler("jobs", {"id": f"eq.{job_id}", "select": "id,status"}) or [{}])[0].get("status")
         if status == "pronto":
+            _para_revisao(banco, sessao["id"])
             return {"sessao": sessao["id"], "job": job_id, "videos": len(videos), "descartados": 0}
         if status != "processando":  # o worker pegou o job (e deu ajuda): este fica de lado e começa um novo
             banco.atualizar("jobs", {"id": f"eq.{job_id}"}, {"deleted_at": datetime.now(UTC).isoformat()})
@@ -111,4 +120,5 @@ def publicar_pasta(
             },
             {"na_lixeira_em": datetime.now(UTC).isoformat()},
         )
+    _para_revisao(banco, sessao["id"])
     return {"sessao": sessao["id"], "job": job_id, "videos": len(videos), "descartados": descartados}

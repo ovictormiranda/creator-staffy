@@ -154,3 +154,23 @@ def test_publicacao_recusada_nao_fica_calada(tmp_path, pasta):
     with pytest.raises(ErroManual, match="não publicou"):
         publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd", descartar_anterior=True)
     assert b.atualizados == []  # não manda a edição anterior para a lixeira
+
+
+def test_sessao_parada_antes_da_edicao_vai_para_gravado(tmp_path, pasta):
+    """Sessão que nunca recebeu bruto pelo app (status bruto) abriria em "envie o bruto" em vez da revisão."""
+    b = Banco()
+    publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd")
+    assert (
+        "sessoes",
+        {"id": f"eq.{SESSAO['id']}", "status": "in.(preparando,gravando,bruto)"},
+        {"status": "gravado"},
+    ) in b.atualizados
+
+
+def test_rodar_de_novo_num_job_pronto_tambem_acerta_a_sessao(tmp_path, pasta):
+    b = Banco()
+    publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd")
+    b.status_job["job-1"] = "pronto"
+    b.atualizados.clear()
+    publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd")
+    assert [t for t, _, _ in b.atualizados] == ["sessoes"]

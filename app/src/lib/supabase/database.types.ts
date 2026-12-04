@@ -523,6 +523,7 @@ export type Database = {
           created_at: string
           creator_id: string
           custo_ia_usd: number
+          nivel: string
           deleted_at: string | null
           etapa: string | null
           id: string
@@ -545,6 +546,7 @@ export type Database = {
           created_at?: string
           creator_id: string
           custo_ia_usd?: number
+          nivel?: string
           deleted_at?: string | null
           etapa?: string | null
           id?: string
@@ -564,6 +566,7 @@ export type Database = {
           created_at?: string
           creator_id?: string
           custo_ia_usd?: number
+          nivel?: string
           deleted_at?: string | null
           etapa?: string | null
           id?: string
@@ -988,7 +991,7 @@ export type Database = {
         Returns: Json
       }
       mandar_para_edicao: {
-        Args: { p_sessao: string }
+        Args: { p_sessao: string; p_nivel?: string }
         Returns: string
       }
       revisar_video: {
@@ -1004,8 +1007,12 @@ export type Database = {
         Returns: number
       }
       reeditar_sessao: {
-        Args: { p_sessao: string; p_motivo: string }
+        Args: { p_sessao: string; p_motivo: string; p_nivel?: string | null }
         Returns: string
+      }
+      custo_ia_do_mes: {
+        Args: { p_creator: string }
+        Returns: number
       }
       liberar_video: {
         Args: { p_video: string }

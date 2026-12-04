@@ -19,3 +19,14 @@ def test_check_config_sem_env_sai_com_2():
 def test_version(capsys):
     assert main(["version"]) == 0
     assert capsys.readouterr().out.strip() == "0.1.0"
+
+
+def test_publicar_pasta_esta_no_menu(capsys):
+    import pytest
+
+    from staffy_worker.cli import main
+
+    with pytest.raises(SystemExit):
+        main(["publicar-pasta", "--help"])
+    out = capsys.readouterr().out
+    assert "--sessao" in out and "--descartar-anterior" in out

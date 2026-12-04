@@ -23,6 +23,18 @@ class Banco:
         r.raise_for_status()
         return r.json()
 
+    def inserir(self, tabela: str, linha: dict[str, Any]) -> dict:
+        r = self.http.post(f"{self.base}/{tabela}", json=linha, headers={**self.cab, "Prefer": "return=representation"})
+        r.raise_for_status()
+        return r.json()[0]
+
+    def atualizar(self, tabela: str, filtros: dict[str, str], valores: dict[str, Any]) -> int:
+        """PATCH com os filtros do PostgREST; devolve quantas linhas mudaram."""
+        r = self.http.patch(f"{self.base}/{tabela}", params=filtros, json=valores,
+                            headers={**self.cab, "Prefer": "return=representation"})  # fmt: skip
+        r.raise_for_status()
+        return len(r.json())
+
     # fila
     def claim(self, worker: str) -> dict | None:
         r = self.rpc("claim_job", {"p_worker": worker})

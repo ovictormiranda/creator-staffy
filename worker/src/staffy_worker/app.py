@@ -72,4 +72,18 @@ def comando(args, cfg: WorkerConfig) -> int:
         from staffy_worker.referencia import rodar_referencia
 
         return rodar_referencia(args.slug, cfg, deps_reais(cfg, banco), sem_ia=args.sem_ia)
+    if args.comando == "publicar-pasta":
+        from pathlib import Path
+
+        from staffy_worker.manual import ErroManual, publicar_pasta
+
+        r2 = R2(cfg.r2_account_id, cfg.r2_access_key_id, cfg.r2_secret_access_key, cfg.r2_bucket)
+        try:
+            r = publicar_pasta(banco, r2, cfg.work_dir, Path(args.pasta), args.sessao, args.descartar_anterior)
+        except ErroManual as e:
+            print(f"não publiquei: {e}")
+            return 1
+        print(f"publicado: {r['videos']} vídeos na sessão {r['sessao']} (edição {r['job']})")
+        print(f"{r['descartados']} vídeos da edição anterior foram para a lixeira")
+        return 0
     return 2

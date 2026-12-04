@@ -21,4 +21,9 @@ describe("chamarClaude", () => {
     const corpo = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(corpo).toEqual({ model: "claude-haiku-5-5", max_tokens: 900, thinking: { type: "disabled" }, messages: [{ role: "user", content: "p" }] });
   });
+  it("erro HTTP leva o status e a mensagem da Anthropic (sem a chave)", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "k");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "credit balance is too low" } }), { status: 400 })));
+    await expect(chamarClaude("claude-sonnet-5-5", "p", 1000, 900)).rejects.toThrow("IA 400: credit balance is too low");
+  });
 });

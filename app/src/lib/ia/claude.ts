@@ -12,7 +12,7 @@ export function opcoesDoModelo(modelo: string): Record<string, unknown> {
   return {};
 }
 
-/** Uma chamada à Messages API da Anthropic (fetch, sem SDK). Lança em erro HTTP ou tempo esgotado. */
+/** Uma chamada à Messages API da Anthropic (fetch, sem SDK). Lança em erro HTTP (com a mensagem da Anthropic) ou tempo esgotado. */
 export async function chamarClaude(modelo: string, prompt: string, limiteMs: number, maxTokens: number): Promise<string> {
   const { ANTHROPIC_API_KEY } = serverEnvParcial(["ANTHROPIC_API_KEY"]);
   const resp = await fetch("https://api.anthropic.com/v1/messages", {
@@ -21,7 +21,11 @@ export async function chamarClaude(modelo: string, prompt: string, limiteMs: num
     body: JSON.stringify({ model: modelo, max_tokens: maxTokens, ...opcoesDoModelo(modelo), messages: [{ role: "user", content: prompt }] }),
     signal: AbortSignal.timeout(limiteMs),
   });
-  if (!resp.ok) throw new Error(`IA ${resp.status}`);
+  if (!resp.ok) {
+    const erro = (await resp.json().catch(() => null)) as { error?: { message?: unknown } } | null;
+    const msg = typeof erro?.error?.message === "string" ? `: ${erro.error.message.slice(0, 200)}` : "";
+    throw new Error(`IA ${resp.status}${msg}`);
+  }
   const corpo = (await resp.json()) as { content?: { type: string; text?: string }[] };
   return corpo.content?.find((c) => c.type === "text")?.text ?? "";
 }

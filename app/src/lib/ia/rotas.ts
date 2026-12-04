@@ -42,6 +42,8 @@ const KIND = { gancho: "ganchos", cta: "ctas", modulo: "modulos" } as const;
 export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promise<Response> {
   const lido = await lerPedidoJson(req, (tipo === "roteiro" ? esquemas.roteiro : esquemas.item) as z.ZodType<Record<string, string>>);
   if (!lido.ok) return lido.resposta;
+  const t0 = Date.now();
+  let etapa = "preparar";
   try {
     if (!(await deps.usuario())) return json(401, { erro: "sem_login" });
     const creator = await deps.creatorAtual();
@@ -55,11 +57,16 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
       if (await deps.roteiroAtual(produto.id)) return json(200, { ok: true });
       if (!(await deps.registrar(creator.id, "roteiro"))) return json(429, { erro: "limite" });
       const cur = await deps.curadoria(creator.id, produto.nicho);
+      etapa = "chamar";
       const texto = await deps.chamar(deps.modelos.roteiro, promptRoteiro({ nome: produto.nome, nicho: produto.nicho, refs: [], exemplos: cur.exemplos }), LIMITE_ROTEIRO_MS, 8000);
       const conteudo = juntarRoteiroIa(lerJson(texto), produto, cur);
-      if (conteudo.origem !== "ia") return json(502, { erro: "ia" });
+      if (conteudo.origem !== "ia") {
+        deps.log.warn({ evento: "ia_inutil", tipo, tamanho: texto.length, ms: Date.now() - t0 });
+        return json(502, { erro: "ia" });
+      }
+      etapa = "gravar";
       await deps.gravarRoteiro(creator.id, produto.id, "ia", conteudo);
-      deps.log.info({ evento: "ia_roteiro" });
+      deps.log.info({ evento: "ia_roteiro", ms: Date.now() - t0 });
       return json(200, { ok: true });
     }
 
@@ -70,13 +77,14 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
     const kind = KIND[tipo];
     const atuais = kind === "modulos" ? s.modulos.map((m) => m.texto) : s[kind].map((sl) => atual(sl as { hist: { texto: string }[]; i: number }).texto);
     const [cur, edicoes] = await Promise.all([deps.curadoria(creator.id, ctx.roteiro.nicho), deps.edicoesDaDona(creator.id)]);
+    etapa = "chamar";
     const texto = await deps.chamar(deps.modelos.item, promptItem(tipo, { produto: ctx.roteiro, atuais, exemplos: cur.exemplos, edicoes }), LIMITE_ITEM_MS, 1000);
     const lidoIa = (tipo === "gancho" ? itemGancho : itemTexto).safeParse(lerJson(texto));
     if (!lidoIa.success) return json(502, { erro: "ia" });
     deps.log.info({ evento: "ia_item", tipo });
     return json(200, { item: { ...lidoIa.data, origem: "ia" } });
   } catch (e) {
-    deps.log.warn({ evento: "ia_falha", tipo, erro: e instanceof Error ? e.name : String(e) });
+    deps.log.warn({ evento: "ia_falha", tipo, etapa, erro: e instanceof Error ? e.name : "?", mensagem: e instanceof Error ? e.message.slice(0, 300) : String(e), ms: Date.now() - t0 });
     return json(502, { erro: "ia" });
   }
 }

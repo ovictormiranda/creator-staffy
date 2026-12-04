@@ -94,6 +94,22 @@ describe("roteiro", () => {
     expect(vi.mocked(d.chamar).mock.calls[0][2]).toBe(45_000);
     expect(d.registrar).toHaveBeenCalledWith(C, "roteiro");
   });
+  it("falha na chamada → 502 e o log diz a etapa, a mensagem e o tempo", async () => {
+    const d = montar({ resposta: new Error("IA 400: credit balance is too low") });
+    expect((await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d)).status).toBe(502);
+    expect(d.log.warn).toHaveBeenCalledWith(expect.objectContaining({ evento: "ia_falha", tipo: "roteiro", etapa: "chamar", mensagem: "IA 400: credit balance is too low", ms: expect.any(Number) }));
+  });
+  it("falha ao gravar → o log diz a etapa gravar", async () => {
+    const d = montar({ resposta: JSON.stringify({ ganchos: [{ texto: "oi", tipo: "x" }], modulos: ["a"], ctas: ["c"] }) });
+    vi.mocked(d.gravarRoteiro).mockRejectedValueOnce(new Error("não deu para gravar o roteiro"));
+    expect((await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d)).status).toBe(502);
+    expect(d.log.warn).toHaveBeenCalledWith(expect.objectContaining({ etapa: "gravar", mensagem: "não deu para gravar o roteiro" }));
+  });
+  it("resposta que não vira roteiro → log ia_inutil com o tamanho do texto", async () => {
+    const d = montar({ resposta: "nada" });
+    await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d);
+    expect(d.log.warn).toHaveBeenCalledWith(expect.objectContaining({ evento: "ia_inutil", tipo: "roteiro", tamanho: 4 }));
+  });
   it("resposta inútil → 502 sem gravar; produto que já tem roteiro → 200 sem chamar", async () => {
     const d = montar({ resposta: "nada" });
     expect((await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d)).status).toBe(502);

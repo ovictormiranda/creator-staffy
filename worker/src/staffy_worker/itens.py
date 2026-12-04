@@ -18,6 +18,8 @@ class Item:
     texto: str
     k: str | None = None
     origem: Literal["fala", "take"] = "fala"
+    #: 08c: assunto — itens do mesmo grupo nunca entram juntos no mesmo vídeo (revisor ou agente marcam)
+    grp: str | None = None
 
     @property
     def dur(self) -> float:

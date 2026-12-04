@@ -60,7 +60,9 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
     use: Counter = Counter()
     cuse: Counter = Counter()
 
-    def pick(pool, ok, hook=None, longo=False):
+    def pick(pool, ok, hook=None, longo=False, seq=()):
+        usados = {y.grp for y in seq if y.grp}
+        pool = [x for x in pool if not (x.grp and x.grp in usados)] or pool
         c = [x for x in pool if ok(x)] or pool
         if not c:
             return None
@@ -89,14 +91,14 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
             for _ in range(var):
                 last = seq[-1].canto
                 ok = _regra(m, last, alvo)
-                x = pick([y for y in M if y not in seq], ok, h, longo=var == maximo)
+                x = pick([y for y in M if y not in seq], ok, h, longo=var == maximo, seq=seq)
                 if x:
                     seq.append(x)
                     use[x.i] += 1
             for pool in (C,) if TAM.search(h.texto) else (T, C):
                 last = seq[-1].canto
                 ok = _regra(m, last, alvo)
-                x = pick(pool, ok)
+                x = pick(pool, ok, seq=seq)
                 if x:
                     seq.append(x)
                     use[x.i] += 1

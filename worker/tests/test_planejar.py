@@ -58,3 +58,28 @@ def test_referencia_numero_e_forma_dos_videos(ref):
     assert len(v) == len(P)
     forma = lambda seq: "".join(I[i]["tipo"] for i in seq)  # noqa: E731
     assert [forma(x.seq) for x in v] == [forma(p["seq"]) for p in P]
+
+
+def test_mesmo_assunto_nao_entra_duas_vezes_no_video():
+    """Blusa 04/12: ela regravou os módulos nos dois cenários; a mesma fala não pode repetir no vídeo."""
+    xs = []
+    for n, (t, c, txt, g) in enumerate([("G", "A", "Olha essa blusa", None), ("M", "A", "Tem em 3 cores", "cores"),
+                                        ("M", "B", "Vem em três cores", "cores"), ("M", "A", "O tecido é leve", None),
+                                        ("M", "B", "A renda na barra", None), ("F", "A", "Carrinho laranja", None)]):  # fmt: skip
+        xs.append(Item(n, t, c, "b", n * 10.0, n * 10.0 + 5, txt, grp=g))
+    for v in planejar(xs, "aleatorio", 2, 3, "s"):
+        grupos = [xs[i].grp for i in v.seq if xs[i].grp]
+        assert len(grupos) == len(set(grupos)), v
+
+
+def test_cta_da_mesma_loja_do_gancho_fica_de_fora_quando_ha_outro():
+    xs = [Item(0, "G", "A", "b", 0, 5, "Na loja Z custa 200", grp="loja-z"), Item(1, "M", "A", "b", 10, 15, "O tecido é leve"),
+          Item(2, "F", "A", "b", 20, 25, "Corre na loja Z", grp="loja-z"), Item(3, "F", "A", "b", 30, 35, "Carrinho laranja")]  # fmt: skip
+    for v in planejar(xs, "mesmo", 1, 1, "s"):
+        assert 2 not in v.seq and v.seq[-1] == 3
+
+
+def test_item_antigo_sem_grp_continua_lendo():
+    from staffy_worker.itens import de_json
+
+    assert de_json([{"i": 0, "tipo": "G", "canto": "A", "fonte": "b", "s": 0, "e": 1, "texto": "oi"}])[0].grp is None

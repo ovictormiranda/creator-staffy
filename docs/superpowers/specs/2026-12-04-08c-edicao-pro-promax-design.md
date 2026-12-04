@@ -55,9 +55,13 @@ Decisão do Victor (04/12): a creator escolhe o nível ao mandar para edição �
    - duas versões da mesma fala → fica a limpa (sem gagueira, completa);
    - trecho com fala que o Whisper não transcreveu (buraco com voz) → marcado para retranscrever isolado (`tr.py` do protótipo: trecho curto com o modelo grande) e entra;
    - cenário de um item corrigido se estiver claramente errado;
+   - assunto falado em dois módulos seguidos (ex.: tamanhos — "visto 42, peguei P…" + "Mas ela veste do P ao G", regata 04/12) → vira um item só, com o anexo colado logo depois;
+   - tipo do módulo marcado errado pelo plano (ex.: "pega uma numeração maior" lido como tamanhos) → corrigido;
+   - módulo que repete o assunto do gancho do mesmo vídeo → sinalizado para o plano trocar (a regata precisou de 6 trocas);
    - nunca inventa trecho nem muda a ordem da fala dentro de um item.
    Resposta validada (só ids e tempos que existem, dentro do bruto); se falhar, segue com a lista original e anota no log (não derruba o pedido).
-3. Daí em diante, igual ao 08a/08b.
+3. Daí em diante, igual ao 08a/08b, com uma conferência a mais em cada trecho cortado (vale para os dois níveis): nº de amostras de áudio × duração do vídeo. Na regata, um pacote de áudio sobreposto do iPhone fez o 1º gancho sair com 26 s de áudio em 18,7 s de vídeo (desalinho até 250 ms nos vídeos 1–2); se a conferência acusar, o trecho é recortado sem reamostragem assíncrona.
+4. **Guardar o plano:** antes de apagar a pasta do pedido (`limpar`), o worker guarda os `.json` de decisão (itens, plano, respostas do Claude, log) em `trabalho/_planos/<job>/`, por 30 dias. Hoje eles somem ao publicar, o que impediu comparar a edição do app com a do protótipo na regata.
 
 ### PRO MAX (worker + agente)
 - O worker baixa o bruto e transcreve (como hoje) e então entrega a um **agente** (Claude Agent SDK, modelo forte da API) uma pasta de trabalho só daquele pedido com:

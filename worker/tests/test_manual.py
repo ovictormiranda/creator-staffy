@@ -24,9 +24,17 @@ def post(n):
 
 class Banco:
     def __init__(self):
-        self.inseridos, self.atualizados, self.publicados = [], [], []
+        self.inseridos, self.atualizados, self.publicados, self.sinais = [], [], [], []
+        self.status_job = {}
+        self.aceita = True
+
+    def sinal(self, worker, versao):
+        self.sinais.append((worker, len(self.inseridos)))
 
     def ler(self, tabela, params):
+        if tabela == "jobs":
+            jid = params["id"].removeprefix("eq.")
+            return [{"id": jid, "status": self.status_job.get(jid, "processando")}]
         assert tabela == "sessoes"
         return (
             [SESSAO]
@@ -44,7 +52,7 @@ class Banco:
 
     def publicar(self, job, status, videos, resumo):
         self.publicados.append((job, status, videos, resumo))
-        return len(videos)
+        return len(videos) if self.aceita else 0
 
 
 class R2:
@@ -111,3 +119,38 @@ def test_arquivo_faltando_para_antes_de_criar_o_job(tmp_path, pasta):
 def test_sessao_que_nao_existe(tmp_path, pasta):
     with pytest.raises(ErroManual, match="sessão"):
         publicar_pasta(Banco(), R2(), tmp_path / "w", pasta, "xxx")
+
+
+def test_da_sinal_de_vida_antes_do_job_e_durante_o_envio(tmp_path, pasta):
+    """Sem sinal, o claim_job do worker devolve o job 'manual' para a fila e o worker tenta editar sem bruto."""
+    b = Banco()
+    publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd", sinal_s=0)
+    assert b.sinais[0] == ("manual", 0)  # antes de criar o job
+    assert len([s for s in b.sinais if s[1] == 1]) >= 2  # e enquanto sobe os arquivos
+
+
+def test_job_que_saiu_de_processando_vira_um_job_novo(tmp_path, pasta):
+    b, r2 = Banco(), R2()
+    publicar_pasta(b, r2, tmp_path / "w", pasta, "smx5fyl8txsqd")
+    b.status_job["job-1"] = "erro"  # o worker pegou o job e deu "precisa de ajuda"
+    r = publicar_pasta(b, r2, tmp_path / "w", pasta, "smx5fyl8txsqd")
+    assert r["job"] == "job-2" and len(r2.subidos) == 8
+    assert ("jobs", {"id": "eq.job-1"}) in [(t, f) for t, f, _ in b.atualizados]
+    velho = next(v for t, f, v in b.atualizados if t == "jobs")
+    assert "deleted_at" in velho
+
+
+def test_job_ja_pronto_nao_publica_de_novo(tmp_path, pasta):
+    b, r2 = Banco(), R2()
+    publicar_pasta(b, r2, tmp_path / "w", pasta, "smx5fyl8txsqd")
+    b.status_job["job-1"] = "pronto"
+    r = publicar_pasta(b, r2, tmp_path / "w", pasta, "smx5fyl8txsqd")
+    assert r["job"] == "job-1" and len(b.inseridos) == 1 and len(b.publicados) == 1
+
+
+def test_publicacao_recusada_nao_fica_calada(tmp_path, pasta):
+    b = Banco()
+    b.aceita = False
+    with pytest.raises(ErroManual, match="não publicou"):
+        publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd", descartar_anterior=True)
+    assert b.atualizados == []  # não manda a edição anterior para a lixeira

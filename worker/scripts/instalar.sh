@@ -51,7 +51,7 @@ umask 077
 } > "$COPIA"
 chmod 600 "$COPIA"
 
-(cd "$APP" && "$UV" sync -q --frozen && set -a && source "$COPIA" && set +a && "$UV" run --frozen staffy-worker check-config)
+(cd "$APP" && "$UV" sync -q --frozen --reinstall-package staffy-worker && set -a && source "$COPIA" && set +a && "$UV" run --frozen staffy-worker check-config)
 echo "$PLIST" > "$DESTINO"
 # desliga a versão anterior e espera o launchd soltar o serviço (sem isso: "Bootstrap failed: 5: Input/output error")
 launchctl bootout "$ROTULO" 2>/dev/null || true

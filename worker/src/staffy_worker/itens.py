@@ -20,6 +20,8 @@ class Item:
     origem: Literal["fala", "take"] = "fala"
     #: 08c: assunto — itens do mesmo grupo nunca entram juntos no mesmo vídeo (revisor ou agente marcam)
     grp: str | None = None
+    #: 08c: item que cola logo depois deste no vídeo (tamanhos falados em dois módulos); nunca entra sozinho
+    anexo: int | None = None
 
     @property
     def dur(self) -> float:

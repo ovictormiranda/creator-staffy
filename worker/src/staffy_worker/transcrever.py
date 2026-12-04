@@ -74,6 +74,16 @@ def transcrever(
     return out
 
 
+def retranscrever(wav: Path, s: float, e: float, modelo, fonte: str, pasta: Path) -> list[Palavra]:
+    """08c: trecho que o Whisper perdeu na passada inteira, transcrito isolado (como o tr.py do protótipo)."""
+    a, sr = midia.ler_wav(wav)
+    pedaco = a[int(s * sr) : int(e * sr)]
+    segs, _ = modelo.transcribe(pedaco, language="pt", word_timestamps=True, vad_filter=False, beam_size=5,
+                                condition_on_previous_text=False, initial_prompt=PROMPT)  # fmt: skip
+    return [Palavra(w=w.word, s=round(w.start + s, 3), e=round(w.end + s, 3), p=round(w.probability, 2), fonte=fonte)
+            for sg in segs for w in (sg.words or [])]  # fmt: skip
+
+
 def linha_do_tempo(por_fonte: dict[str, list[Palavra]]) -> list[Palavra]:
     """Uma lista só, na ordem dos brutos; cada palavra guarda o arquivo e o tempo dentro dele."""
     return [p for ps in por_fonte.values() for p in ps]

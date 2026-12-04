@@ -56,6 +56,9 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
     T = [x for x in itens if x.tipo == "M" and TAM.search(x.texto)]
     M = [x for x in itens if x.tipo == "M" and x not in T]
     cantos = sorted({x.canto for x in itens})
+    por_i = {x.i: x for x in itens}
+    anexos = {x.anexo for x in itens if x.anexo is not None}
+    H, C, T, M = ([x for x in L if x.i not in anexos] for L in (H, C, T, M))  # anexo só entra colado no dono
     curtos_primeiro = maximo >= 3  # módulos dela são longos (vestido longo, 01/12): no corpo 3–4 prefere os curtos
     use: Counter = Counter()
     cuse: Counter = Counter()
@@ -95,6 +98,9 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
                 if x:
                     seq.append(x)
                     use[x.i] += 1
+                    if x.anexo is not None and x.anexo in por_i and por_i[x.anexo] not in seq:
+                        seq.append(por_i[x.anexo])
+                        use[x.anexo] += 1
             for pool in (C,) if TAM.search(h.texto) else (T, C):
                 last = seq[-1].canto
                 ok = _regra(m, last, alvo)
@@ -102,6 +108,9 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
                 if x:
                     seq.append(x)
                     use[x.i] += 1
+                    if x.anexo is not None and x.anexo in por_i and por_i[x.anexo] not in seq:
+                        seq.append(por_i[x.anexo])
+                        use[x.anexo] += 1
             z = [0]
             for a, b in zip(seq, seq[1:], strict=False):
                 z.append(1 - z[-1] if a.canto == b.canto else 0)

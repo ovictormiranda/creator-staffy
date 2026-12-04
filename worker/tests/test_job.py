@@ -245,3 +245,23 @@ def test_nivel_do_job():
 
     assert nivel_do_job({}) == "pro" and nivel_do_job({"nivel": "x"}) == "pro"
     assert nivel_do_job({"nivel": "pro_max"}) == "pro_max"
+
+
+def test_pro_passa_pelo_revisor_e_soma_o_custo(tmp_path, bruto):
+    banco = Banco([bruto_row("b1", "c/c1/raw/s/b1.mov")])
+    r2 = R2({"c/c1/raw/s/b1.mov": bruto})
+    d = deps(tmp_path, banco, r2, Whisper({"b1": palavras(FALA)}))
+    pedidos = []
+
+    class Revisor:
+        custo_usd = 0.5
+
+        def json(self, p, esquema, imagens=None, max_tokens=800, validar=None):
+            pedidos.append(p)
+            return esquema(descartar=[])
+
+    d.ia_revisor = Revisor()
+    processar_job({**JOB, "nivel": "pro"}, d)
+    status, videos, resumo = banco.publicados[0]
+    assert len(pedidos) == 1 and "revisar" in banco.etapas and status == "pronto"
+    assert resumo["custo_ia_usd"] >= 0.5

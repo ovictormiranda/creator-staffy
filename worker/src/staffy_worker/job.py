@@ -228,7 +228,7 @@ def processar_job(job: dict, deps: Deps) -> None:
     barrados = [{"n": x["n"], "motivo": x["motivo"]} for x in resultados if not x["ok"]]
     resumo = {
         "videos": len(bons), "pedidos": nvid, "barrados": barrados, "avisos": baixado["avisos"] + fluxo.avisos,
-        "custo_ia_usd": round(getattr(deps.ia, "custo_usd", 0.0), 4),
+        "custo_ia_usd": round(getattr(deps.ia, "custo_usd", 0.0) + getattr(deps.ia_revisor, "custo_usd", 0.0), 4),
         "motivo": None if status == "pronto" else f"só {len(bons)} de {nvid} vídeos passaram nas conferências",
     }  # fmt: skip
     prog.etapa("publicar")

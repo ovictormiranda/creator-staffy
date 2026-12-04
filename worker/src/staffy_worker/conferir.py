@@ -61,6 +61,27 @@ def checar_sync(arquivo: Path) -> str | None:
         return "ilegível"
 
 
+def checar_amostras(trecho: Path, tolerancia_s: float = 0.05) -> str | None:
+    """08c: amostras de áudio de verdade (quadros AAC × 1024 / taxa) × duração do vídeo. Pega o trecho com áudio a mais
+    numa linha do tempo menor (pacote sobreposto do iPhone na regata), que o checar_sync não vê."""
+    r = subprocess.run(
+        [midia.FFPROBE, "-v", "error", "-count_packets", "-show_entries",
+         "stream=codec_type,duration,nb_read_packets,sample_rate", "-of", "json", str(trecho)],
+        capture_output=True, text=True,
+    )  # fmt: skip
+    try:
+        ss = json.loads(r.stdout)["streams"]
+        v = next(x for x in ss if x.get("codec_type") == "video")
+        a = next(x for x in ss if x.get("codec_type") == "audio")
+        dv = float(v["duration"])
+        da = int(a["nb_read_packets"]) * 1024 / int(a.get("sample_rate", 48000))
+    except (json.JSONDecodeError, KeyError, StopIteration, ValueError):
+        return f"áudio ilegível no trecho {trecho.name}"
+    if abs(da - dv) > tolerancia_s + 1024 / 48000:
+        return f"áudio fora do vídeo no trecho {trecho.name} ({da:.1f}s × {dv:.1f}s)"
+    return None
+
+
 def _envelope(x: np.ndarray, hop: int) -> np.ndarray:
     n = len(x) // hop
     e = np.sqrt(np.mean(x[: n * hop].reshape(n, hop) ** 2, axis=1))

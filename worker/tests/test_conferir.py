@@ -101,6 +101,7 @@ def test_conferir_pula_palavra(tmp_path, monkeypatch):
 
     chamadas = []
     monkeypatch.setattr(conferir_job.cf, "checar_sync", lambda f: None)
+    monkeypatch.setattr(conferir_job.cf, "checar_amostras", lambda t: None)
     monkeypatch.setattr(conferir_job.cf, "checar_lag", lambda *a, **k: None)
     monkeypatch.setattr(conferir_job.cf, "capa", lambda f, d: d)
     monkeypatch.setattr(conferir_job.cf, "folha_de_contato", lambda f, d: d)
@@ -127,3 +128,22 @@ def test_curto_barrado_nao_derruba_o_principal():
     assert (
         c.decidir_saida([R(1, False, "x"), R(2, True, None), R(3, True, None)], 1, opcionais={2, 3}) == "precisa_ajuda"
     )
+
+
+def _clip(destino, dv, da):
+    import subprocess
+
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=blue:s=360x640:r=30:d={dv}",
+                    "-f", "lavfi", "-i", f"sine=f=440:sample_rate=48000:d={da}", "-c:v", "libx264", "-preset", "ultrafast",
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", str(destino)], check=True)  # fmt: skip
+    return destino
+
+
+def test_amostras_de_audio_batem_com_o_video(tmp_path):
+    assert c.checar_amostras(_clip(tmp_path / "ok.mp4", 4.0, 4.0)) is None
+
+
+def test_amostras_a_mais_no_trecho(tmp_path):
+    """Regata 03/12: 26 s de amostras num trecho de 18,7 s (pacote AAC sobreposto do iPhone)."""
+    m = c.checar_amostras(_clip(tmp_path / "c003.mp4", 4.0, 5.4))
+    assert m and "c003.mp4" in m and "5.4" in m and "4.0" in m

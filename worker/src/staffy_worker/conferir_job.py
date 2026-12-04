@@ -27,6 +27,9 @@ def conferir_videos(
             for t in trechos:
                 motivo = motivo or cf.checar_sync(t)
         if not motivo:
+            for t in trechos:
+                motivo = motivo or cf.checar_amostras(t)
+        if not motivo:
             durs = [duracao_video(t) for t in trechos]
             inicios = list(np.cumsum([0.0, *durs[:-1]]))
             fontes = [(audio[por_i[i].fonte][0], round(por_i[i].s * 30) / 30) for i in v.seq]

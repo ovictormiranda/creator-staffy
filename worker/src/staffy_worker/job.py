@@ -192,7 +192,7 @@ def processar_job(job: dict, deps: Deps) -> None:
                     qs = [midia.salvar_quadro(origens[x.fonte], x.s + x.dur / 2, dq / f"{x.i}.jpg") for x in xs]
                     return decisoes.agrupar_cenarios(deps.ia, qs, n_cen)
 
-                sep = separar_cenarios(fala, n_cen, lambda f, t: midia.quadro(origens[f], t), duvida)
+                sep = separar_cenarios(fala, n_cen, lambda f, t: midia.quadro(origens[f], t), duvida, avisos)
                 por = {x.i: x for x in sep}
                 todos = [por.get(x.i, x) for x in todos]
             energia = {f: midia.energia_db(*audio[f]) for f in {x.fonte for x in todos}}

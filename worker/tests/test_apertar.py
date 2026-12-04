@@ -95,3 +95,31 @@ def test_referencia_bordas_ate_007s_do_corte_dela(ref, tmp_path):
         if abs(o.s - x["s"]) <= 0.07 and abs(o.e - x["e"]) <= 0.07
     )
     assert ok / len(out) >= 0.95, (ok, len(out))
+
+
+def test_claude_falhando_no_desempate_fica_a_separacao_pela_cor():
+    from staffy_worker.erros import ErroIA
+
+    def falha(xs):
+        raise ErroIA("resposta cortada")
+
+    itens = [Item(n, "M", "A", "b", n, n + 0.9, "x") for n in range(4)]
+    cores = [(200, 0, 0), (200, 0, 0), (200, 0, 0), (0, 200, 0)]
+    avisos: list[str] = []
+    out = separar_cenarios(itens, 2, quadros(cores), duvida=falha, avisos=avisos)
+    assert "".join(x.canto for x in out) == "AAAB"
+    assert avisos == ["cenários separados pela cor do fundo (o Claude não respondeu)"]
+
+
+def test_limite_da_resposta_cresce_com_os_quadros(tmp_path):
+    from staffy_worker.decisoes import agrupar_cenarios
+
+    pedidos = []
+
+    class IAFalsa:
+        def json(self, p, esquema, imagens=None, max_tokens=800, validar=None):
+            pedidos.append(max_tokens)
+            return esquema(cenarios=[1] * len(imagens))
+
+    agrupar_cenarios(IAFalsa(), [tmp_path / f"{n}.jpg" for n in range(90)], 2)
+    assert pedidos[0] >= 400 + 8 * 90

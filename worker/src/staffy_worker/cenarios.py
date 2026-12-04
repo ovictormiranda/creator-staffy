@@ -6,6 +6,7 @@ from collections.abc import Callable
 import cv2
 import numpy as np
 
+from staffy_worker.erros import ErroIA
 from staffy_worker.itens import Item
 
 LETRAS = "ABCDEFGHIJ"
@@ -27,6 +28,7 @@ def separar_cenarios(
     n: int,
     quadro: Callable[[str, float], np.ndarray],
     duvida: Callable[[list[Item]], list[str]] | None = None,
+    avisos: list[str] | None = None,
 ) -> list[Item]:
     if n <= 1 or len(itens) < 2:
         return [x.com(canto="A") for x in itens]
@@ -50,7 +52,12 @@ def separar_cenarios(
     ambiguo = bool(np.any((d[:, 1] - d[:, 0]) < 0.1 * d[:, 1]))
     pequeno = min(np.bincount(lab, minlength=n)) < 2
     if (ambiguo or pequeno) and duvida:
-        cantos = duvida(itens)
+        try:
+            cantos = duvida(itens)
+        except ErroIA:  # o Claude é só desempate: sem ele, fica a separação pela cor (não derruba o job)
+            cantos = []
+            if avisos is not None:
+                avisos.append("cenários separados pela cor do fundo (o Claude não respondeu)")
         if len(cantos) == len(itens):
             return [x.com(canto=c) for x, c in zip(itens, cantos, strict=True)]
     ordem: list[int] = []

@@ -65,7 +65,8 @@ def agrupar_cenarios(ia: IA, quadros: list[Path], n: int) -> list[str]:
         "(fundos/lugares diferentes), um de cada vez. Diga o cenário de cada imagem, numerando na ordem em que aparecem (1 = primeiro).\n"
         f'Formato: {{"cenarios": [1, 1, 2, ...]}} com exatamente {len(quadros)} números entre 1 e {n}.'
     )
-    r = ia.json(p, Grupos, imagens=quadros,
+    # ~3 tokens por número + folga para o que o Claude escreve antes do JSON (gravação longa cortava em 800)
+    r = ia.json(p, Grupos, imagens=quadros, max_tokens=400 + 8 * len(quadros),
                 validar=lambda o: None if len(o.cenarios) == len(quadros) and all(1 <= c <= n for c in o.cenarios) else "tamanho ou números errados")  # fmt: skip  # noqa: E501
     return ["ABCDEFGHIJ"[c - 1] for c in r.cenarios]
 

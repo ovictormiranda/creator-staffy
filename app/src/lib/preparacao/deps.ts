@@ -58,18 +58,18 @@ export function depsSessaoReais(): DepsSessao {
       const r = data as unknown as { ok: boolean; updated_at?: string; sessao?: LinhaConflito };
       return r.ok ? { ok: true, updatedAt: String(r.updated_at) } : { ok: false, sessao: r.sessao as LinhaConflito };
     },
-    async mandar(sessaoId) {
+    async mandar(sessaoId, nivel) {
       const supabase = await criarClienteServidor();
-      const { data, error } = await supabase.rpc("mandar_para_edicao", { p_sessao: sessaoId });
+      const { data, error } = await supabase.rpc("mandar_para_edicao", { p_sessao: sessaoId, p_nivel: nivel });
       if (error) {
         if (error.code === "23514") return null;
         throw new Error("não deu para mandar para edição");
       }
       return data;
     },
-    async reeditar(sessaoId, motivo) {
+    async reeditar(sessaoId, motivo, nivel) {
       const supabase = await criarClienteServidor();
-      const { data, error } = await supabase.rpc("reeditar_sessao", { p_sessao: sessaoId, p_motivo: motivo });
+      const { data, error } = await supabase.rpc("reeditar_sessao", { p_sessao: sessaoId, p_motivo: motivo, p_nivel: nivel });
       if (error) {
         const codigo = ERROS_REEDITAR.find((e) => e === error.message);
         if (error.code === "23514" && codigo) return { erro: codigo };

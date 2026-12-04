@@ -1,3 +1,4 @@
+import { NIVEIS_VALIDOS, type Nivel } from "@/lib/edicao/niveis";
 import type { Logger } from "pino";
 import { z } from "zod";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
@@ -44,7 +45,7 @@ export interface DepsSessao {
   preparar(p: Preparar): Promise<string>;
   salvar(p: Salvar): Promise<{ ok: true; updatedAt: string } | { ok: false; sessao: LinhaConflito }>;
   /** mandar_para_edicao; null quando o banco recusa (sem bruto pronto, etapa errada). */
-  mandar(sessaoId: string): Promise<string | null>;
+  mandar(sessaoId: string, nivel: Nivel): Promise<string | null>;
   editado(jobId: string): Promise<void>;
   /** Nome do produto, lido com o RLS (null se não aparece). */
   nomeDoProduto(id: string): Promise<string | null>;
@@ -56,7 +57,7 @@ export interface DepsSessao {
   /** 07c2: manda um bruto enviado para a lixeira; false se não achou. */
   paraLixeira(brutoId: string): Promise<boolean>;
   /** 07h: "editar de novo" — nova edição da sessão com o motivo; erro = recusa do banco. */
-  reeditar(sessaoId: string, motivo: string): Promise<{ jobId: string } | { erro: ErroReeditar }>;
+  reeditar(sessaoId: string, motivo: string, nivel: Nivel | null): Promise<{ jobId: string } | { erro: ErroReeditar }>;
   log: Pick<Logger, "info" | "warn" | "error">;
 }
 export interface BrutoDaSessao {
@@ -105,7 +106,7 @@ const esquemas = {
       )
       .max(500),
   }),
-  mandar: z.object({ id }),
+  mandar: z.object({ id, nivel: z.enum(NIVEIS_VALIDOS).default("pro") }),
   editado: z.object({ jobId: id }),
   avulso: z
     .object({
@@ -121,7 +122,7 @@ const esquemas = {
   brutos: z.object({ id }),
   boa: z.object({ brutoId: id, boa: z.boolean() }),
   lixeira: z.object({ brutoId: id }),
-  reeditar: z.object({ id, motivo: z.string().trim().min(3).max(500) }),
+  reeditar: z.object({ id, motivo: z.string().trim().min(3).max(500), nivel: z.enum(NIVEIS_VALIDOS).optional() }),
 };
 
 /**
@@ -154,14 +155,15 @@ export async function tratarSessao(acao: AcaoSessao, req: Request, deps: DepsSes
       return (await deps.paraLixeira((lido.dados as { brutoId: string }).brutoId)) ? json(200, { ok: true }) : json(404, { erro: "nao_encontrado" });
     }
     if (acao === "mandar") {
-      const jobId = await deps.mandar((lido.dados as { id: string }).id);
+      const m = lido.dados as { id: string; nivel: Nivel };
+      const jobId = await deps.mandar(m.id, m.nivel);
       if (!jobId) return json(409, { erro: "sem_bruto" });
       deps.log.info({ evento: "sessao_mandada" });
       return json(200, { jobId });
     }
     if (acao === "reeditar") {
-      const d = lido.dados as { id: string; motivo: string };
-      const r = await deps.reeditar(d.id, d.motivo);
+      const d = lido.dados as { id: string; motivo: string; nivel?: Nivel };
+      const r = await deps.reeditar(d.id, d.motivo, d.nivel ?? null);
       if ("erro" in r) return json(409, { erro: r.erro });
       deps.log.info({ evento: "sessao_reeditada" });
       return json(200, { jobId: r.jobId });

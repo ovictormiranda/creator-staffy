@@ -176,13 +176,30 @@ describe("takes do 07c2", () => {
   });
 });
 
+describe("nível da edição (08c)", () => {
+  it("mandar leva o nível; sem nível = pro; nível desconhecido → 400", async () => {
+    const d = montar();
+    expect((await tratarSessao("mandar", pedido("mandar", { id: S, nivel: "pro_max" }), d)).status).toBe(200);
+    expect(d.mandar).toHaveBeenCalledWith(S, "pro_max");
+    const e = montar();
+    await tratarSessao("mandar", pedido("mandar", { id: S }), e);
+    expect(e.mandar).toHaveBeenCalledWith(S, "pro");
+    expect((await tratarSessao("mandar", pedido("mandar", { id: S, nivel: "x" }), montar())).status).toBe(400);
+  });
+  it("reeditar leva o nível quando ela escolhe", async () => {
+    const d = montar();
+    await tratarSessao("reeditar", pedido("reeditar", { id: S, motivo: "cortes ruins", nivel: "pro" }), d);
+    expect(d.reeditar).toHaveBeenCalledWith(S, "cortes ruins", "pro");
+  });
+});
+
 describe("reeditar (07h)", () => {
   it("cria a nova edição com o motivo sem espaços nas pontas", async () => {
     const d = montar();
     const r = await tratarSessao("reeditar", pedido("reeditar", { id: S, motivo: "  cortes ruins  " }), d);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ jobId: "job-2" });
-    expect(d.reeditar).toHaveBeenCalledWith(S, "cortes ruins");
+    expect(d.reeditar).toHaveBeenCalledWith(S, "cortes ruins", null);
   });
   it("recusa do banco vira 409 com o código", async () => {
     const r = await tratarSessao("reeditar", pedido("reeditar", { id: S, motivo: "cortes ruins" }), montar({ reeditar: { erro: "bruto_apagado" } }));

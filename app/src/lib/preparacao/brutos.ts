@@ -1,4 +1,5 @@
 // Cliente das ações da sessão ligadas ao bruto (lista, mandar para edição, tirar da lista).
+import type { Nivel } from "@/lib/edicao/niveis";
 import type { BrutoDaSessao } from "./rotas";
 
 const post = (url: string, corpo: unknown) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
@@ -9,9 +10,9 @@ export async function listarBrutos(sessaoId: string): Promise<BrutoDaSessao[]> {
   return ((await r.json()) as { brutos?: BrutoDaSessao[] }).brutos ?? [];
 }
 
-export async function mandarParaEdicao(sessaoId: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+export async function mandarParaEdicao(sessaoId: string, nivel: Nivel = "pro"): Promise<{ ok: true } | { ok: false; mensagem: string }> {
   try {
-    const r = await post("/api/sessao/mandar", { id: sessaoId });
+    const r = await post("/api/sessao/mandar", { id: sessaoId, nivel });
     if (r.ok) return { ok: true };
     if (r.status === 409) return { ok: false, mensagem: "Termine de enviar os arquivos antes de mandar." };
   } catch {

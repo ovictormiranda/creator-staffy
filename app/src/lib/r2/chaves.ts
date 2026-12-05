@@ -13,27 +13,53 @@ export function extensaoDeVideo(nome: string): "mov" | "mp4" | null {
   return ext === "mov" || ext === "mp4" ? ext : null;
 }
 
-export function chaveBruto(creatorId: string, sessaoId: string, brutoId: string, nome: string): string {
+export function chaveBruto(
+  creatorId: string,
+  sessaoId: string,
+  brutoId: string,
+  nome: string,
+): string {
   const ext = extensaoDeVideo(nome);
   if (!ext) throw new Error("extensão de vídeo não aceita");
   return `c/${id(creatorId)}/raw/${id(sessaoId)}/${id(brutoId)}.${ext}`;
 }
 
-export function chaveFinal(creatorId: string, sessaoId: string, videoId: string): string {
+export function chaveFinal(
+  creatorId: string,
+  sessaoId: string,
+  videoId: string,
+): string {
   return `c/${id(creatorId)}/final/${id(sessaoId)}/${id(videoId)}.mp4`;
 }
 
-export function chaveCapa(creatorId: string, sessaoId: string, videoId: string): string {
+export function chaveCapa(
+  creatorId: string,
+  sessaoId: string,
+  videoId: string,
+): string {
   return `c/${id(creatorId)}/capas/${id(sessaoId)}/${id(videoId)}.jpg`;
+}
+
+/** 09: foto do produto enviada por ela. */
+export function chaveFotoProduto(
+  creatorId: string,
+  produtoId: string,
+  fotoId: string,
+): string {
+  return `c/${id(creatorId)}/produtos/${id(produtoId)}/${id(fotoId)}.jpg`;
 }
 
 /** Valor do Content-Disposition para baixar com o nome dado (RFC 6266 + RFC 5987). */
 export function nomeDeDownload(nome: string): string {
-  const limpo = nome.replace(/[\u0000-\u001f\u007f]/g, "").trim() || "video.mp4";
+  const limpo =
+    nome.replace(/[\u0000-\u001f\u007f]/g, "").trim() || "video.mp4";
   const ascii = limpo
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^A-Za-z0-9 ._()-]/g, "_");
-  const utf8 = encodeURIComponent(limpo).replace(/['()*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  const utf8 = encodeURIComponent(limpo).replace(
+    /['()*!]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
   return `attachment; filename="${ascii}"; filename*=UTF-8''${utf8}`;
 }

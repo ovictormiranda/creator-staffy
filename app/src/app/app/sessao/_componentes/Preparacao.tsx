@@ -21,6 +21,7 @@ import { RoteiroGravacao } from "./RoteiroGravacao";
 import { GravarPeloApp } from "./gravar/GravarPeloApp";
 import { Revisao } from "./revisao/Revisao";
 import { SeletorEdicao } from "./revisao/SeletorEdicao";
+import { EdicaoNova } from "./EdicaoNova";
 import type { JobDaSessao } from "./JobEstado";
 
 export interface ProdutoPrep {
@@ -112,9 +113,10 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
 
   const avisar = (a: string | undefined) => a && setAviso(a);
   const st = sessao.status;
-  // 07h: re-edição andando tem prioridade sobre a revisão da edição anterior
-  // …e uma re-edição que parou sem vídeo (ajuda/erro) mostra a ajuda, não a revisão da edição anterior
+  // Edição mais nova sem vídeo pronto (na fila, editando, ou parada sem vídeo). 12: se já há vídeos de uma edição
+  // anterior, a revisão continua e essa edição aparece num bloco próprio; sem vídeo nenhum, a tela de "mandado".
   const andando = !!job && (job.status === "na_fila" || job.status === "processando" || ((job.status === "precisa_ajuda" || job.status === "erro") && !job.prontos));
+  const temRevisao = st === "validando" || st === "validado" || (st === "gravado" && videos.length > 0);
   const comCronometro = (st === "preparando" || st === "gravando") && !(podeEditar && jeitoDeste === 1);
 
   return (
@@ -166,8 +168,9 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
           adicionando={adicionando}
           aoConcluirAdicao={() => setAdicionando(false)}
         />
-      ) : !andando && (st === "validando" || st === "validado" || (st === "gravado" && videos.length)) ? (
+      ) : temRevisao ? (
         <>
+          {andando && job ? <EdicaoNova job={job} numero={edicoes.length + (job.prontos ? 0 : 1)} detalhes={detalhes} /> : null}
           <SeletorEdicao edicoes={edicoes} atual={edicaoAtual} />
           <Revisao sessao={sessao} videos={videos} podeEditar={podeEditar} aoMudarEtapa={() => void recarregar()} />
         </>

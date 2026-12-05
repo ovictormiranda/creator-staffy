@@ -86,17 +86,26 @@ describe("re-edição (07h)", () => {
   const job = { status: "processando", etapa: "montar", progresso: { pct: 40 }, iniciadoEm: new Date().toISOString(), proximaEm: null, prontos: 0, sinalEm: new Date().toISOString(), agoraIso: new Date().toISOString() };
   const videos = [{ id: "v1", n: 1, nome: null, status: "aprovado" as const, motivo: null, fala: null, duracaoS: 20, temArquivo: true, temCapa: false, textos: {} }];
   const detalhes = { job: null, brutos: [], detalhe: "Montagem: aleatório" };
-  it("com a Edição 2 andando, mostra a barra e não a revisão da Edição 1", () => {
-    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={videos} job={job} />);
-    expect(screen.getByText("Editando seus vídeos")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Iniciar revisão" })).not.toBeInTheDocument();
+  const edicoes = [{ chave: "j1", numero: 1 }];
+  it("12: com a Edição 2 andando, a revisão da Edição 1 continua e a Edição 2 vem num bloco separado", () => {
+    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={videos} job={{ ...job, nivel: "pro_max" }} edicoes={edicoes} edicaoAtual="j1" />);
+    const bloco = screen.getByRole("region", { name: "Edição 2 · PRO MAX" });
+    expect(within(bloco).getByText("Editando seus vídeos")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Iniciar revisão" })).toBeInTheDocument();
   });
-  it("Edição 2 parou sem vídeo: mostra a ajuda, não a revisão da Edição 1", () => {
+  it("12: Edição 2 parou sem vídeo: a ajuda fica no bloco dela e a revisão da Edição 1 continua", () => {
+    const ajuda = { ...job, status: "precisa_ajuda", prontos: 0, nivel: "pro_max" as const };
+    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={videos} job={ajuda} detalhes={detalhes} edicoes={edicoes} edicaoAtual="j1" />);
+    const bloco = screen.getByRole("region", { name: "Edição 2 · PRO MAX" });
+    expect(within(bloco).getByText("Precisa de ajuda")).toBeInTheDocument();
+    expect(within(bloco).getByText("Detalhes técnicos")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Iniciar revisão" })).toBeInTheDocument();
+  });
+  it("12: sem edição anterior com vídeo, a primeira edição parada continua na tela inteira de ajuda", () => {
     const ajuda = { ...job, status: "precisa_ajuda", prontos: 0 };
-    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={videos} job={ajuda} detalhes={detalhes} />);
-    expect(screen.getByText("Precisa de ajuda")).toBeInTheDocument();
-    expect(screen.getByText("Detalhes técnicos")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Iniciar revisão" })).not.toBeInTheDocument();
+    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={[]} job={ajuda} detalhes={detalhes} />);
+    expect(screen.getByRole("heading", { name: "Mandado para edição" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /Edição 2/ })).toBeNull();
   });
   it("detalhes técnicos só quando vierem (operador)", () => {
     const { unmount } = render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={[]} job={job} detalhes={detalhes} />);

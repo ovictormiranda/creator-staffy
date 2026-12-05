@@ -60,6 +60,14 @@ const props = (x: Partial<Dados> = {}, podeEditar = true) => ({
   fotosFalharam: 0,
 });
 
+describe("12: edição nova sem vídeo", () => {
+  it("mostra a situação no lugar da contagem e o botão Ver", () => {
+    render(<PaginaProduto {...props({ edicoes: [{ chave: "j2", titulo: "Sessão 1 de Regata · PRO MAX", enviadaEm: "2026-12-05T10:00:00Z", videos: 0, revisados: 0, situacao: "precisou de ajuda", botao: "Ver", href: "/app/sessao/s1" }] })} />);
+    expect(screen.getByText("05/12 · precisou de ajuda")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver" })).toHaveAttribute("href", "/app/sessao/s1");
+  });
+});
+
 describe("11: fotos do produto", () => {
   beforeEach(() => (refresh.mockClear(), vi.unstubAllGlobals()));
   it("avisa as fotos que não subiram", () => {

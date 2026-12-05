@@ -1,6 +1,13 @@
 // Produto novo: nichos, parecidos pelo nome e slug (sem dependências de servidor, usado também na tela).
 
-export const NICHOS = ["Moda", "Beleza", "Fitness"] as const;
+export const NICHOS = ["Moda", "Beleza", "Fitness", "Casa", "Livros", "Outro"] as const;
+
+/** Módulo de tamanhos obrigatório só em roupa (09). */
+export const temTamanhos = (nicho: string) => nicho === "Moda" || nicho === "Fitness";
+
+const LETRA: Record<string, string> = { Moda: "M", Beleza: "B", Fitness: "F" };
+/** Letra do nicho no banco de ganchos; "" (nicho sem banco próprio) aceita todos os ganchos. */
+export const letraDoNicho = (nicho: string) => LETRA[nicho] ?? "";
 
 const semAcento = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const PARAR = new Set(["com", "sem", "para", "pra", "dos", "das", "que", "kit", "feminina", "feminino"]);

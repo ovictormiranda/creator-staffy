@@ -72,7 +72,7 @@ describe("produto novo", () => {
   });
   it("nome curto ou nicho fora da lista → 400; mentora → 403", async () => {
     expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "ab", nicho: "Moda" }), montar())).status).toBe(400);
-    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Casa" }), montar())).status).toBe(400);
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Pets" }), montar())).status).toBe(400);
     expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Moda" }), montar({ papel: "mentora" }))).status).toBe(403);
   });
 });

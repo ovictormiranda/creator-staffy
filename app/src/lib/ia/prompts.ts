@@ -1,6 +1,7 @@
 // Prompts da ✨ IA, portados do protótipo (gerarIA e gerarRoteiro, app.js:101-111 e 653-660). Montados só no
 // servidor: o navegador nunca manda texto de prompt.
 import { z } from "zod";
+import { temTamanhos } from "@/lib/preparacao/produtos";
 import type { Curadoria, RoteiroProduto } from "@/lib/preparacao/tipos";
 
 export type TipoItem = "gancho" | "modulo" | "cta";
@@ -65,7 +66,7 @@ export function promptRoteiro(c: ContextoRoteiro): string {
     "\n\nGanchos virais do nicho (estrutura de referência — ADAPTE, nunca copie):\n" + ex +
     "\n\nMonte o roteiro com fatos plausíveis do produto; quando não souber um dado (preço, tecido, tamanho, tom), use [colchetes] pra ela preencher.\n" +
     'Responda só JSON:\n{"nome":"nome curto do produto","substantivo":"como ela chamaria o produto na fala, ex: essa blusa","contexto":["3 a 4 dicas curtas do que funciona pra esse produto"],"ganchos":[16 itens {"tipo":"…","texto":"fala de até ~20 palavras","headline":"até 8 palavras","acao":"ação de câmera"}],"modulos":[14 itens "Atributo: \\"fala\\""],"ctas":[6 frases curtas],"curtos":[6 ideias de vídeos de 6–9s só com música]}' +
-    (c.nicho !== "Beleza" ? "\nOs módulos são atributos do corpo do vídeo; NÃO inclua tamanhos (eu adiciono)." : "")
+    (temTamanhos(c.nicho) ? "\nOs módulos são atributos do corpo do vídeo; NÃO inclua tamanhos (eu adiciono)." : "")
   );
 }
 

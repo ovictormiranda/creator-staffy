@@ -34,6 +34,8 @@ describe("promptRoteiro", () => {
     expect(p).toContain('"ganchos":[16 itens');
     expect(p).toContain("NÃO inclua tamanhos");
     expect(promptRoteiro({ nome: "Batom", nicho: "Beleza", exemplos, refs: [] })).not.toContain("NÃO inclua tamanhos");
+    expect(promptRoteiro({ nome: "Devocional", nicho: "Livros", exemplos, refs: [] })).not.toContain("NÃO inclua tamanhos");
+    expect(promptRoteiro({ nome: "Legging", nicho: "Fitness", exemplos, refs: [] })).toContain("NÃO inclua tamanhos");
   });
 });
 

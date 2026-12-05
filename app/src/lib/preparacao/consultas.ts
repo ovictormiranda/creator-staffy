@@ -1,9 +1,9 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { normalizarRoteiro } from "./roteiro";
+import { letraDoNicho } from "./produtos";
 import type { Curadoria, Formato, RoteiroProduto, Template } from "./tipos";
 
-const LETRA: Record<string, string> = { Moda: "M", Beleza: "B", Fitness: "F" };
 
 /** Roteiro mais recente do produto (lido com o RLS), no formato do protótipo. */
 export async function roteiroAtual(produtoId: string): Promise<{ id: string; conteudo: RoteiroProduto } | null> {
@@ -31,7 +31,7 @@ export async function curadoria(creatorId: string, nicho: string): Promise<Curad
   const linhas = [...porChave.values()];
   const de = (tipo: string) => linhas.filter((r) => r.tipo === tipo);
   const lista = (v: unknown) => (Array.isArray(v) ? v : []);
-  const letra = LETRA[nicho] ?? "M";
+  const letra = letraDoNicho(nicho);
   const ordem = (a: { chave: string }, b: { chave: string }) => Number(a.chave) - Number(b.chave) || a.chave.localeCompare(b.chave);
   return {
     exemplos: lista(de("exemplo").find((r) => r.chave === nicho)?.dados),

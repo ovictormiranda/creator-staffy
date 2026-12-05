@@ -159,3 +159,20 @@
 .prod-novo-fotos .label { flex-basis: 100%; }
 .prod-novo-fotos button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12px; color: inherit; }
 .prod-novo-botoes { flex-wrap: wrap; }
+
+/* 09: faixa da etapa, filtros em pílulas e a caixa da Curadoria do Estúdio */
+.faixa-etapa {
+.faixa-etapa li {
+.faixa-etapa li.feita {
+.faixa-etapa li.atual {
+.produtos-filtros {
+.produtos-filtro {
+.produtos-filtro[aria-pressed="true"] {
+.curadoria-faixa { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; padding: 0; margin: 0 0 var(--space-2); }
+.curadoria-faixa li { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--fill-subtle); }
+.curadoria-caixa { list-style: none; margin: var(--space-2) 0; padding: 0; max-height: 476px; overflow-y: auto; overscroll-behavior: contain; }
+.curadoria-linha { display: flex; width: 100%; gap: var(--space-2); align-items: center; justify-content: space-between; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; text-align: left; }
+.curadoria-linha-txt { display: grid; gap: 2px; min-width: 0; }
+.curadoria-fim { height: 1px; }
+.curadoria-vazio { color: var(--muted); }
+.folha-etapa { display: grid; gap: var(--space-2); }

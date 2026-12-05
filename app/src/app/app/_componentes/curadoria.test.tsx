@@ -1,0 +1,74 @@
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ResumoSessao } from "@/lib/produtos/etapas";
+import { CuradoriaEstudio } from "./CuradoriaEstudio";
+
+let observado: ((e: { isIntersecting: boolean }[]) => void) | null = null;
+class IOFalso {
+  constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+    observado = cb;
+  }
+  observe() {}
+  disconnect() {}
+}
+
+const s = (i: number, x: Partial<ResumoSessao> = {}): ResumoSessao => ({
+  id: `s${i}`, produtoId: "p1", status: "gravando", criadaEm: `2026-11-${String(10 + (i % 18)).padStart(2, "0")}T12:00:00Z`, teste: false, naLixeira: false, tipo: "normal",
+  andando: false, total: 0, pendentes: 0, aprovados: 0, postados: 0, ganchos: 16, ganchosFeitos: 4, ...x,
+});
+const nomes = { p1: "Regata" };
+
+describe("Curadoria no Estúdio (09)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("IntersectionObserver", IOFalso);
+    observado = null;
+  });
+  it("título, contagem por etapa e o filtro Andando escondendo os finalizados", () => {
+    const xs = [s(1, { status: "preparando" }), s(2, { status: "validado", total: 30, aprovados: 28, postados: 25 }), s(3, { status: "validando", total: 30, pendentes: 30 })];
+    render(<CuradoriaEstudio resumos={xs} nomes={nomes} />);
+    expect(screen.getByRole("heading", { name: "Curadoria" })).toBeInTheDocument();
+    const faixa = screen.getByRole("list", { name: "Por etapa" });
+    expect(within(faixa).getByText("Curadoria · 1")).toBeInTheDocument();
+    expect(within(faixa).getByText("Revisão · 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Andando" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(2);
+    expect(screen.getByText("30 vídeos · 0 revisados")).toBeInTheDocument();
+  });
+  it("Finalizados mostra o placar na linha", async () => {
+    render(<CuradoriaEstudio resumos={[s(2, { status: "validado", total: 30, aprovados: 28, postados: 25 })]} nomes={nomes} />);
+    await userEvent.click(screen.getByRole("button", { name: "Finalizados" }));
+    expect(screen.getByText("30 · 28 aprov. · 25 post. · faltam 3")).toBeInTheDocument();
+  });
+  it("mostra 20 e carrega mais 20 quando chega no fim da caixa", () => {
+    render(<CuradoriaEstudio resumos={Array.from({ length: 45 }, (_, i) => s(i))} nomes={nomes} />);
+    expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(20);
+    act(() => observado!([{ isIntersecting: true }]));
+    expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(40);
+    act(() => observado!([{ isIntersecting: true }]));
+    expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(45);
+  });
+  it.each([
+    [{ status: "preparando" }, "Continuar curadoria", "/app/sessao/s1"],
+    [{ status: "gravando" }, "Gravar", "/app/sessao/s1"],
+    [{ status: "bruto" }, "Enviar o bruto", "/app/sessao/s1"],
+    [{ status: "gravado", andando: true }, "Ver andamento da edição", "/app/sessao/s1"],
+    [{ status: "validando", total: 3, pendentes: 2 }, "Revisar", "/app/sessao/s1"],
+    [{ status: "validado", total: 3, aprovados: 3, postados: 1 }, "Postar", "/app/acervo?parte=editados&sessao=s1&filtro=nao_postados"],
+    [{ status: "validado", total: 3, aprovados: 3, postados: 3 }, "Ver vídeos", "/app/acervo?parte=editados&sessao=s1"],
+  ] as const)("folha de %o: %s", async (x, botao, href) => {
+    render(<CuradoriaEstudio resumos={[s(1, x)]} nomes={nomes} />);
+    await userEvent.click(screen.getByRole("button", { name: "Todos" }));
+    await userEvent.click(screen.getByRole("button", { name: /Regata/ }));
+    const folha = screen.getByRole("dialog");
+    expect(within(folha).getByRole("list", { name: "Etapa" })).toBeInTheDocument();
+    expect(within(folha).getByRole("link", { name: botao })).toHaveAttribute("href", href);
+    expect(within(folha).getByRole("link", { name: "Ver produto" })).toHaveAttribute("href", "/app/produtos/p1");
+  });
+  it("sessões de teste só com a chave ligada", async () => {
+    render(<CuradoriaEstudio resumos={[s(1), s(2, { teste: true })]} nomes={nomes} />);
+    expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("switch", { name: "Mostrar sessões de teste" }));
+    expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(2);
+  });
+});

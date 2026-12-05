@@ -35,7 +35,6 @@
 .produto-placar {
   margin: var(--space-3) 0 var(--space-2);
 }
-.faixa-etapa {
   list-style: none;
   display: flex;
   gap: 6px;
@@ -43,17 +42,14 @@
   margin: var(--space-2) 0 var(--space-3);
   flex-wrap: wrap;
 }
-.faixa-etapa li {
   font-size: 12px;
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
   color: var(--muted);
 }
-.faixa-etapa li.feita {
   color: inherit;
 }
-.faixa-etapa li.atual {
   background: var(--ink);
   color: var(--paper, #fff);
   border-color: var(--ink);

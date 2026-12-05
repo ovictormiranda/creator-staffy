@@ -8,24 +8,24 @@
 .gravar-rec::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
 .gravar-aviso { position: absolute; left: 12px; right: 12px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 160px); z-index: 3; background: #0c0a26e6; padding: 10px 12px; border-radius: 14px; font-size: 13px; }
 .gravar-base { position: absolute; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); display: flex; justify-content: space-around; align-items: center; z-index: 3; }
-.gravar-base > button:not(.gravar-botao) { min-width: 88px; min-height: 44px; border-radius: 99px; border: 0; background: #0009; color: #fff; font: 600 13px/1 inherit; }
+.gravar-base > button:not(.gravar-botao) { min-width: 88px; min-height: 44px; border-radius: 99px; border: 0; background: #0009; color: #fff; font-weight: 600; font-size: 13px; line-height: 1; font-family: inherit; }
 .gravar-botao { width: 76px; height: 76px; border-radius: 50%; border: 4px solid #fff; background: transparent; display: grid; place-items: center; padding: 0; }
 .gravar-botao::after { content: ""; width: 58px; height: 58px; border-radius: 50%; background: #ff3b30; transition: all .15s; }
 .gravar-botao[aria-pressed="true"]::after { width: 28px; height: 28px; border-radius: 8px; }
 
 .bloco { position: absolute; z-index: 4; width: min(94%, 520px); border-radius: 22px; padding: 10px 12px 12px; background: #0c0a26cc; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; }
-.bloco-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: #cfcde3; cursor: grab; padding-bottom: 4px; }
-.bloco-modo { display: inline-flex; gap: 4px; }
-.bloco-modo button, .tele-ctl button { min-height: 36px; min-width: 36px; border: 0; border-radius: 10px; background: #ffffff1f; color: #fff; font: 600 12px/1 inherit; padding: 0 10px; }
+.bloco-topo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #cfcde3; cursor: grab; padding-bottom: 4px; }
+.bloco-modo { display: inline-flex; gap: 12px; }
+.bloco-modo button, .tele-ctl button { min-height: 44px; min-width: 44px; border: 0; border-radius: 10px; background: #ffffff1f; color: #fff; font-weight: 600; font-size: 12px; line-height: 1; font-family: inherit; padding: 0 10px; }
 .bloco-modo button[aria-pressed="true"] { background: #d8ff3d; color: #0c0a26; }
-.bloco-fala { font: 600 calc(clamp(18px, 5vw, 24px) * var(--bloco-escala, 1))/1.28 inherit; margin: 6px 0 4px; }
+.bloco-fala { font-weight: 600; font-size: calc(clamp(18px, 5vw, 24px) * var(--bloco-escala, 1)); line-height: 1.28; font-family: inherit; margin: 6px 0 4px; }
 .bloco-acao { font-size: 13px; color: #cfcde3; margin: 0 0 8px; }
-.tele-janela { height: 7.5em; overflow: hidden; font: 600 calc(clamp(18px, 5vw, 24px) * var(--bloco-escala, 1))/1.35 inherit; margin: 6px 0; mask-image: linear-gradient(#000 70%, transparent); }
+.tele-janela { height: 7.5em; overflow: hidden; font-weight: 600; font-size: calc(clamp(18px, 5vw, 24px) * var(--bloco-escala, 1)); line-height: 1.35; font-family: inherit; margin: 6px 0; mask-image: linear-gradient(#000 70%, transparent); }
 .tele-rolo { will-change: transform; }
 .tele-ctl { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
 .tele-rotulo { font-size: 12px; color: #cfcde3; }
 .bloco-lupas { display: inline-flex; gap: 12px; }
-.bloco-lupas button { min-height: 44px; min-width: 44px; border: 0; border-radius: 12px; background: #ffffff1f; color: #fff; font: 600 14px/1 inherit; }
+.bloco-lupas button { min-height: 44px; min-width: 44px; border: 0; border-radius: 12px; background: #ffffff1f; color: #fff; font-weight: 600; font-size: 14px; line-height: 1; font-family: inherit; }
 .bloco-lupas button:disabled { opacity: .35; }
 
 .folha { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--paper, #fff); color: var(--ink, #0c0a26); border-radius: 24px 24px 0 0; padding: 18px 16px max(22px, env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #0006; display: grid; gap: 10px; }
@@ -40,7 +40,7 @@
 /* 10: cenário no topo e a barra de takes, com espaço entre os botões */
 .gravar-topo .gravar-cenario { display: inline-flex; align-items: center; gap: 12px; background: #0009; padding: 0 4px; border-radius: 99px; margin-left: auto; }
 .gravar-topo .gravar-cenario > span { background: none; padding: 0; }
-.gravar-cenario button, .gravar-nav button { min-width: 44px; min-height: 44px; border: 0; border-radius: 99px; background: #ffffff26; color: #fff; font: 600 13px/1 inherit; padding: 0 12px; }
+.gravar-cenario button, .gravar-nav button { min-width: 44px; min-height: 44px; border: 0; border-radius: 99px; background: #ffffff26; color: #fff; font-weight: 600; font-size: 13px; line-height: 1; font-family: inherit; padding: 0 12px; }
 .gravar-cenario button:disabled, .gravar-nav button:disabled { opacity: .35; }
 .gravar-nav { position: absolute; left: 12px; right: 12px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 92px); z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 560px; margin: 0 auto; }
 .gravar-nav-parte { display: inline-flex; align-items: center; gap: 12px; background: #0009; border-radius: 99px; padding: 0 4px; }

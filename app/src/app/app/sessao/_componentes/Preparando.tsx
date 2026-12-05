@@ -49,7 +49,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
       if (!r.ok) throw new Error();
       await abrir();
     } catch {
-      setEstado({ t: "erro", mensagem: "Não consegui abrir a preparação agora." });
+      setEstado({ t: "erro", mensagem: "Não consegui abrir a curadoria agora." });
     }
   }
 
@@ -64,7 +64,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
       }
       await comIa();
     } catch {
-      setEstado({ t: "erro", mensagem: "Não consegui abrir a preparação agora." });
+      setEstado({ t: "erro", mensagem: "Não consegui abrir a curadoria agora." });
     }
   }
 
@@ -77,7 +77,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
 
   return (
     <section className="prep-espera" aria-live="polite">
-      {estado.t === "abrindo" ? <p className="body">Abrindo a preparação de {produtoNome}…</p> : null}
+      {estado.t === "abrindo" ? <p className="body">Abrindo a curadoria de {produtoNome}…</p> : null}
       {estado.t === "montando" ? (
         <>
           <p className="h3">Montando o roteiro de {produtoNome}…</p>

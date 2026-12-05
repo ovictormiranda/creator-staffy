@@ -33,7 +33,7 @@ export function CampoProduto({ produtos, valor, aoMudar, aoCriar }: { produtos: 
   );
 }
 
-/** "Preparar" ou "Continuar a preparação" na ficha de uma gravação. */
+/** "Iniciar curadoria" ou "Continuar curadoria" na ficha de uma gravação. */
 export function LinkPreparacao({ item, podeEditar }: { item: ItemJson; podeEditar: boolean }) {
   const l = linkPreparacao(item, podeEditar);
   return l ? (

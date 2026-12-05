@@ -17,7 +17,7 @@ interface Props {
 export function ComoGravar({ sessao, podeEditar, jeitos, aoGravar, aoAjustar }: Props) {
   return (
     <section className="prep-concluida">
-      <h2 className="h2">Preparação concluída em {mmss(tempoPreparo(sessao, sessao.prep_fim ?? 0))}</h2>
+      <h2 className="h2">Curadoria concluída em {mmss(tempoPreparo(sessao, sessao.prep_fim ?? 0))}</h2>
       <h3 className="h3">Como você vai gravar?</h3>
       {podeEditar ? (
         <>

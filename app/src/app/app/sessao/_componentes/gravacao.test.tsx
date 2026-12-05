@@ -23,7 +23,7 @@ beforeEach(() => {
 describe("como gravar", () => {
   it("pronto mostra a escolha; escolher leva ao roteiro gravando", async () => {
     montar(sessao());
-    expect(screen.getByRole("heading", { name: /Preparação concluída em 5:00/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Curadoria concluída em 5:00/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Como você vai gravar?" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Vendo o roteiro em outra tela/ }));
     expect(screen.getByText(/Gravando \d+:\d\d/)).toBeInTheDocument();
@@ -62,9 +62,9 @@ describe("roteiro para consultar", () => {
 
   it("voltar para a preparação pede confirmação e volta", async () => {
     montar(gravando());
-    await userEvent.click(screen.getByRole("button", { name: "Voltar para a preparação" }));
-    const q = await screen.findByRole("dialog", { name: "Voltar para a preparação?" });
-    await userEvent.click(within(q).getByRole("button", { name: "Voltar para a preparação" }));
+    await userEvent.click(screen.getByRole("button", { name: "Voltar para a curadoria" }));
+    const q = await screen.findByRole("dialog", { name: "Voltar para a curadoria?" });
+    await userEvent.click(within(q).getByRole("button", { name: "Voltar para a curadoria" }));
     expect(screen.getByRole("button", { name: "Começar a gravar" })).toBeInTheDocument();
   });
 

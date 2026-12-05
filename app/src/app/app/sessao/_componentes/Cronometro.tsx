@@ -16,7 +16,7 @@ export function Cronometro({ sessao }: { sessao: Sessao }) {
   }, [sessao.status]);
   return (
     <span className={`prep-cronometro${gravando ? " prep-cronometro-rec" : ""}`} aria-live="off">
-      {gravando ? `Gravando ${mmss(tempoGravacao(sessao, agora))}` : `Preparando ${mmss(tempoPreparo(sessao, agora))}`}
+      {gravando ? `Gravando ${mmss(tempoGravacao(sessao, agora))}` : `Curadoria ${mmss(tempoPreparo(sessao, agora))}`}
     </span>
   );
 }

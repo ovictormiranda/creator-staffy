@@ -13,7 +13,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { Preparacao } from "../_componentes/Preparacao";
 import "../preparacao.css";
 
-export const metadata: Metadata = { title: "Preparação", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Curadoria", robots: { index: false, follow: false } };
 
 function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
   return (
@@ -47,7 +47,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   ]);
   // avulso não precisa de roteiro: só envia o vídeo
   if (!rot && sessao.tipo !== "avulso") {
-    return <Aviso titulo="Produto sem roteiro" texto="Este produto ainda não tem roteiro. Prepare a gravação pela agenda para montar um." />;
+    return <Aviso titulo="Produto sem roteiro" texto="Este produto ainda não tem roteiro. Inicie a curadoria pela página do produto ou pela agenda." />;
   }
   const roteiro = rot?.conteudo ?? { nome: String(sessao.produto_nome ?? "Vídeo avulso"), nicho: "Moda", contexto: [], ganchos: [], ganchos_alt: [], modulos: [], ctas: [], ctas_alt: [] };
   const cur = rot ? await curadoria(creator.id, roteiro.nicho) : { exemplos: [], modulosBase: [], templates: [], ctax: [], formatos: {} };

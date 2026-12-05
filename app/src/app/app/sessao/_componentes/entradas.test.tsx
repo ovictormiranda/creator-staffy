@@ -25,12 +25,12 @@ describe("Preparar e Continuar na ficha da gravação", () => {
   const base = { produtos: [{ id: P, nome: "Vestido" }], aoFechar: vi.fn(), agora: paraUtc("2026-12-02", "09:00") };
   it("sem sessão: Preparar leva para a sessão nova com a gravação e a ocorrência", () => {
     render(<FichaCompromisso aberto item={gravacao()} {...base} />);
-    const link = screen.getByRole("link", { name: "Preparar" });
+    const link = screen.getByRole("link", { name: "Iniciar curadoria" });
     expect(link).toHaveAttribute("href", `/app/sessao/nova?compromisso=${G}&inicio=${encodeURIComponent(ini)}&produto=${P}`);
   });
-  it("com sessão: Continuar a preparação", () => {
+  it("com sessão: Continuar curadoria", () => {
     render(<FichaCompromisso aberto item={gravacao({ sessaoId: "S1" })} {...base} />);
-    expect(screen.getByRole("link", { name: "Continuar a preparação" })).toHaveAttribute("href", "/app/sessao/S1");
+    expect(screen.getByRole("link", { name: "Continuar curadoria" })).toHaveAttribute("href", "/app/sessao/S1");
   });
   it("o rótulo segue a etapa da sessão", () => {
     const { unmount } = render(<FichaCompromisso aberto item={gravacao({ sessaoId: "S1", sessaoStatus: "bruto" })} {...base} />);
@@ -41,7 +41,7 @@ describe("Preparar e Continuar na ficha da gravação", () => {
   });
   it("mentora: só vê a preparação que já existe", () => {
     render(<FichaCompromisso aberto item={gravacao()} {...base} podeEditar={false} />);
-    expect(screen.queryByRole("link", { name: "Preparar" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Iniciar curadoria" })).toBeNull();
   });
   it("Produto novo cria e já seleciona", async () => {
     const f = vi.fn(async () => resp(200, { id: "novo" }));
@@ -62,6 +62,7 @@ describe("Preparando (produto sem roteiro)", () => {
   it("com roteiro: abre a sessão", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => resp(200, { id: "S9" })));
     render(<Preparando compromissoId={G} inicio={ini} produtoId={P} produtoNome="Vestido" />);
+    expect(screen.getByText("Abrindo a curadoria de Vestido…")).toBeInTheDocument();
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/sessao/S9"));
   });
   it("sem roteiro: enquanto a IA monta, avisa que o Staffy está montando do zero", async () => {
@@ -101,11 +102,11 @@ describe("Preparando (produto sem roteiro)", () => {
 import { HojeCliente } from "../../_componentes/HojeCliente";
 
 describe("card do produto", () => {
-  it("produto com sessão em preparo mostra Continuar a preparação", async () => {
+  it("produto com sessão em preparo mostra Continuar curadoria", async () => {
     const produto = { id: P, nome: "Vestido", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 };
     render(<HojeCliente hoje="2026-12-02" agoraIso="2026-12-02T12:00:00Z" itensHoje={[]} semana={[]} contadores={{ faltaEnviar: 0, emEdicao: 0, paraRevisar: 0, faltaPostar: 0 }} produtos={[produto]} capasPorProduto={{}} podeEditar emPreparo={{ [P]: { id: "S7", status: "preparando" } }} />);
     await userEvent.click(screen.getByRole("button", { name: /Vestido/ }));
-    expect(await screen.findByRole("link", { name: "Continuar a preparação" })).toHaveAttribute("href", "/app/sessao/S7");
+    expect(await screen.findByRole("link", { name: "Continuar curadoria" })).toHaveAttribute("href", "/app/sessao/S7");
   });
 });
 

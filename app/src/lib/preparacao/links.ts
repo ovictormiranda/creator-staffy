@@ -5,7 +5,7 @@ export function rotuloDaEtapa(status: string | null | undefined, podeEditar: boo
   if (!podeEditar) return { rotulo: "Ver a sessão", curto: "Ver" };
   if (status === "gravando") return { rotulo: "Continuar a gravação", curto: "Gravando" };
   if (status === "bruto") return { rotulo: "Enviar o bruto", curto: "Enviar" };
-  if (status === "preparando" || status === "pronto" || !status) return { rotulo: "Continuar a preparação", curto: "Continuar" };
+  if (status === "preparando" || status === "pronto" || !status) return { rotulo: "Continuar curadoria", curto: "Continuar" };
   return { rotulo: "Ver a sessão", curto: "Ver" };
 }
 
@@ -17,5 +17,5 @@ export function linkPreparacao(
   if (i.tipo !== "gravacao") return null;
   if (i.sessaoId) return { href: `/app/sessao/${i.sessaoId}`, ...rotuloDaEtapa(i.sessaoStatus, podeEditar) };
   if (!podeEditar || i.origem !== "compromisso" || !i.serieId || !i.produtoId || !i.inicioOriginal) return null;
-  return { href: `/app/sessao/nova?compromisso=${i.serieId}&inicio=${encodeURIComponent(i.inicioOriginal)}&produto=${i.produtoId}`, rotulo: "Preparar", curto: "Preparar" };
+  return { href: `/app/sessao/nova?compromisso=${i.serieId}&inicio=${encodeURIComponent(i.inicioOriginal)}&produto=${i.produtoId}`, rotulo: "Iniciar curadoria", curto: "Iniciar" };
 }

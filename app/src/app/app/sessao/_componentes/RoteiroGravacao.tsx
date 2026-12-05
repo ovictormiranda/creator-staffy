@@ -62,7 +62,7 @@ export function RoteiroGravacao({ sessao, podeEditar, despachar }: Props) {
       <div className="grav-barra">
         {podeEditar ? (
           <Button size="sm" variant="ghost" onClick={() => setConfirmando(true)}>
-            Voltar para a preparação
+            Voltar para a curadoria
           </Button>
         ) : null}
         <span className="grav-letra">
@@ -105,12 +105,12 @@ export function RoteiroGravacao({ sessao, podeEditar, despachar }: Props) {
       ) : null}
       <Modal
         open={confirmando}
-        title="Voltar para a preparação?"
-        description="O cronômetro da gravação para e o da preparação continua de onde parou. O que você já marcou como gravado continua marcado."
+        title="Voltar para a curadoria?"
+        description="O cronômetro da gravação para e o da curadoria continua de onde parou. O que você já marcou como gravado continua marcado."
         onClose={() => setConfirmando(false)}
         actions={[
           <Button key="sim" onClick={() => (setConfirmando(false), despachar({ t: "voltarPrep", agora: Date.now() }))}>
-            Voltar para a preparação
+            Voltar para a curadoria
           </Button>,
           <Button key="nao" variant="ghost" onClick={() => setConfirmando(false)}>
             Continuar gravando

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { reduzirImagem } from "@/lib/produtos/reduzir";
 
@@ -9,6 +9,7 @@ const MAX_FOTOS = 3;
 /** 11: aviso das fotos que não subiram no cadastro e "Adicionar foto" (até 3). */
 export function FotosProduto({ produtoId, fotos, podeEditar, falharam }: { produtoId: string; fotos: number; podeEditar: boolean; falharam: number }) {
   const router = useRouter();
+  const caminho = usePathname();
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(false);
 
@@ -22,6 +23,8 @@ export function FotosProduto({ produtoId, fotos, podeEditar, falharam }: { produ
       fd.set("foto", await reduzirImagem(f), "foto.jpg");
       const r = await fetch("/api/produtos/fotos", { method: "POST", body: fd });
       if (!r.ok) throw new Error();
+      // tira o ?fotos_falharam do endereço: o aviso some depois que ela manda de novo (e não volta ao recarregar)
+      if (falharam > 0) router.replace(caminho);
       router.refresh();
     } catch {
       setErro(true);

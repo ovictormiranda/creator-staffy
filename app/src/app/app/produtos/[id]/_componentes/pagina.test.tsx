@@ -4,9 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PaginaProduto as Dados } from "@/lib/produtos/pagina";
 
 const refresh = vi.fn();
+const replace = vi.fn();
 vi.mock("@/lib/produtos/reduzir", () => ({ reduzirImagem: vi.fn(async () => new Blob(["j"], { type: "image/jpeg" })) }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh }),
+  useRouter: () => ({ push: vi.fn(), refresh, replace }),
   usePathname: () => "/app/produtos/p1",
 }));
 import { PaginaProduto } from "./PaginaProduto";
@@ -72,10 +73,10 @@ describe("11: fotos do produto", () => {
   it("Adicionar foto sobe e atualiza; com 3 fotos ou mentora não aparece", async () => {
     const fetch = vi.fn(async () => new Response(JSON.stringify({ id: "f" }), { status: 200 }));
     vi.stubGlobal("fetch", fetch);
-    const { unmount } = render(<PaginaProduto {...props({ fotos: 1 })} />);
+    const { unmount } = render(<PaginaProduto {...props({ fotos: 1 })} fotosFalharam={1} />);
     await userEvent.upload(screen.getByLabelText("Adicionar foto"), new File(["a"], "a.jpg", { type: "image/jpeg" }));
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/produtos/fotos", expect.objectContaining({ method: "POST" })));
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/produtos/p1"));
     unmount();
     const r = render(<PaginaProduto {...props({ fotos: 3 })} />);
     expect(screen.queryByLabelText("Adicionar foto")).toBeNull();

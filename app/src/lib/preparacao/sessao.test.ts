@@ -1,7 +1,9 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { curadoriaExemplo, mundoProtipo, roteiroExemplo } from "./__dourado__/fixtures";
+import { validarFinal } from "./regras";
 import { juntar, novaSessao, novaSessaoUnica, separar } from "./sessao";
+import type { Sessao } from "./tipos";
 
 const prototipo = createRequire(import.meta.url)("./__dourado__/prototipo.cjs");
 const sem = (o: Record<string, unknown>, ks: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !ks.includes(k)));
@@ -19,6 +21,8 @@ describe("sessão nova (igual ao protótipo)", () => {
     expect(s.cen).toBe(1);
     expect(s.modo).toBe("mesmo");
     expect(s.cen_req).toBe(true);
+    const v = validarFinal({ ...s, id: "s" } as Sessao);
+    expect(v.ok ? "" : v.mensagem).not.toContain("Escolha quantos cenários");
   });
   it("vídeo único", () => {
     const p = prototipo(mundoProtipo());

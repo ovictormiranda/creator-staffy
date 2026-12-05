@@ -17,21 +17,16 @@ export const PUBLIC_ENV_KEYS = Object.keys(schema.shape) as (keyof PublicEnv)[];
 function lerDoProcesso(): Record<string, string | undefined> {
   return {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   };
 }
 
-export function publicEnv(
-  source?: Record<string, string | undefined>,
-): PublicEnv {
+export function publicEnv(source?: Record<string, string | undefined>): PublicEnv {
   const result = schema.safeParse(source ?? lerDoProcesso());
   if (!result.success) {
-    throw new EnvError([
-      ...new Set(result.error.issues.map((i) => String(i.path[0]))),
-    ]);
+    throw new EnvError([...new Set(result.error.issues.map((i) => String(i.path[0])))]);
   }
   return result.data;
 }

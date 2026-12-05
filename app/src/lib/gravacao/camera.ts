@@ -4,9 +4,7 @@ import type { Escritor } from "./guarda";
 
 /** 4K pede 40 Mb/s; o resto, 16 Mb/s. O aparelho pode entregar menos; o app anota o que veio. */
 export function taxaPara(largura?: number, altura?: number): number {
-  return largura && altura && Math.min(largura, altura) >= 2160
-    ? 40_000_000
-    : 16_000_000;
+  return largura && altura && Math.min(largura, altura) >= 2160 ? 40_000_000 : 16_000_000;
 }
 
 export interface TakeGravando {
@@ -17,19 +15,11 @@ export interface TakeGravando {
 export function gravarTake(
   stream: MediaStream,
   escritor: Escritor,
-  opcoes: {
-    formato: string;
-    taxa: number;
-    Rec?: typeof MediaRecorder;
-    agora?: () => number;
-  },
+  opcoes: { formato: string; taxa: number; Rec?: typeof MediaRecorder; agora?: () => number },
 ): TakeGravando {
   const Rec = opcoes.Rec ?? globalThis.MediaRecorder;
   const agora = opcoes.agora ?? (() => performance.now());
-  const rec = new Rec(stream, {
-    mimeType: opcoes.formato,
-    videoBitsPerSecond: opcoes.taxa,
-  });
+  const rec = new Rec(stream, { mimeType: opcoes.formato, videoBitsPerSecond: opcoes.taxa });
   const inicio = agora();
   let bytes = 0;
   let escritas: Promise<void> = Promise.resolve();

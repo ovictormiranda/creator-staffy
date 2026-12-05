@@ -21,12 +21,7 @@ export function depsAparelhoReais(): DepsAparelho {
       const supabase = await criarClienteServidor();
       const { data, error } = await supabase
         .from("testes_aparelho")
-        .insert({
-          creator_id: t.creatorId,
-          aparelho_id: t.aparelhoId,
-          aparelho: t.aparelho,
-          resultado: t.resultado as unknown as Json,
-        })
+        .insert({ creator_id: t.creatorId, aparelho_id: t.aparelhoId, aparelho: t.aparelho, resultado: t.resultado as unknown as Json })
         .select("id")
         .single();
       if (error) throw error;

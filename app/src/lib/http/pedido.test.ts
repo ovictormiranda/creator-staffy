@@ -8,20 +8,13 @@ const esquema = z.object({ a: z.number() });
 const pedido = (corpo: string, cab: Record<string, string> = {}) =>
   new Request(URL_, {
     method: "POST",
-    headers: {
-      origin: "https://creatorstaffy.com.br",
-      "content-type": "application/json",
-      ...cab,
-    },
+    headers: { origin: "https://creatorstaffy.com.br", "content-type": "application/json", ...cab },
     body: corpo,
   });
 
 describe("lerPedidoJson", () => {
   it("aceita o pedido do próprio site em JSON válido", async () => {
-    expect(await lerPedidoJson(pedido('{"a":1}'), esquema)).toEqual({
-      ok: true,
-      dados: { a: 1 },
-    });
+    expect(await lerPedidoJson(pedido('{"a":1}'), esquema)).toEqual({ ok: true, dados: { a: 1 } });
   });
 
   it("origem ausente ou de outro site → 403", async () => {
@@ -36,10 +29,7 @@ describe("lerPedidoJson", () => {
   });
 
   it("sem JSON → 415", async () => {
-    const r = await lerPedidoJson(
-      pedido("a=1", { "content-type": "application/x-www-form-urlencoded" }),
-      esquema,
-    );
+    const r = await lerPedidoJson(pedido("a=1", { "content-type": "application/x-www-form-urlencoded" }), esquema);
     expect(!r.ok && r.resposta.status).toBe(415);
   });
 
@@ -47,8 +37,7 @@ describe("lerPedidoJson", () => {
     for (const corpo of ["{", '{"a":"x"}']) {
       const r = await lerPedidoJson(pedido(corpo), esquema);
       expect(!r.ok && r.resposta.status).toBe(400);
-      if (!r.ok)
-        expect(await r.resposta.json()).toEqual({ erro: "dados_invalidos" });
+      if (!r.ok) expect(await r.resposta.json()).toEqual({ erro: "dados_invalidos" });
     }
   });
 

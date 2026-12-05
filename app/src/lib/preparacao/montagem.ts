@@ -7,69 +7,35 @@ import type { Curadoria, RoteiroProduto } from "./tipos";
 
 export { NICHOS, parecidos, slugUnico } from "./produtos";
 
+
 export interface DepsMontagem {
   usuario(): Promise<{ id: string } | null>;
-  creatorAtual(): Promise<{
-    id: string;
-    papel: "dona" | "mentora" | "operador";
-  } | null>;
+  creatorAtual(): Promise<{ id: string; papel: "dona" | "mentora" | "operador" } | null>;
   /** Produto lido com o RLS. */
-  produto(id: string): Promise<{
-    id: string;
-    nome: string;
-    nicho: string;
-    parecidoId: string | null;
-    /** 09: curadoria da IA sendo montada em segundo plano agora */
-    montandoIa?: boolean;
-  } | null>;
+  /** montandoIa (09): curadoria da IA sendo montada em segundo plano agora. */
+  produto(id: string): Promise<{ id: string; nome: string; nicho: string; parecidoId: string | null; montandoIa?: boolean } | null>;
   roteiroAtual(produtoId: string): Promise<RoteiroProduto | null>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
-  gravarRoteiro(
-    creatorId: string,
-    produtoId: string,
-    origem: "banco" | "similar" | "ia",
-    conteudo: RoteiroProduto,
-  ): Promise<void>;
+  gravarRoteiro(creatorId: string, produtoId: string, origem: "banco" | "similar" | "ia", conteudo: RoteiroProduto): Promise<void>;
   slugs(creatorId: string): Promise<Set<string>>;
-  criarProduto(
-    creatorId: string,
-    p: {
-      slug: string;
-      nome: string;
-      nicho: string;
-      parecidoId: string | null;
-      descricao: string | null;
-    },
-  ): Promise<string>;
+  criarProduto(creatorId: string, p: { slug: string; nome: string; nicho: string; parecidoId: string | null; descricao: string | null }): Promise<string>;
   /** 09: nome e nicho (o slug não muda). */
-  editarProduto(
-    creatorId: string,
-    produtoId: string,
-    p: { nome: string; nicho: string },
-  ): Promise<void>;
+  editarProduto(creatorId: string, produtoId: string, p: { nome: string; nicho: string }): Promise<void>;
   log: Pick<Logger, "info" | "warn" | "error">;
 }
 
 async function quem(deps: Pick<DepsMontagem, "usuario" | "creatorAtual">) {
-  if (!(await deps.usuario()))
-    return { erro: json(401, { erro: "sem_login" }) };
+  if (!(await deps.usuario())) return { erro: json(401, { erro: "sem_login" }) };
   const creator = await deps.creatorAtual();
   if (!creator) return { erro: json(404, { erro: "nao_encontrado" }) };
-  if (creator.papel === "mentora")
-    return { erro: json(403, { erro: "sem_permissao" }) };
+  if (creator.papel === "mentora") return { erro: json(403, { erro: "sem_permissao" }) };
   return { creator };
 }
 
-const montar = z.object({
-  produtoId: z.uuid(),
-  de: z.enum(["banco", "parecido"]),
-});
+const montar = z.object({ produtoId: z.uuid(), de: z.enum(["banco", "parecido"]) });
 
 /** POST /api/roteiro/montar: dá um roteiro ao produto que não tem (do produto parecido ou do banco do nicho). */
-export async function tratarMontar(
-  req: Request,
-  deps: DepsMontagem,
-): Promise<Response> {
+export async function tratarMontar(req: Request, deps: DepsMontagem): Promise<Response> {
   const lido = await lerPedidoJson(req, montar);
   if (!lido.ok) return lido.resposta;
   try {
@@ -79,40 +45,23 @@ export async function tratarMontar(
     if (!produto) return json(404, { erro: "nao_encontrado" });
     if (await deps.roteiroAtual(produto.id)) return json(200, { ok: true });
     if (lido.dados.de === "parecido") {
-      const de = produto.parecidoId
-        ? await deps.roteiroAtual(produto.parecidoId)
-        : null;
+      const de = produto.parecidoId ? await deps.roteiroAtual(produto.parecidoId) : null;
       if (!de) return json(409, { erro: "sem_parecido" });
-      await deps.gravarRoteiro(
-        q.creator.id,
-        produto.id,
-        "similar",
-        copiarRoteiro(de, produto.nome),
-      );
+      await deps.gravarRoteiro(q.creator.id, produto.id, "similar", copiarRoteiro(de, produto.nome));
     } else {
-      const r = roteiroDoBanco(
-        produto,
-        await deps.curadoria(q.creator.id, produto.nicho),
-      );
-      if (!normalizarRoteiro(r, produto))
-        return json(409, { erro: "sem_curadoria" });
+      const r = roteiroDoBanco(produto, await deps.curadoria(q.creator.id, produto.nicho));
+      if (!normalizarRoteiro(r, produto)) return json(409, { erro: "sem_curadoria" });
       await deps.gravarRoteiro(q.creator.id, produto.id, "banco", r);
     }
     deps.log.info({ evento: "roteiro_montado", de: lido.dados.de });
     return json(200, { ok: true });
   } catch (e) {
-    deps.log.error({
-      evento: "roteiro_erro",
-      erro: e instanceof Error ? e.message : String(e),
-    });
+    deps.log.error({ evento: "roteiro_erro", erro: e instanceof Error ? e.message : String(e) });
     return json(500, { erro: "interno" });
   }
 }
 
-const nomeProduto = z
-  .string()
-  .transform((s) => s.trim().replace(/\s+/g, " "))
-  .pipe(z.string().min(3).max(120));
+const nomeProduto = z.string().transform((s) => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(3).max(120));
 const novo = z.object({
   nome: nomeProduto,
   nicho: z.enum(NICHOS),
@@ -122,63 +71,37 @@ const novo = z.object({
 });
 
 /** POST /api/produtos/novo: produto que não está na lista (marcado como "tenho"). */
-export async function tratarProdutoNovo(
-  req: Request,
-  deps: DepsMontagem,
-): Promise<Response> {
+export async function tratarProdutoNovo(req: Request, deps: DepsMontagem): Promise<Response> {
   const lido = await lerPedidoJson(req, novo);
   if (!lido.ok) return lido.resposta;
   try {
     const q = await quem(deps);
     if (q.erro) return q.erro;
     const slug = slugUnico(lido.dados.nome, await deps.slugs(q.creator.id));
-    const id = await deps.criarProduto(q.creator.id, {
-      slug,
-      nome: lido.dados.nome,
-      nicho: lido.dados.nicho,
-      parecidoId: lido.dados.parecidoId ?? null,
-      descricao: lido.dados.descricao?.trim() || null,
-    });
+    const id = await deps.criarProduto(q.creator.id, { slug, nome: lido.dados.nome, nicho: lido.dados.nicho, parecidoId: lido.dados.parecidoId ?? null, descricao: lido.dados.descricao?.trim() || null });
     deps.log.info({ evento: "produto_criado" });
     return json(200, { id });
   } catch (e) {
-    deps.log.error({
-      evento: "produto_erro",
-      erro: e instanceof Error ? e.message : String(e),
-    });
+    deps.log.error({ evento: "produto_erro", erro: e instanceof Error ? e.message : String(e) });
     return json(500, { erro: "interno" });
   }
 }
 
-const editar = z.object({
-  produtoId: z.uuid(),
-  nome: nomeProduto,
-  nicho: z.enum(NICHOS),
-});
+const editar = z.object({ produtoId: z.uuid(), nome: nomeProduto, nicho: z.enum(NICHOS) });
 
 /** POST /api/produtos/editar: nome e nicho do produto (página do produto, 09). */
-export async function tratarEditarProduto(
-  req: Request,
-  deps: DepsMontagem,
-): Promise<Response> {
+export async function tratarEditarProduto(req: Request, deps: DepsMontagem): Promise<Response> {
   const lido = await lerPedidoJson(req, editar);
   if (!lido.ok) return lido.resposta;
   try {
     const q = await quem(deps);
     if (q.erro) return q.erro;
-    if (!(await deps.produto(lido.dados.produtoId)))
-      return json(404, { erro: "nao_encontrado" });
-    await deps.editarProduto(q.creator.id, lido.dados.produtoId, {
-      nome: lido.dados.nome,
-      nicho: lido.dados.nicho,
-    });
+    if (!(await deps.produto(lido.dados.produtoId))) return json(404, { erro: "nao_encontrado" });
+    await deps.editarProduto(q.creator.id, lido.dados.produtoId, { nome: lido.dados.nome, nicho: lido.dados.nicho });
     deps.log.info({ evento: "produto_editado" });
     return json(200, { ok: true });
   } catch (e) {
-    deps.log.error({
-      evento: "produto_erro",
-      erro: e instanceof Error ? e.message : String(e),
-    });
+    deps.log.error({ evento: "produto_erro", erro: e instanceof Error ? e.message : String(e) });
     return json(500, { erro: "interno" });
   }
 }

@@ -5,8 +5,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 export async function POST(req: Request): Promise<Response> {
   return tratarFoto(req, {
     async usuario() {
-      const user = (await (await criarClienteServidor()).auth.getUser()).data
-        .user;
+      const user = (await (await criarClienteServidor()).auth.getUser()).data.user;
       return user ? { id: user.id } : null;
     },
     async creatorAtual() {
@@ -27,21 +26,9 @@ export async function POST(req: Request): Promise<Response> {
     },
     async salvar(creatorId, produtoId, videoId) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase
-        .from("produtos")
-        .select("dados")
-        .eq("creator_id", creatorId)
-        .eq("id", produtoId)
-        .single();
-      const dados = {
-        ...((data?.dados as Record<string, unknown>) ?? {}),
-        foto_video_id: videoId,
-      };
-      const { error } = await supabase
-        .from("produtos")
-        .update({ dados })
-        .eq("creator_id", creatorId)
-        .eq("id", produtoId);
+      const { data } = await supabase.from("produtos").select("dados").eq("creator_id", creatorId).eq("id", produtoId).single();
+      const dados = { ...((data?.dados as Record<string, unknown>) ?? {}), foto_video_id: videoId };
+      const { error } = await supabase.from("produtos").update({ dados }).eq("creator_id", creatorId).eq("id", produtoId);
       if (error) throw new Error("não deu para salvar a foto");
     },
   });

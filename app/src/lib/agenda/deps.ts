@@ -44,68 +44,36 @@ export function depsAgendaReais(): DepsAgenda {
       },
       async ler(id) {
         const supabase = await criarClienteServidor();
-        const { data } = await supabase
-          .from("compromissos")
-          .select("id, creator_id, rrule, inicio")
-          .eq("id", id)
-          .is("deleted_at", null)
-          .maybeSingle();
-        return data
-          ? {
-              id: data.id,
-              creatorId: data.creator_id,
-              rrule: data.rrule,
-              inicio: data.inicio,
-            }
-          : null;
+        const { data } = await supabase.from("compromissos").select("id, creator_id, rrule, inicio").eq("id", id).is("deleted_at", null).maybeSingle();
+        return data ? { id: data.id, creatorId: data.creator_id, rrule: data.rrule, inicio: data.inicio } : null;
       },
       async atualizar(id, d) {
         const supabase = await criarClienteServidor();
-        const { data, error } = await supabase
-          .from("compromissos")
-          .update(colunas(d) as never)
-          .eq("id", id)
-          .select("id");
+        const { data, error } = await supabase.from("compromissos").update(colunas(d) as never).eq("id", id).select("id");
         if (error) throw new Error("não deu para alterar o compromisso");
         return (data ?? []).length > 0;
       },
       async apagarLogico(id) {
         const supabase = await criarClienteServidor();
-        const { data, error } = await supabase
-          .from("compromissos")
-          .update({ deleted_at: new Date().toISOString() })
-          .eq("id", id)
-          .select("id");
+        const { data, error } = await supabase.from("compromissos").update({ deleted_at: new Date().toISOString() }).eq("id", id).select("id");
         if (error) throw new Error("não deu para apagar o compromisso");
         return (data ?? []).length > 0;
       },
       async deslocarExcecoes(id, segundos) {
         const supabase = await criarClienteServidor();
-        const { error } = await supabase.rpc("deslocar_ocorrencias", {
-          p_compromisso: id,
-          p_segundos: segundos,
-        });
+        const { error } = await supabase.rpc("deslocar_ocorrencias", { p_compromisso: id, p_segundos: segundos });
         if (error) throw new Error("não deu para mover as ocorrências");
       },
       async gravarExcecao(id, creatorId, inicioOriginal, e) {
         const supabase = await criarClienteServidor();
-        const linha: Record<string, unknown> = {
-          creator_id: creatorId,
-          compromisso_id: id,
-          inicio_original: inicioOriginal,
-          updated_at: new Date().toISOString(),
-        };
+        const linha: Record<string, unknown> = { creator_id: creatorId, compromisso_id: id, inicio_original: inicioOriginal, updated_at: new Date().toISOString() };
         if (e.novoInicio !== undefined) linha.novo_inicio = e.novoInicio;
         if (e.novoFim !== undefined) linha.novo_fim = e.novoFim;
         if (e.status !== undefined) {
           linha.status = e.status;
           linha.marcado_em = e.status ? new Date().toISOString() : null;
         }
-        const { error } = await supabase
-          .from("compromisso_ocorrencias")
-          .upsert(linha as never, {
-            onConflict: "compromisso_id,inicio_original",
-          });
+        const { error } = await supabase.from("compromisso_ocorrencias").upsert(linha as never, { onConflict: "compromisso_id,inicio_original" });
         if (error) throw new Error("não deu para gravar a ocorrência");
       },
     },

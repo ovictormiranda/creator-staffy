@@ -66,11 +66,7 @@ export function montarPeriodo(a: {
   for (const s of a.series) {
     const exc = a.excecoes.filter((e) => e.serieId === s.id);
     for (const o of expandir(s, exc, de, ate)) {
-      const sessaoId = s.rrule
-        ? (exc.find(
-            (e) => e.inicioOriginal.getTime() === o.inicioOriginal.getTime(),
-          )?.sessaoId ?? null)
-        : s.sessaoId;
+      const sessaoId = s.rrule ? (exc.find((e) => e.inicioOriginal.getTime() === o.inicioOriginal.getTime())?.sessaoId ?? null) : s.sessaoId;
       itens.push({
         chave: `${s.id}:${o.inicioOriginal.getTime()}:${o.movida ? "m" : "o"}`,
         dia: partesLocais(o.inicio).dia,
@@ -88,31 +84,16 @@ export function montarPeriodo(a: {
         serieId: s.id,
         inicioOriginal: o.inicioOriginal,
         recorrente: !!s.rrule,
-        feita:
-          s.tipo === "gravacao" &&
-          (o.status === "aconteceu" ||
-            (!!sessaoId && sessaoFeita(statusSessao.get(sessaoId)))),
+        feita: s.tipo === "gravacao" && (o.status === "aconteceu" || (!!sessaoId && sessaoFeita(statusSessao.get(sessaoId)))),
         sessaoId,
         sessaoStatus: sessaoId ? (statusSessao.get(sessaoId) ?? null) : null,
       });
     }
   }
-  const gravacoesNovas = new Set(
-    itens
-      .filter((i) => i.tipo === "gravacao" && i.produtoId)
-      .map((i) => `${i.dia}|${i.produtoId}`),
-  );
-  const produtoPorLegado = new Map(
-    a.produtos.filter((p) => p.legadoId).map((p) => [p.legadoId!, p.id]),
-  );
-  const sessaoPorLegado = new Map(
-    a.sessoes.filter((s) => s.legadoId).map((s) => [s.legadoId!, s.id]),
-  );
-  for (const l of itensLegado(
-    a.legado.filter((d) => d.dia >= a.de && d.dia <= a.ate),
-    produtoPorLegado,
-    sessaoPorLegado,
-  )) {
+  const gravacoesNovas = new Set(itens.filter((i) => i.tipo === "gravacao" && i.produtoId).map((i) => `${i.dia}|${i.produtoId}`));
+  const produtoPorLegado = new Map(a.produtos.filter((p) => p.legadoId).map((p) => [p.legadoId!, p.id]));
+  const sessaoPorLegado = new Map(a.sessoes.filter((s) => s.legadoId).map((s) => [s.legadoId!, s.id]));
+  for (const l of itensLegado(a.legado.filter((d) => d.dia >= a.de && d.dia <= a.ate), produtoPorLegado, sessaoPorLegado)) {
     if (l.produtoId && gravacoesNovas.has(`${l.dia}|${l.produtoId}`)) continue;
     itens.push({
       chave: `legado:${l.dia}:${l.id}`,
@@ -131,37 +112,17 @@ export function montarPeriodo(a: {
       recorrente: false,
       feita: l.sessaoIds.some((id) => sessaoFeita(statusSessao.get(id))),
       sessaoId: l.sessaoIds.at(-1) ?? null,
-      sessaoStatus: l.sessaoIds.length
-        ? (statusSessao.get(l.sessaoIds.at(-1)!) ?? null)
-        : null,
+      sessaoStatus: l.sessaoIds.length ? (statusSessao.get(l.sessaoIds.at(-1)!) ?? null) : null,
     });
   }
-  return itens.sort(
-    (x, y) =>
-      x.dia.localeCompare(y.dia) ||
-      (x.inicio ? 1 : 0) - (y.inicio ? 1 : 0) ||
-      (x.inicio?.getTime() ?? 0) - (y.inicio?.getTime() ?? 0),
-  );
+  return itens.sort((x, y) => x.dia.localeCompare(y.dia) || (x.inicio ? 1 : 0) - (y.inicio ? 1 : 0) || (x.inicio?.getTime() ?? 0) - (y.inicio?.getTime() ?? 0));
 }
 
 /** Gravações programadas × feitas por dia, de segunda a domingo. Canceladas e o lugar original das adiadas não contam. */
-export function resumoSemana(
-  itens: Pick<ItemAgenda, "dia" | "tipo" | "status" | "movida" | "feita">[],
-  segunda: string,
-): { dia: string; programadas: number; feitas: number }[] {
+export function resumoSemana(itens: Pick<ItemAgenda, "dia" | "tipo" | "status" | "movida" | "feita">[], segunda: string): { dia: string; programadas: number; feitas: number }[] {
   return Array.from({ length: 7 }, (_, i) => {
     const dia = somarDias(segunda, i);
-    const g = itens.filter(
-      (x) =>
-        x.dia === dia &&
-        x.tipo === "gravacao" &&
-        x.status !== "cancelado" &&
-        !(x.status === "adiado" && !x.movida),
-    );
-    return {
-      dia,
-      programadas: g.length,
-      feitas: g.filter((x) => x.feita).length,
-    };
+    const g = itens.filter((x) => x.dia === dia && x.tipo === "gravacao" && x.status !== "cancelado" && !(x.status === "adiado" && !x.movida));
+    return { dia, programadas: g.length, feitas: g.filter((x) => x.feita).length };
   });
 }

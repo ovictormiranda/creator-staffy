@@ -13,31 +13,17 @@ export interface DepsOperador {
 }
 
 export type AcaoOperador = "liberar" | "descartar" | "tentar";
-export const ACOES_OPERADOR: readonly AcaoOperador[] = [
-  "liberar",
-  "descartar",
-  "tentar",
-];
+export const ACOES_OPERADOR: readonly AcaoOperador[] = ["liberar", "descartar", "tentar"];
 
 const id = z.uuid();
 const esquemas = {
   liberar: z.object({ videoId: id }),
-  descartar: z.object({
-    videoId: id,
-    motivo: z.string().trim().max(300).optional(),
-  }),
+  descartar: z.object({ videoId: id, motivo: z.string().trim().max(300).optional() }),
   tentar: z.object({ jobId: id }),
 } satisfies Record<AcaoOperador, z.ZodType>;
 
-export async function tratarOperador(
-  acao: AcaoOperador,
-  req: Request,
-  deps: DepsOperador,
-): Promise<Response> {
-  const lido = await lerPedidoJson(
-    req,
-    esquemas[acao] as z.ZodType<Record<string, unknown>>,
-  );
+export async function tratarOperador(acao: AcaoOperador, req: Request, deps: DepsOperador): Promise<Response> {
+  const lido = await lerPedidoJson(req, esquemas[acao] as z.ZodType<Record<string, unknown>>);
   if (!lido.ok) return lido.resposta;
   if (!(await deps.usuario())) return json(401, { erro: "sem_login" });
   const creator = await deps.creatorAtual();

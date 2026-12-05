@@ -5,12 +5,7 @@ const ORIGEM = "https://creatorstaffy.com.br";
 function pedido(corpo: unknown, cabecalhos: Record<string, string> = {}) {
   return new Request(`${ORIGEM}/entrar/verificar`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      origin: ORIGEM,
-      "x-forwarded-for": "200.1.2.3, 10.0.0.1",
-      ...cabecalhos,
-    },
+    headers: { "content-type": "application/json", origin: ORIGEM, "x-forwarded-for": "200.1.2.3, 10.0.0.1", ...cabecalhos },
     body: typeof corpo === "string" ? corpo : JSON.stringify(corpo),
   });
 }
@@ -27,11 +22,7 @@ function deps(sobrescrever: Partial<DepsVerificacao> = {}) {
   return Object.assign(d, { logs: log });
 }
 
-const valido = {
-  email: "vanessa@x.com",
-  codigo: "12345678",
-  captchaToken: "tok",
-};
+const valido = { email: "vanessa@x.com", codigo: "12345678", captchaToken: "tok" };
 
 it("código certo → 200 ok", async () => {
   const d = deps();
@@ -43,14 +34,7 @@ it("código certo → 200 ok", async () => {
 
 it("normaliza e-mail e código antes de conferir", async () => {
   const d = deps();
-  await tratarVerificacao(
-    pedido({
-      email: " Vanessa@X.com",
-      codigo: "1234 5678",
-      captchaToken: "tok",
-    }),
-    d,
-  );
+  await tratarVerificacao(pedido({ email: " Vanessa@X.com", codigo: "1234 5678", captchaToken: "tok" }), d);
   expect(d.verificar).toHaveBeenCalledWith("vanessa@x.com", "12345678");
 });
 
@@ -67,10 +51,7 @@ it.each([
 
 it("sem JSON → 415", async () => {
   const d = deps();
-  const r = await tratarVerificacao(
-    pedido("email=a", { "content-type": "application/x-www-form-urlencoded" }),
-    d,
-  );
+  const r = await tratarVerificacao(pedido("email=a", { "content-type": "application/x-www-form-urlencoded" }), d);
   expect(r.status).toBe(415);
   expect(d.verificar).not.toHaveBeenCalled();
 });
@@ -89,9 +70,7 @@ it.each([
 });
 
 it("limite por IP (o primeiro do x-forwarded-for) → 429 sem conferir", async () => {
-  const d = deps({
-    permitir: vi.fn(async (chave: string) => !chave.startsWith("ip:")),
-  });
+  const d = deps({ permitir: vi.fn(async (chave: string) => !chave.startsWith("ip:")) });
   const r = await tratarVerificacao(pedido(valido), d);
   expect(r.status).toBe(429);
   expect(await r.json()).toEqual({ erro: "muitas_tentativas" });
@@ -100,21 +79,14 @@ it("limite por IP (o primeiro do x-forwarded-for) → 429 sem conferir", async (
 });
 
 it("limite por e-mail (em hash) → 429 sem conferir", async () => {
-  const d = deps({
-    permitir: vi.fn(async (chave: string) => !chave.startsWith("email:")),
-  });
+  const d = deps({ permitir: vi.fn(async (chave: string) => !chave.startsWith("email:")) });
   const r = await tratarVerificacao(pedido(valido), d);
   expect(r.status).toBe(429);
   const chaves = vi.mocked(d.permitir).mock.calls.map((c) => c[0]);
   const chave = chaves.find((c) => c.startsWith("email:"))!;
   expect(chave).toMatch(/^email:[0-9a-f]{64}$/);
   expect(chaves.join(" ")).not.toContain("vanessa");
-  expect(
-    vi
-      .mocked(d.permitir)
-      .mock.calls.find((c) => c[0] === chave)
-      ?.slice(1),
-  ).toEqual([30, 600]);
+  expect(vi.mocked(d.permitir).mock.calls.find((c) => c[0] === chave)?.slice(1)).toEqual([30, 600]);
   expect(d.verificar).not.toHaveBeenCalled();
 });
 
@@ -126,25 +98,11 @@ it("limite estrito é por e-mail e IP juntos: quem erra de outro IP não tranca 
     contagem.set(chave, n + 1);
     return true;
   });
-  const atacante = deps({
-    permitir,
-    verificar: vi.fn(async () => ({ code: "otp_expired" })),
-  });
-  for (let i = 0; i < 6; i++)
-    await tratarVerificacao(
-      pedido(valido, { "x-forwarded-for": "9.9.9.9" }),
-      atacante,
-    );
-  const r = await tratarVerificacao(
-    pedido(valido, { "x-forwarded-for": "200.1.2.3" }),
-    deps({ permitir }),
-  );
+  const atacante = deps({ permitir, verificar: vi.fn(async () => ({ code: "otp_expired" })) });
+  for (let i = 0; i < 6; i++) await tratarVerificacao(pedido(valido, { "x-forwarded-for": "9.9.9.9" }), atacante);
+  const r = await tratarVerificacao(pedido(valido, { "x-forwarded-for": "200.1.2.3" }), deps({ permitir }));
   expect(r.status).toBe(200);
-  expect(permitir).toHaveBeenCalledWith(
-    expect.stringMatching(/^emailip:[0-9a-f]{64}:200\.1\.2\.3$/),
-    5,
-    600,
-  );
+  expect(permitir).toHaveBeenCalledWith(expect.stringMatching(/^emailip:[0-9a-f]{64}:200\.1\.2\.3$/), 5, 600);
 });
 
 it("captcha inválido → 403 sem contar tentativa nem conferir", async () => {
@@ -173,11 +131,7 @@ it("falha inesperada → 500, sem e-mail nem código no log", async () => {
   const r = await tratarVerificacao(pedido(valido), d);
   expect(r.status).toBe(500);
   expect(await r.json()).toEqual({ erro: "interno" });
-  const tudo = JSON.stringify([
-    d.logs.info.mock.calls,
-    d.logs.warn.mock.calls,
-    d.logs.error.mock.calls,
-  ]);
+  const tudo = JSON.stringify([d.logs.info.mock.calls, d.logs.warn.mock.calls, d.logs.error.mock.calls]);
   expect(d.logs.error).toHaveBeenCalled();
   expect(tudo).not.toContain("vanessa");
   expect(tudo).not.toContain("12345678");

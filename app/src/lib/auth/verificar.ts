@@ -8,11 +8,7 @@ export interface DepsVerificacao {
   /** Confere o código no Supabase e grava a sessão; devolve o erro do Supabase ou null. */
   verificar(email: string, codigo: string): Promise<{ code?: string } | null>;
   /** Registra a tentativa; false = limite atingido. */
-  permitir(
-    chave: string,
-    limite: number,
-    janelaSegundos: number,
-  ): Promise<boolean>;
+  permitir(chave: string, limite: number, janelaSegundos: number): Promise<boolean>;
   /** Confere o token do Turnstile no Cloudflare (siteverify). */
   validarCaptcha(token: string, ip: string): Promise<boolean>;
   log: Pick<Logger, "info" | "warn" | "error">;
@@ -29,10 +25,9 @@ const corpoValido = z.object({
   captchaToken: z.string().min(1).max(4096),
 });
 
+
 function ipDe(req: Request): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "desconhecido"
-  );
+  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "desconhecido";
 }
 
 /**
@@ -40,10 +35,7 @@ function ipDe(req: Request): string {
  * sem o limite de 7 dias do Safari para cookies gravados por JavaScript). Só aceita pedidos do próprio site,
  * em JSON, dentro dos limites por IP e por e-mail. Nunca registra e-mail nem código no log.
  */
-export async function tratarVerificacao(
-  req: Request,
-  deps: DepsVerificacao,
-): Promise<Response> {
+export async function tratarVerificacao(req: Request, deps: DepsVerificacao): Promise<Response> {
   const lido = await lerPedidoJson(req, corpoValido);
   if (!lido.ok) return lido.resposta;
   const dados = lido.dados;
@@ -62,9 +54,7 @@ export async function tratarVerificacao(
       [`email:${hash}`, LIMITE_EMAIL, "email"],
     ];
     // Os três ao mesmo tempo: cada ida ao banco custa uma viagem de rede.
-    const resultados = await Promise.all(
-      limites.map(([chave, limite]) => deps.permitir(chave, limite, JANELA)),
-    );
+    const resultados = await Promise.all(limites.map(([chave, limite]) => deps.permitir(chave, limite, JANELA)));
     const barrado = resultados.findIndex((ok) => !ok);
     if (barrado >= 0) {
       deps.log.warn({ evento: "login_limite", por: limites[barrado][2] });
@@ -72,19 +62,13 @@ export async function tratarVerificacao(
     }
     const erro = await deps.verificar(dados.email, dados.codigo);
     if (erro) {
-      deps.log.info({
-        evento: "login_codigo_recusado",
-        code: erro.code ?? "desconhecido",
-      });
+      deps.log.info({ evento: "login_codigo_recusado", code: erro.code ?? "desconhecido" });
       return json(401, { erro: erro.code ?? "codigo_recusado" });
     }
     deps.log.info({ evento: "login_ok" });
     return json(200, { ok: true });
   } catch (e) {
-    deps.log.error({
-      evento: "login_falha",
-      tipo: e instanceof Error ? e.name : typeof e,
-    });
+    deps.log.error({ evento: "login_falha", tipo: e instanceof Error ? e.name : typeof e });
     return json(500, { erro: "interno" });
   }
 }

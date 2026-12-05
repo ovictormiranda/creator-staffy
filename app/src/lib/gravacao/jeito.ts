@@ -34,8 +34,5 @@ export function assinarJeito(o: () => void): () => void {
 /** Jeitos que este aparelho aguenta agora (o 2, janelinha, foi cancelado com o 07c3). */
 export function jeitosDisponiveis(): Jeito[] {
   const v = aoVivo();
-  return jeitosDeGravar(
-    { ...v, janela: false, armazenamento: v.armazenamento && suportaGuarda() },
-    null,
-  );
+  return jeitosDeGravar({ ...v, janela: false, armazenamento: v.armazenamento && suportaGuarda() }, null);
 }

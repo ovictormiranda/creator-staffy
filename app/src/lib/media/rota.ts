@@ -31,12 +31,7 @@ const naoEncontrado = () => json(404, { erro: "nao_encontrado" });
  * GET /api/media/<tipo>/<id>[?baixar=1]: confere quem pede e responde 302 para um link do R2 que vale 1 hora.
  * Quem não pode ver recebe 404 (não revela se o arquivo existe). "Baixado" só conta quando a dona baixa o vídeo.
  */
-export async function tratarMedia(
-  req: Request,
-  tipo: string,
-  id: string,
-  deps: DepsMedia,
-): Promise<Response> {
+export async function tratarMedia(req: Request, tipo: string, id: string, deps: DepsMedia): Promise<Response> {
   if (!TIPOS.has(tipo) || !UUID.test(id)) return naoEncontrado();
   try {
     if (!(await deps.usuario())) return naoEncontrado();
@@ -45,32 +40,15 @@ export async function tratarMedia(
     if (!item.chave) return json(410, { erro: "apagado" });
 
     const baixar = new URL(req.url).searchParams.get("baixar") === "1";
-    const url = await deps.r2.assinarLeitura(
-      item.chave,
-      baixar ? { baixarComo: nomeDeDownload(item.nome) } : undefined,
-    );
-    if (
-      baixar &&
-      tipo === "video" &&
-      item.papel === "dona" &&
-      !item.baixadoEm
-    ) {
+    const url = await deps.r2.assinarLeitura(item.chave, baixar ? { baixarComo: nomeDeDownload(item.nome) } : undefined);
+    if (baixar && tipo === "video" && item.papel === "dona" && !item.baixadoEm) {
       await deps.marcarBaixado(id).catch((e: unknown) =>
-        deps.log.error({
-          evento: "media_baixado_falha",
-          tipo: e instanceof Error ? e.name : typeof e,
-        }),
+        deps.log.error({ evento: "media_baixado_falha", tipo: e instanceof Error ? e.name : typeof e }),
       );
     }
-    return new Response(null, {
-      status: 302,
-      headers: { location: url, "cache-control": "private, no-store" },
-    });
+    return new Response(null, { status: 302, headers: { location: url, "cache-control": "private, no-store" } });
   } catch (e) {
-    deps.log.error({
-      evento: "media_falha",
-      tipo: e instanceof Error ? e.name : typeof e,
-    });
+    deps.log.error({ evento: "media_falha", tipo: e instanceof Error ? e.name : typeof e });
     return json(500, { erro: "interno" });
   }
 }
@@ -79,9 +57,6 @@ export async function tratarMedia(
  * Ativo ou na lixeira (a lixeira grava deleted_at junto com na_lixeira_em e deixa ver antes de restaurar).
  * Só deleted_at, sem lixeira, é linha que sumiu na reimportação: não aparece.
  */
-export function visivelNaMidia(linha: {
-  deleted_at: string | null;
-  na_lixeira_em: string | null;
-}): boolean {
+export function visivelNaMidia(linha: { deleted_at: string | null; na_lixeira_em: string | null }): boolean {
   return linha.deleted_at === null || linha.na_lixeira_em !== null;
 }

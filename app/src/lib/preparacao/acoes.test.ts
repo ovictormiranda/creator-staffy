@@ -1,17 +1,12 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import {
-  curadoriaExemplo,
-  mundoProtipo,
-  roteiroExemplo,
-} from "./__dourado__/fixtures";
+import { curadoriaExemplo, mundoProtipo, roteiroExemplo } from "./__dourado__/fixtures";
 import { aplicar, tempoGravacao, tempoPreparo, type Acao } from "./acoes";
 import type { Sessao } from "./tipos";
 
 const prototipo = createRequire(import.meta.url)("./__dourado__/prototipo.cjs");
 const ctx = { roteiro: roteiroExemplo(), curadoria: curadoriaExemplo() };
-const limpa = (s: Sessao) =>
-  Object.fromEntries(Object.entries(s).filter(([k]) => k !== "edicoes"));
+const limpa = (s: Sessao) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "edicoes"));
 
 function inicio() {
   const p = prototipo(mundoProtipo());
@@ -19,9 +14,7 @@ function inicio() {
   return { p, s };
 }
 /** Aplica a mesma sequência no protótipo e no app; devolve os dois. */
-function emParalelo(
-  passos: [Acao, (p: ReturnType<typeof prototipo>, s: Sessao) => void][],
-) {
+function emParalelo(passos: [Acao, (p: ReturnType<typeof prototipo>, s: Sessao) => void][]) {
   const { p, s } = inicio();
   let meu = structuredClone(limpa(s)) as Sessao;
   const avisos: (string | undefined)[] = [];
@@ -36,26 +29,11 @@ function emParalelo(
 
 describe("ações iguais ao protótipo", () => {
   it("trocar avança no histórico e depois puxa do banco sem repetir", () => {
-    const passos: [
-      Acao,
-      (p: ReturnType<typeof prototipo>, s: Sessao) => void,
-    ][] = [
-      [
-        { t: "trocar", kind: "ganchos", k: 0 },
-        (p, s) => p.trocar(s, "ganchos", 0),
-      ],
-      [
-        { t: "trocar", kind: "ganchos", k: 0 },
-        (p, s) => p.trocar(s, "ganchos", 0),
-      ],
-      [
-        { t: "anterior", kind: "ganchos", k: 0 },
-        (p, s) => p.anterior(s, "ganchos", 0),
-      ],
-      [
-        { t: "trocar", kind: "ganchos", k: 0 },
-        (p, s) => p.trocar(s, "ganchos", 0),
-      ],
+    const passos: [Acao, (p: ReturnType<typeof prototipo>, s: Sessao) => void][] = [
+      [{ t: "trocar", kind: "ganchos", k: 0 }, (p, s) => p.trocar(s, "ganchos", 0)],
+      [{ t: "trocar", kind: "ganchos", k: 0 }, (p, s) => p.trocar(s, "ganchos", 0)],
+      [{ t: "anterior", kind: "ganchos", k: 0 }, (p, s) => p.anterior(s, "ganchos", 0)],
+      [{ t: "trocar", kind: "ganchos", k: 0 }, (p, s) => p.trocar(s, "ganchos", 0)],
       [{ t: "trocar", kind: "ctas", k: 1 }, (p, s) => p.trocar(s, "ctas", 1)],
       [{ t: "trocar", kind: "modulos", k: 2 }, (p, s) => p.mTrocar(s, 2)],
     ];
@@ -75,14 +53,10 @@ describe("ações iguais ao protótipo", () => {
     expect(r.eventos).toEqual([]);
   });
   it("ajustaG: 30 → 20 vídeos tira do fim; 30 → 60 completa do banco", () => {
-    const { s: menos, meu: m1 } = emParalelo([
-      [{ t: "plano", nvid: 20 }, (p, s) => ((s.nvid = 20), p.ajustaG(s))],
-    ]);
+    const { s: menos, meu: m1 } = emParalelo([[{ t: "plano", nvid: 20 }, (p, s) => ((s.nvid = 20), p.ajustaG(s))]]);
     expect(m1).toEqual(limpa(menos));
     expect(m1.ganchos).toHaveLength(10);
-    const { s: mais, meu: m2 } = emParalelo([
-      [{ t: "plano", nvid: 60 }, (p, s) => ((s.nvid = 60), p.ajustaG(s))],
-    ]);
+    const { s: mais, meu: m2 } = emParalelo([[{ t: "plano", nvid: 60 }, (p, s) => ((s.nvid = 60), p.ajustaG(s))]]);
     expect(m2).toEqual(limpa(mais));
     expect(m2.ganchos).toHaveLength(30);
   });
@@ -92,21 +66,12 @@ describe("ações iguais ao protótipo", () => {
     const r = aplicar(limpa(s) as Sessao, { t: "plano", nvid: 60 }, curto);
     expect(r.sessao.ganchos).toHaveLength(30);
     expect(r.sessao.ganchos.at(-1)?.hist[0].texto).toBe("[escreva o gancho]");
-    expect(r.aviso).toBe(
-      "Acabaram os ganchos prontos: escreva ou use ✨ IA nos que ficaram em branco.",
-    );
+    expect(r.aviso).toBe("Acabaram os ganchos prontos: escreva ou use ✨ IA nos que ficaram em branco.");
   });
   it("mudar o tamanho limita a quantidade (igual ao protótipo)", () => {
     const { s, meu } = emParalelo([
       [{ t: "plano", nvid: 60 }, (p, s) => ((s.nvid = 60), p.ajustaG(s))],
-      [
-        { t: "plano", corpo: "34" },
-        (p, s) => (
-          (s.corpo = "34"),
-          (s.nvid = Math.min(p.nvidDe(s), 34)),
-          p.ajustaG(s)
-        ),
-      ],
+      [{ t: "plano", corpo: "34" }, (p, s) => ((s.corpo = "34"), (s.nvid = Math.min(p.nvidDe(s), 34)), p.ajustaG(s))],
     ]);
     expect(meu).toEqual(limpa(s));
     expect(meu.nvid).toBe(34);
@@ -119,8 +84,7 @@ describe("ações iguais ao protótipo", () => {
     ]);
     expect(meu).toEqual(limpa(s));
     let x = meu;
-    for (const i of [8, 9, 10, 11, 12])
-      x = aplicar(x, { t: "modulo", i }, ctx).sessao;
+    for (const i of [8, 9, 10, 11, 12]) x = aplicar(x, { t: "modulo", i }, ctx).sessao;
     x = aplicar(x, { t: "novoModulo", texto: "mais um" }, ctx).sessao;
     x = aplicar(x, { t: "novoModulo", texto: "e outro" }, ctx).sessao;
     expect(x.mod_sel).toHaveLength(15);
@@ -133,72 +97,24 @@ describe("ações iguais ao protótipo", () => {
 describe("eventos e regras do app", () => {
   it("editar gera evento com antes e depois", () => {
     const { s } = inicio();
-    const r = aplicar(
-      limpa(s) as Sessao,
-      {
-        t: "editar",
-        kind: "ganchos",
-        k: 2,
-        valores: { texto: "Novo texto", headline: "H", acao: "a" },
-      },
-      ctx,
-    );
+    const r = aplicar(limpa(s) as Sessao, { t: "editar", kind: "ganchos", k: 2, valores: { texto: "Novo texto", headline: "H", acao: "a" } }, ctx);
     expect(r.sessao.ganchos[2].hist).toHaveLength(2);
-    expect(r.sessao.ganchos[2].hist[1]).toMatchObject({
-      texto: "Novo texto",
-      origem: "editado",
-      base: "Gancho 3",
-    });
-    expect(r.eventos).toEqual([
-      {
-        tipo: "editar",
-        alvo_tipo: "sessao.ganchos",
-        alvo_id: "s1#2",
-        antes: "Gancho 3",
-        depois: "Novo texto",
-      },
-    ]);
+    expect(r.sessao.ganchos[2].hist[1]).toMatchObject({ texto: "Novo texto", origem: "editado", base: "Gancho 3" });
+    expect(r.eventos).toEqual([{ tipo: "editar", alvo_tipo: "sessao.ganchos", alvo_id: "s1#2", antes: "Gancho 3", depois: "Novo texto" }]);
   });
   it("editar sem mudança não gera nada", () => {
     const { s } = inicio();
-    const r = aplicar(
-      limpa(s) as Sessao,
-      { t: "editar", kind: "ctas", k: 0, valores: { texto: "CTA 1" } },
-      ctx,
-    );
+    const r = aplicar(limpa(s) as Sessao, { t: "editar", kind: "ctas", k: 0, valores: { texto: "CTA 1" } }, ctx);
     expect(r.eventos).toEqual([]);
     expect(r.sessao.ctas[0].hist).toHaveLength(1);
   });
   it("ia no gancho e módulo novo com ia", () => {
     const { s } = inicio();
-    let r = aplicar(
-      limpa(s) as Sessao,
-      {
-        t: "ia",
-        kind: "ganchos",
-        k: 0,
-        item: { tipo: "Curiosidade", texto: "Da IA", headline: "h", acao: "a" },
-      },
-      ctx,
-    );
-    expect(r.sessao.ganchos[0].hist[1]).toMatchObject({
-      texto: "Da IA",
-      origem: "ia",
-    });
-    expect(r.eventos[0]).toMatchObject({
-      tipo: "ia",
-      alvo_id: "s1#0",
-      depois: "Da IA",
-    });
-    r = aplicar(
-      r.sessao,
-      { t: "ia", kind: "modulos", k: null, item: { texto: "Módulo da IA" } },
-      ctx,
-    );
-    expect(r.sessao.modulos.at(-1)).toMatchObject({
-      texto: "Módulo da IA",
-      origem: "ia",
-    });
+    let r = aplicar(limpa(s) as Sessao, { t: "ia", kind: "ganchos", k: 0, item: { tipo: "Curiosidade", texto: "Da IA", headline: "h", acao: "a" } }, ctx);
+    expect(r.sessao.ganchos[0].hist[1]).toMatchObject({ texto: "Da IA", origem: "ia" });
+    expect(r.eventos[0]).toMatchObject({ tipo: "ia", alvo_id: "s1#0", depois: "Da IA" });
+    r = aplicar(r.sessao, { t: "ia", kind: "modulos", k: null, item: { texto: "Módulo da IA" } }, ctx);
+    expect(r.sessao.modulos.at(-1)).toMatchObject({ texto: "Módulo da IA", origem: "ia" });
     expect(r.sessao.mod_sel).toContain(r.sessao.modulos.length - 1);
   });
   it("módulo importado sem histórico ganha histórico ao trocar", () => {
@@ -211,27 +127,9 @@ describe("eventos e regras do app", () => {
   });
   it("gancho extra de formato liga e desliga", () => {
     const { s } = inicio();
-    let r = aplicar(
-      limpa(s) as Sessao,
-      { t: "ganchoExtra", formato: "tryon" },
-      ctx,
-    );
-    expect(r.sessao.gextra).toEqual([
-      {
-        texto: "Vestindo agora",
-        headline: "Provador",
-        acao: "veste",
-        tipo: "Provador / vestindo",
-        formato: "tryon",
-        origem: "formato",
-        ref: "",
-        link: "",
-      },
-    ]);
-    expect(r.eventos[0]).toMatchObject({
-      tipo: "formato_gancho",
-      depois: { formato: "tryon", on: true },
-    });
+    let r = aplicar(limpa(s) as Sessao, { t: "ganchoExtra", formato: "tryon" }, ctx);
+    expect(r.sessao.gextra).toEqual([{ texto: "Vestindo agora", headline: "Provador", acao: "veste", tipo: "Provador / vestindo", formato: "tryon", origem: "formato", ref: "", link: "" }]);
+    expect(r.eventos[0]).toMatchObject({ tipo: "formato_gancho", depois: { formato: "tryon", on: true } });
     r = aplicar(r.sessao, { t: "ganchoExtra", formato: "tryon" }, ctx);
     expect(r.sessao.gextra).toEqual([]);
   });
@@ -260,20 +158,10 @@ describe("eventos e regras do app", () => {
   });
   it("plano gera evento e com 1 cenário a montagem é sempre o mesmo cenário", () => {
     const { s } = inicio();
-    const r = aplicar(
-      limpa(s) as Sessao,
-      { t: "plano", cen: 1, modo: "troca" },
-      ctx,
-    );
+    const r = aplicar(limpa(s) as Sessao, { t: "plano", cen: 1, modo: "troca" }, ctx);
     expect(r.sessao.cen).toBe(1);
     expect(r.sessao.modo).toBe("mesmo");
-    expect(r.eventos).toContainEqual({
-      tipo: "plano",
-      alvo_tipo: "sessao.cen",
-      alvo_id: "s1",
-      antes: null,
-      depois: 1,
-    });
+    expect(r.eventos).toContainEqual({ tipo: "plano", alvo_tipo: "sessao.cen", alvo_id: "s1", antes: null, depois: 1 });
   });
   it("nunca muda a sessão recebida", () => {
     const { s } = inicio();
@@ -307,12 +195,7 @@ describe("gravação (igual ao protótipo)", () => {
     let t = 0;
     const mundo = { ...mundoProtipo(), relogio: () => t };
     const p = prototipo(mundo);
-    const s = {
-      ...p.novaSessao("p1"),
-      id: "s1",
-      cen: 2,
-      modo: "mesmo",
-    } as Sessao;
+    const s = { ...p.novaSessao("p1"), id: "s1", cen: 2, modo: "mesmo" } as Sessao;
     let meu = structuredClone(limpa(s)) as Sessao;
     const passo = (agora: number, a: Acao, f: () => void) => {
       t = agora;
@@ -324,14 +207,8 @@ describe("gravação (igual ao protótipo)", () => {
     passo(2000, { t: "voltarPrep", agora: 2000 }, () => p.voltarPrep(s));
     passo(3000, { t: "finalizar", agora: 3000 }, () => p.finalizarPrep(s));
     passo(4000, { t: "gravar", agora: 4000 }, () => p.iniciarGravacao(s));
-    passo(
-      5000,
-      { t: "terminei", agora: 5000 },
-      () => ((s.rec_fim = 5000), (s.status = "bruto")),
-    );
-    passo(6000, { t: "aindaGravando", agora: 6000 }, () =>
-      p.voltarGravacaoDoBruto(s),
-    );
+    passo(5000, { t: "terminei", agora: 5000 }, () => ((s.rec_fim = 5000), (s.status = "bruto")));
+    passo(6000, { t: "aindaGravando", agora: 6000 }, () => p.voltarGravacaoDoBruto(s));
     expect(meu).toEqual(limpa(s));
     t = 7000;
     expect(tempoGravacao(meu, 7000)).toBe(p.etMs(s, "rec"));
@@ -346,36 +223,20 @@ describe("gravação (igual ao protótipo)", () => {
     expect(r.sessao.feitos).toEqual({ g2: true });
     expect(r.eventos).toEqual([]);
     // valor explícito: marcar de novo (o outro aparelho já marcou) não desmarca
-    expect(
-      aplicar(r.sessao, { t: "feito", k: "g2", v: true }, ctx).sessao,
-    ).toBe(r.sessao);
+    expect(aplicar(r.sessao, { t: "feito", k: "g2", v: true }, ctx).sessao).toBe(r.sessao);
     r = aplicar(r.sessao, { t: "feito", k: "g2", v: false }, ctx);
     expect(r.sessao.feitos).toEqual({ g2: false });
     // na gravação ela está no app Câmera: sair da tela não pausa a gravação (só as idas e voltas de etapa)
     const gravando = { ...x, status: "gravando", rec_ini: 100 } as Sessao;
-    expect(aplicar(gravando, { t: "pausar", agora: 200 }, ctx).sessao).toBe(
-      gravando,
-    );
+    expect(aplicar(gravando, { t: "pausar", agora: 200 }, ctx).sessao).toBe(gravando);
     expect(tempoGravacao(gravando, 600)).toBe(500);
   });
 
   it("editar uma cena do vídeo único gera evento", () => {
     const p = prototipo(mundoProtipo());
     const u = { ...p.novaSessaoUnica("p1", "tryon"), id: "u1" } as Sessao;
-    const r = aplicar(
-      limpa(u) as Sessao,
-      { t: "cena", i: 1, texto: "já com a peça, gira" },
-      ctx,
-    );
+    const r = aplicar(limpa(u) as Sessao, { t: "cena", i: 1, texto: "já com a peça, gira" }, ctx);
     expect(r.sessao.beats?.[1].o_que).toBe("já com a peça, gira");
-    expect(r.eventos).toEqual([
-      {
-        tipo: "editar",
-        alvo_tipo: "sessao.beats",
-        alvo_id: "u1#1",
-        antes: "com a peça",
-        depois: "já com a peça, gira",
-      },
-    ]);
+    expect(r.eventos).toEqual([{ tipo: "editar", alvo_tipo: "sessao.beats", alvo_id: "u1#1", antes: "com a peça", depois: "já com a peça, gira" }]);
   });
 });

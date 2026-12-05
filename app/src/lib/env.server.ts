@@ -34,15 +34,11 @@ export const SERVER_ENV_KEYS = Object.keys(schema.shape) as (keyof ServerEnv)[];
 let cache: ServerEnv | undefined;
 
 /** Valida na primeira chamada (em tempo de requisição, nunca no build). */
-export function serverEnv(
-  source?: Record<string, string | undefined>,
-): ServerEnv {
+export function serverEnv(source?: Record<string, string | undefined>): ServerEnv {
   if (!source && cache) return cache;
   const result = schema.safeParse(source ?? process.env);
   if (!result.success) {
-    throw new EnvError([
-      ...new Set(result.error.issues.map((i) => String(i.path[0]))),
-    ]);
+    throw new EnvError([...new Set(result.error.issues.map((i) => String(i.path[0])))]);
   }
   if (!source) cache = result.data;
   return result.data;
@@ -53,14 +49,10 @@ export function serverEnvParcial<K extends keyof ServerEnv>(
   chaves: K[],
   source: Record<string, string | undefined> = process.env,
 ): Pick<ServerEnv, K> {
-  const mascara = Object.fromEntries(chaves.map((k) => [k, true])) as Partial<
-    Record<keyof ServerEnv, true>
-  >;
+  const mascara = Object.fromEntries(chaves.map((k) => [k, true])) as Partial<Record<keyof ServerEnv, true>>;
   const result = schema.pick(mascara).safeParse(source);
   if (!result.success) {
-    throw new EnvError([
-      ...new Set(result.error.issues.map((i) => String(i.path[0]))),
-    ]);
+    throw new EnvError([...new Set(result.error.issues.map((i) => String(i.path[0])))]);
   }
   return result.data as unknown as Pick<ServerEnv, K>;
 }

@@ -5,10 +5,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import type { DepsOperador } from "./rotas";
 
 const falhou = (error: { code?: string; message?: string } | null) => {
-  if (error)
-    throw Object.assign(new Error(error.message ?? "erro"), {
-      code: error.code,
-    });
+  if (error) throw Object.assign(new Error(error.message ?? "erro"), { code: error.code });
 };
 
 /** Com o cliente de quem está logado: as funções do banco conferem que é o operador. */
@@ -23,20 +20,12 @@ export function depsOperadorReais(): DepsOperador {
     },
     async descartar(videoId, motivo) {
       const sb = await criarClienteServidor();
-      falhou(
-        (
-          await sb.rpc("descartar_video", {
-            p_video: videoId,
-            p_motivo: motivo,
-          })
-        ).error,
-      );
+      falhou((await sb.rpc("descartar_video", { p_video: videoId, p_motivo: motivo })).error);
     },
     async tentar(jobId) {
       const sb = await criarClienteServidor();
       const { error } = await sb.rpc("tentar_de_novo", { p_job: jobId });
-      if (error?.code === "23514" && error.message === "tem_videos")
-        return "tem_videos";
+      if (error?.code === "23514" && error.message === "tem_videos") return "tem_videos";
       falhou(error);
       return null;
     },

@@ -49,30 +49,18 @@ describe("publicEnv", () => {
   it("não expõe nenhuma chave do servidor", () => {
     const env = publicEnv(publicoCompleto);
     const chaves = Object.keys(env);
-    expect(
-      chaves.filter((k) => (SERVER_ENV_KEYS as readonly string[]).includes(k)),
-    ).toEqual([]);
-    expect(PUBLIC_ENV_KEYS.every((k) => k.startsWith("NEXT_PUBLIC_"))).toBe(
-      true,
-    );
+    expect(chaves.filter((k) => (SERVER_ENV_KEYS as readonly string[]).includes(k))).toEqual([]);
+    expect(PUBLIC_ENV_KEYS.every((k) => k.startsWith("NEXT_PUBLIC_"))).toBe(true);
   });
 
   it("sem a chave do site do Turnstile lança EnvError citando a chave", () => {
-    const semChave: Record<string, string | undefined> = {
-      ...publicoCompleto,
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined,
-    };
+    const semChave: Record<string, string | undefined> = { ...publicoCompleto, NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined };
     expect(() => publicEnv(semChave)).toThrow(/NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
   });
 
   it("NEXT_PUBLIC_SITE_URL é opcional (os previews do Vercel não têm)", () => {
-    const semSite: Record<string, string | undefined> = {
-      ...publicoCompleto,
-      NEXT_PUBLIC_SITE_URL: undefined,
-    };
-    expect(publicEnv(semSite).NEXT_PUBLIC_TURNSTILE_SITE_KEY).toBe(
-      "1x00000000000000000000AA",
-    );
+    const semSite: Record<string, string | undefined> = { ...publicoCompleto, NEXT_PUBLIC_SITE_URL: undefined };
+    expect(publicEnv(semSite).NEXT_PUBLIC_TURNSTILE_SITE_KEY).toBe("1x00000000000000000000AA");
   });
 
   it("URL do Supabase inválida lança EnvError", () => {

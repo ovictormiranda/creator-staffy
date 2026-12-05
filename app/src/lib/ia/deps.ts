@@ -10,53 +10,29 @@ import type { DepsIa } from "./rotas";
 
 const texto = (v: unknown): string | null => {
   if (typeof v === "string") return v;
-  if (
-    v &&
-    typeof v === "object" &&
-    typeof (v as { valor?: unknown }).valor === "string"
-  )
-    return (v as { valor: string }).valor;
+  if (v && typeof v === "object" && typeof (v as { valor?: unknown }).valor === "string") return (v as { valor: string }).valor;
   return null;
 };
 
 export function depsIaReais(): DepsIa {
   const sessao = depsSessaoReais();
   const montagem = depsMontagemReais();
-  const { ANTHROPIC_MODEL, ANTHROPIC_MODEL_ROTEIRO } = serverEnvParcial([
-    "ANTHROPIC_MODEL",
-    "ANTHROPIC_MODEL_ROTEIRO",
-  ]);
+  const { ANTHROPIC_MODEL, ANTHROPIC_MODEL_ROTEIRO } = serverEnvParcial(["ANTHROPIC_MODEL", "ANTHROPIC_MODEL_ROTEIRO"]);
   return {
     usuario: sessao.usuario,
     creatorAtual: sessao.creatorAtual,
     temIa: () => !!process.env.ANTHROPIC_API_KEY,
     async registrar(creatorId, tipo) {
       const supabase = await criarClienteServidor();
-      const { data, error } = await supabase.rpc("registrar_pedido_ia", {
-        p_creator: creatorId,
-        p_tipo: tipo,
-      });
+      const { data, error } = await supabase.rpc("registrar_pedido_ia", { p_creator: creatorId, p_tipo: tipo });
       if (error) throw new Error("não deu para registrar o pedido");
       return data === true;
     },
     async sessao(id) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase
-        .from("sessoes")
-        .select(
-          "id, creator_id, tipo, status, produto_id, config, roteiro, tempos",
-        )
-        .eq("id", id)
-        .is("deleted_at", null)
-        .maybeSingle();
+      const { data } = await supabase.from("sessoes").select("id, creator_id, tipo, status, produto_id, config, roteiro, tempos").eq("id", id).is("deleted_at", null).maybeSingle();
       if (!data) return null;
-      return {
-        creatorId: data.creator_id,
-        sessao: juntar(data),
-        roteiro: data.produto_id
-          ? ((await roteiroAtual(data.produto_id))?.conteudo ?? null)
-          : null,
-      };
+      return { creatorId: data.creator_id, sessao: juntar(data), roteiro: data.produto_id ? ((await roteiroAtual(data.produto_id))?.conteudo ?? null) : null };
     },
     produto: montagem.produto,
     async roteiroAtual(produtoId) {
@@ -65,11 +41,7 @@ export function depsIaReais(): DepsIa {
     curadoria,
     async edicoesDaDona(creatorId) {
       const supabase = await criarClienteServidor();
-      const { data: donas } = await supabase
-        .from("membros")
-        .select("user_id")
-        .eq("creator_id", creatorId)
-        .eq("papel", "dona");
+      const { data: donas } = await supabase.from("membros").select("user_id").eq("creator_id", creatorId).eq("papel", "dona");
       const ids = (donas ?? []).map((d) => d.user_id);
       if (!ids.length) return [];
       const { data } = await supabase
@@ -82,10 +54,7 @@ export function depsIaReais(): DepsIa {
         .limit(8);
       return (data ?? [])
         .map((e) => ({ antes: texto(e.antes), depois: texto(e.depois) }))
-        .filter(
-          (e): e is { antes: string; depois: string } =>
-            !!e.antes && !!e.depois,
-        )
+        .filter((e): e is { antes: string; depois: string } => !!e.antes && !!e.depois)
         .reverse();
     },
     gravarRoteiro: montagem.gravarRoteiro,

@@ -3,12 +3,7 @@ import type { Logger } from "pino";
 import { z } from "zod";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
 import type { MarcaTake } from "@/lib/gravacao/tentativas";
-import {
-  novaSessao,
-  novaSessaoUnica,
-  separar,
-  type SessaoNova,
-} from "./sessao";
+import { novaSessao, novaSessaoUnica, separar, type SessaoNova } from "./sessao";
 import type { Curadoria, RoteiroProduto, Sessao } from "./tipos";
 
 /** Corpo máximo de um salvamento (a sessão inteira com os históricos dos itens). */
@@ -38,39 +33,23 @@ export interface Salvar {
   config: Record<string, unknown>;
   roteiro: Record<string, unknown>;
   tempos: Record<string, unknown>;
-  eventos: {
-    tipo: string;
-    alvo_tipo: string;
-    alvo_id: string;
-    antes?: unknown;
-    depois?: unknown;
-  }[];
+  eventos: { tipo: string; alvo_tipo: string; alvo_id: string; antes?: unknown; depois?: unknown }[];
 }
 export interface DepsSessao {
   usuario(): Promise<{ id: string } | null>;
-  creatorAtual(): Promise<{
-    id: string;
-    papel: "dona" | "mentora" | "operador";
-  } | null>;
+  creatorAtual(): Promise<{ id: string; papel: "dona" | "mentora" | "operador" } | null>;
   /** Produto da gravação, lido com o RLS (null se ela não aparece para quem pediu). */
   produtoDoCompromisso(id: string): Promise<string | null>;
   roteiroAtual(produtoId: string): Promise<RoteiroProduto | null>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
   preparar(p: Preparar): Promise<string>;
-  salvar(
-    p: Salvar,
-  ): Promise<
-    { ok: true; updatedAt: string } | { ok: false; sessao: LinhaConflito }
-  >;
+  salvar(p: Salvar): Promise<{ ok: true; updatedAt: string } | { ok: false; sessao: LinhaConflito }>;
   /** mandar_para_edicao; null quando o banco recusa (sem bruto pronto, etapa errada). */
   mandar(sessaoId: string, nivel: Nivel): Promise<string | null>;
   editado(jobId: string): Promise<void>;
   /** Nome do produto, lido com o RLS (null se não aparece). */
   nomeDoProduto(id: string): Promise<string | null>;
-  criarAvulso(
-    creatorId: string,
-    a: { produtoId: string | null; produtoNome: string; pedido: PedidoAvulso },
-  ): Promise<string>;
+  criarAvulso(creatorId: string, a: { produtoId: string | null; produtoNome: string; pedido: PedidoAvulso }): Promise<string>;
   ler(id: string): Promise<LinhaConflito | null>;
   brutos(sessaoId: string): Promise<BrutoDaSessao[]>;
   /** 07c2: marca (ou desmarca) a tentativa boa e desmarca as outras do mesmo take; false se o bruto não existe. */
@@ -78,11 +57,7 @@ export interface DepsSessao {
   /** 07c2: manda um bruto enviado para a lixeira; false se não achou. */
   paraLixeira(brutoId: string): Promise<boolean>;
   /** 07h: "editar de novo" — nova edição da sessão com o motivo; erro = recusa do banco. */
-  reeditar(
-    sessaoId: string,
-    motivo: string,
-    nivel: Nivel | null,
-  ): Promise<{ jobId: string } | { erro: ErroReeditar }>;
+  reeditar(sessaoId: string, motivo: string, nivel: Nivel | null): Promise<{ jobId: string } | { erro: ErroReeditar }>;
   log: Pick<Logger, "info" | "warn" | "error">;
 }
 export interface BrutoDaSessao {
@@ -99,35 +74,10 @@ export interface PedidoAvulso {
   o_que: { cortes: boolean; audio: boolean; textos: boolean; curto: boolean };
   obs: string;
 }
-export type AcaoSessao =
-  | "criar"
-  | "salvar"
-  | "mandar"
-  | "editado"
-  | "avulso"
-  | "ler"
-  | "brutos"
-  | "boa"
-  | "lixeira"
-  | "reeditar";
-export const ACOES_SESSAO: readonly AcaoSessao[] = [
-  "criar",
-  "salvar",
-  "mandar",
-  "editado",
-  "avulso",
-  "ler",
-  "brutos",
-  "boa",
-  "lixeira",
-  "reeditar",
-];
+export type AcaoSessao = "criar" | "salvar" | "mandar" | "editado" | "avulso" | "ler" | "brutos" | "boa" | "lixeira" | "reeditar";
+export const ACOES_SESSAO: readonly AcaoSessao[] = ["criar", "salvar", "mandar", "editado", "avulso", "ler", "brutos", "boa", "lixeira", "reeditar"];
 export type ErroReeditar = "edicao_andando" | "sem_edicao" | "bruto_apagado";
-export const ERROS_REEDITAR: readonly ErroReeditar[] = [
-  "edicao_andando",
-  "sem_edicao",
-  "bruto_apagado",
-];
+export const ERROS_REEDITAR: readonly ErroReeditar[] = ["edicao_andando", "sem_edicao", "bruto_apagado"];
 
 const id = z.uuid();
 const objeto = z.record(z.string(), z.unknown());
@@ -163,18 +113,9 @@ const esquemas = {
   avulso: z
     .object({
       produtoId: id.optional(),
-      nome: z
-        .string()
-        .transform((t) => t.trim().replace(/\s+/g, " "))
-        .pipe(z.string().min(3).max(120))
-        .optional(),
+      nome: z.string().transform((t) => t.trim().replace(/\s+/g, " ")).pipe(z.string().min(3).max(120)).optional(),
       pedido: z.object({
-        o_que: z.object({
-          cortes: z.boolean(),
-          audio: z.boolean(),
-          textos: z.boolean(),
-          curto: z.boolean(),
-        }),
+        o_que: z.object({ cortes: z.boolean(), audio: z.boolean(), textos: z.boolean(), curto: z.boolean() }),
         obs: z.string().trim().max(500),
       }),
     })
@@ -183,11 +124,7 @@ const esquemas = {
   brutos: z.object({ id }),
   boa: z.object({ brutoId: id, boa: z.boolean() }),
   lixeira: z.object({ brutoId: id }),
-  reeditar: z.object({
-    id,
-    motivo: z.string().trim().min(3).max(500),
-    nivel: z.enum(NIVEIS_VALIDOS).optional(),
-  }),
+  reeditar: z.object({ id, motivo: z.string().trim().min(3).max(500), nivel: z.enum(NIVEIS_VALIDOS).optional() }),
 };
 
 /**
@@ -195,17 +132,9 @@ const esquemas = {
  * (sessão inteira + eventos, só na versão que a tela tem). O banco (RLS e as funções) decide o acesso; aqui só
  * barra a mentora, valida e monta a sessão nova a partir do roteiro do produto.
  */
-export async function tratarSessao(
-  acao: AcaoSessao,
-  req: Request,
-  deps: DepsSessao,
-): Promise<Response> {
-  if (Number(req.headers.get("content-length") ?? 0) > LIMITE_CORPO)
-    return json(413, { erro: "grande_demais" });
-  const lido = await lerPedidoJson(
-    req,
-    esquemas[acao] as z.ZodType<Record<string, unknown>>,
-  );
+export async function tratarSessao(acao: AcaoSessao, req: Request, deps: DepsSessao): Promise<Response> {
+  if (Number(req.headers.get("content-length") ?? 0) > LIMITE_CORPO) return json(413, { erro: "grande_demais" });
+  const lido = await lerPedidoJson(req, esquemas[acao] as z.ZodType<Record<string, unknown>>);
   if (!lido.ok) return lido.resposta;
   try {
     if (!(await deps.usuario())) return json(401, { erro: "sem_login" });
@@ -213,31 +142,19 @@ export async function tratarSessao(
     if (!creator) return json(404, { erro: "nao_encontrado" });
     if (acao === "ler") {
       const linha = await deps.ler((lido.dados as { id: string }).id);
-      return linha
-        ? json(200, { sessao: linha })
-        : json(404, { erro: "nao_encontrado" });
+      return linha ? json(200, { sessao: linha }) : json(404, { erro: "nao_encontrado" });
     }
-    if (acao === "brutos")
-      return json(200, {
-        brutos: await deps.brutos((lido.dados as { id: string }).id),
-      });
-    if (creator.papel === "mentora")
-      return json(403, { erro: "sem_permissao" });
+    if (acao === "brutos") return json(200, { brutos: await deps.brutos((lido.dados as { id: string }).id) });
+    if (creator.papel === "mentora") return json(403, { erro: "sem_permissao" });
 
     if (acao === "boa") {
       const b = lido.dados as { brutoId: string; boa: boolean };
-      return (await deps.marcarBoa(b.brutoId, b.boa))
-        ? json(200, { ok: true })
-        : json(404, { erro: "nao_encontrado" });
+      return (await deps.marcarBoa(b.brutoId, b.boa)) ? json(200, { ok: true }) : json(404, { erro: "nao_encontrado" });
     }
     if (acao === "lixeira") {
       // bruto só sai com a dona (07d); o banco também barra
       if (creator.papel !== "dona") return json(403, { erro: "so_a_dona" });
-      return (await deps.paraLixeira(
-        (lido.dados as { brutoId: string }).brutoId,
-      ))
-        ? json(200, { ok: true })
-        : json(404, { erro: "nao_encontrado" });
+      return (await deps.paraLixeira((lido.dados as { brutoId: string }).brutoId)) ? json(200, { ok: true }) : json(404, { erro: "nao_encontrado" });
     }
     if (acao === "mandar") {
       const m = lido.dados as { id: string; nivel: Nivel };
@@ -258,22 +175,14 @@ export async function tratarSessao(
       return json(200, { ok: true });
     }
     if (acao === "avulso") {
-      const a = lido.dados as {
-        produtoId?: string;
-        nome?: string;
-        pedido: PedidoAvulso;
-      };
+      const a = lido.dados as { produtoId?: string; nome?: string; pedido: PedidoAvulso };
       let produtoNome = a.nome ?? "";
       if (a.produtoId) {
         const nome = await deps.nomeDoProduto(a.produtoId);
         if (!nome) return json(404, { erro: "nao_encontrado" });
         produtoNome = `${nome} · avulso`;
       }
-      const sessaoId = await deps.criarAvulso(creator.id, {
-        produtoId: a.produtoId ?? null,
-        produtoNome,
-        pedido: a.pedido,
-      });
+      const sessaoId = await deps.criarAvulso(creator.id, { produtoId: a.produtoId ?? null, produtoNome, pedido: a.pedido });
       deps.log.info({ evento: "avulso_criado" });
       return json(200, { id: sessaoId });
     }
@@ -291,12 +200,7 @@ export async function tratarSessao(
       let nova: SessaoNova;
       if (p.tipo === "unico") {
         try {
-          nova = novaSessaoUnica(
-            roteiro,
-            await deps.curadoria(creator.id, roteiro.nicho),
-            p.formato ?? "",
-            Date.now(),
-          );
+          nova = novaSessaoUnica(roteiro, await deps.curadoria(creator.id, roteiro.nicho), p.formato ?? "", Date.now());
         } catch {
           return json(400, { erro: "formato" });
         }
@@ -304,9 +208,7 @@ export async function tratarSessao(
       const partes = separar({ ...nova, id: "" } as Sessao);
       const sessaoId = await deps.preparar({
         compromissoId: p.compromissoId ?? null,
-        inicioOriginal: p.inicioOriginal
-          ? new Date(p.inicioOriginal).toISOString()
-          : null,
+        inicioOriginal: p.inicioOriginal ? new Date(p.inicioOriginal).toISOString() : null,
         produtoId,
         tipo: p.tipo,
         config: partes.config,
@@ -321,11 +223,7 @@ export async function tratarSessao(
     if (!r.ok) return json(409, { sessao: r.sessao });
     return json(200, { updated_at: r.updatedAt });
   } catch (e) {
-    deps.log.error({
-      evento: "sessao_erro",
-      acao,
-      erro: e instanceof Error ? e.message : String(e),
-    });
+    deps.log.error({ evento: "sessao_erro", acao, erro: e instanceof Error ? e.message : String(e) });
     return json(500, { erro: "interno" });
   }
 }

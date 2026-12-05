@@ -9,27 +9,23 @@ const PASSO: Passo = {
   cenario: 1, parte: "gancho", i: 2, total: 15,
   take: { k: "g3", n: "G3", it: { texto: "Gente, olha o balanço dessa saia", headline: "Olha o balanço", acao: "anda em direção à câmera" } },
 };
-const base = { passo: PASSO, modo: "parado" as const, gravando: false, aoModo: vi.fn(), aoIr: vi.fn() };
+const base = { passo: PASSO, modo: "parado" as const, gravando: false, aoModo: vi.fn() };
 
 describe("BlocoRoteiro", () => {
   beforeEach(() => localStorage.clear());
 
   it("mostra onde ela está, a fala e a ação, sem a headline", () => {
     render(<BlocoRoteiro {...base} />);
-    expect(screen.getByText("Cenário 1 · Gancho · G3 de 15")).toBeInTheDocument();
+    expect(screen.getByText("Gancho · G3 de 15")).toBeInTheDocument();
     expect(screen.getByText("Gente, olha o balanço dessa saia")).toBeInTheDocument();
     expect(screen.getByText("anda em direção à câmera")).toBeInTheDocument();
     expect(screen.queryByText(/Olha o balanço$/)).toBeNull();
   });
 
-  it("controles avisam para onde ir e trocam o modo", async () => {
-    const aoIr = vi.fn();
+  it("10: o bloco não tem mais a navegação; Teleprompter troca o modo", async () => {
     const aoModo = vi.fn();
-    render(<BlocoRoteiro {...base} aoIr={aoIr} aoModo={aoModo} />);
-    for (const [nome, v] of [["Cenário anterior", "cenario-"], ["Próximo cenário", "cenario+"], ["Parte anterior", "parte-"], ["Próxima parte", "parte+"], ["Take anterior", "anterior"], ["Próximo take", "proximo"]] as const) {
-      await userEvent.click(screen.getByRole("button", { name: nome }));
-      expect(aoIr).toHaveBeenLastCalledWith(v);
-    }
+    render(<BlocoRoteiro {...base} aoModo={aoModo} />);
+    for (const nome of ["Cenário anterior", "Próximo cenário", "Parte anterior", "Próxima parte", "Take anterior", "Próximo take"]) expect(screen.queryByRole("button", { name: nome })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Teleprompter" }));
     expect(aoModo).toHaveBeenCalledWith("tele");
   });
@@ -71,6 +67,32 @@ describe("BlocoRoteiro", () => {
     localStorage.setItem("cs-bloco-pos", "{\"x\":\"a\",\"y\":900}");
     render(<BlocoRoteiro {...base} />);
     expect(screen.getByRole("region", { name: "Roteiro" }).style.top).toBe("9%");
+  });
+});
+
+describe("Navegacao (10)", () => {
+  it("cenário no topo e a barra avisam para onde ir; gravando, desligados", async () => {
+    const { CenarioTopo, BarraNavegacao } = await import("./Navegacao");
+    const aoIr = vi.fn();
+    const { rerender } = render(
+      <>
+        <CenarioTopo cenario={2} gravando={false} aoIr={aoIr} />
+        <BarraNavegacao gravando={false} aoIr={aoIr} />
+      </>,
+    );
+    expect(screen.getByText("Cenário 2")).toBeInTheDocument();
+    for (const [nome, v] of [["Cenário anterior", "cenario-"], ["Próximo cenário", "cenario+"], ["Parte anterior", "parte-"], ["Próxima parte", "parte+"], ["Take anterior", "anterior"], ["Próximo take", "proximo"]] as const) {
+      await userEvent.click(screen.getByRole("button", { name: nome }));
+      expect(aoIr).toHaveBeenLastCalledWith(v);
+    }
+    rerender(
+      <>
+        <CenarioTopo cenario={2} gravando aoIr={aoIr} />
+        <BarraNavegacao gravando aoIr={aoIr} />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Próximo take" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Próximo cenário" })).toBeDisabled();
   });
 });
 

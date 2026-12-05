@@ -15,7 +15,8 @@ import { envios as enviosPadrao, type Envio } from "@/lib/preparacao/envios";
 import { plano } from "@/lib/preparacao/regras";
 import type { BrutoDaSessao } from "@/lib/preparacao/rotas";
 import type { Sessao } from "@/lib/preparacao/tipos";
-import { BlocoRoteiro, type Ida } from "./BlocoRoteiro";
+import { BlocoRoteiro } from "./BlocoRoteiro";
+import { BarraNavegacao, CenarioTopo, type Ida } from "./Navegacao";
 import { FolhaTake, type TentativaNaFolha } from "./FolhaTake";
 import { usePrevia } from "./usePrevia";
 import "./gravar.css";
@@ -301,8 +302,10 @@ export function GravarPeloApp({ sessao, podeEditar, despachar, aoJeitoDeSempre, 
       <div className="gravar-topo">
         {gravando ? <span className="gravar-rec">gravando</span> : <span>{camera?.largura && camera.altura ? `${Math.min(camera.largura, camera.altura)}p · ${Math.round(camera.qps ?? 30)}` : "câmera"}</span>}
         {pendentes ? <span>↑ enviando {pendentes}</span> : null}
+        <CenarioTopo cenario={p.cenario} gravando={gravando} aoIr={ir} />
       </div>
-      <BlocoRoteiro passo={p} modo={modo} gravando={gravando} aoModo={mudarModo} aoIr={ir} />
+      <BlocoRoteiro passo={p} modo={modo} gravando={gravando} aoModo={mudarModo} />
+      <BarraNavegacao gravando={gravando} aoIr={ir} />
       {erro ? (
         <div className="gravar-aviso" role="alert">
           <p>{erro}</p>

@@ -105,7 +105,7 @@ Ela chama de **curadoria** a etapa de montar o roteiro (ganchos, módulos, CTAs)
   - Gravação: "Gravar" ou "Enviar o bruto".
   - Edição: "Ver andamento da edição".
   - Revisão: "Revisar".
-  - Postando: "Postar".
+  - Finalizado: "Postar" (se faltar postar) ou "Ver vídeos".
 
 ## Restrições
 

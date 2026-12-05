@@ -109,3 +109,10 @@ Melhoria registrada para depois do teste da Vanessa: coerência da história na 
 - **Curadoria da IA em segundo plano** (`/api/produtos/curadoria`, `lib/produtos/curadoriaIa.ts`, `maxDuration` 120): marca `produtos.dados.curadoria_ia = {estado: montando, desde}` com trava otimista (`updated_at`), responde 202 e gera com `after()`: descrição + fotos no prompt, `ANTHROPIC_MODEL_ROTEIRO`, grava em `roteiros` (origem `ia`) pelo cliente admin, marca `pronta` e manda push para as donas e quem pediu; falha → `falhou` + push. `montando` há mais de 5 min conta como falha. Nunca grava se o produto já tem roteiro; `/api/ia/roteiro` devolve 409 enquanto monta. `de: "eu"` grava o roteiro do banco do nicho.
 - **Estúdio:** "Programar" virou "Produtos"; o Histórico virou a **Curadoria** (`CuradoriaEstudio.tsx`): contagem por etapa, filtros (Andando padrão), caixa com rolagem que mostra 20 por vez e a folha do próximo passo.
 
+## Ajustes (11)
+
+- Sessão nova normal já vem com 1 cenário e modo "mesmo" (`novaSessao`); ela muda no plano.
+- Estúdio, Produtos e o resumo das sessões leem em páginas de 1000 (`lerTudo`, como o Acervo), porque o PostgREST corta acima disso.
+- `test/css.test.ts` varre todos os CSS: `font:` abreviado com `inherit` é descartado pelo navegador. Os testes rodam sempre em UTC (`vitest.config.mts`).
+- Produto: aviso de fotos que não subiram (`?fotos_falharam=N`) e "Adicionar foto"; a curadoria da IA lê cada foto separada (uma ilegível não tira as outras). Mentora vê "Ver" no lugar dos botões de ação.
+

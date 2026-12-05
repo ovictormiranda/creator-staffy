@@ -1,0 +1,128 @@
+.produtos-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.produtos-busca {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-2) 0;
+}
+.produtos-busca .cs-search {
+  flex: 1;
+}
+.produtos-filtros {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  scrollbar-width: none;
+}
+.produtos-filtro {
+  flex: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: inherit;
+}
+.produtos-filtro[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper, #fff);
+  border-color: var(--ink);
+}
+.produtos-vazio {
+  color: var(--muted);
+  margin: var(--space-3) 0;
+}
+.produtos-lista,
+.produtos-grade {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.produtos-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@media (min-width: 700px) {
+  .produtos-grade {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .produtos-grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.produtos-cartao,
+.produtos-linha {
+  color: inherit;
+  text-decoration: none;
+}
+.produtos-cartao {
+  display: grid;
+  gap: 6px;
+  padding-bottom: var(--space-2);
+  border-radius: var(--radius-lg, 16px);
+  overflow: hidden;
+  background: var(--fill-subtle);
+}
+.produtos-cartao .produtos-foto {
+  aspect-ratio: 4 / 5;
+}
+.produtos-cartao .produtos-txt,
+.produtos-cartao .cs-chip {
+  margin: 0 var(--space-2);
+  justify-self: start;
+}
+.produtos-linha {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.produtos-linha .produtos-foto {
+  width: 46px;
+  height: 56px;
+  flex: none;
+  border-radius: 10px;
+}
+.produtos-linha .produtos-txt {
+  flex: 1;
+  min-width: 0;
+}
+.produtos-foto {
+  display: block;
+  overflow: hidden;
+  background: var(--fill-subtle);
+}
+.produtos-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.produtos-sem-foto {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--muted);
+  font-size: 20px;
+}
+.produtos-txt {
+  display: grid;
+  gap: 2px;
+}
+.produtos-txt b {
+  font-size: 14px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

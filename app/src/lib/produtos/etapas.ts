@@ -1,6 +1,13 @@
 // 09: regra única das etapas de uma gravação (Curadoria → Finalizado), do produto e do placar.
-export type Etapa = "curadoria" | "gravacao" | "edicao" | "revisao" | "finalizado";
-export const ETAPAS: Etapa[] = ["curadoria", "gravacao", "edicao", "revisao", "finalizado"];
+export type Etapa =
+  "curadoria" | "gravacao" | "edicao" | "revisao" | "finalizado";
+export const ETAPAS: Etapa[] = [
+  "curadoria",
+  "gravacao",
+  "edicao",
+  "revisao",
+  "finalizado",
+];
 export const ROTULO_ETAPA: Record<Etapa, string> = {
   curadoria: "Curadoria",
   gravacao: "Gravação",
@@ -38,19 +45,30 @@ export function etapaDaSessao(s: ResumoSessao): Etapa {
   return "finalizado";
 }
 
-export function placar(xs: Pick<ResumoSessao, "total" | "aprovados" | "postados">[]): { produzidos: number; aprovados: number; postados: number; faltam: number } {
+export function placar(
+  xs: Pick<ResumoSessao, "total" | "aprovados" | "postados">[],
+): { produzidos: number; aprovados: number; postados: number; faltam: number } {
   const produzidos = xs.reduce((a, x) => a + x.total, 0);
   const aprovados = xs.reduce((a, x) => a + x.aprovados, 0);
   const postados = xs.reduce((a, x) => a + x.postados, 0);
-  return { produzidos, aprovados, postados, faltam: Math.max(0, aprovados - postados) };
+  return {
+    produzidos,
+    aprovados,
+    postados,
+    faltam: Math.max(0, aprovados - postados),
+  };
 }
 
 export function resumoDaEtapa(s: ResumoSessao): string {
   switch (etapaDaSessao(s)) {
     case "curadoria":
-      return s.ganchos > 0 ? `${s.ganchosFeitos} de ${s.ganchos} ganchos` : "montando o roteiro";
+      return s.ganchos > 0
+        ? `${s.ganchosFeitos} de ${s.ganchos} ganchos`
+        : "montando o roteiro";
     case "gravacao":
-      return s.status === "bruto" ? "falta enviar o bruto" : `gravando · ${s.ganchosFeitos} de ${s.ganchos} ganchos`;
+      return s.status === "bruto"
+        ? "falta enviar o bruto"
+        : `gravando · ${s.ganchosFeitos} de ${s.ganchos} ganchos`;
     case "edicao":
       return s.andando ? "editando" : "esperando a edição";
     case "revisao":
@@ -62,7 +80,13 @@ export function resumoDaEtapa(s: ResumoSessao): string {
   }
 }
 
-export type FiltroProduto = "todos" | "sem_curadoria" | "para_gravar" | "em_edicao" | "para_revisar" | "finalizados";
+export type FiltroProduto =
+  | "todos"
+  | "sem_curadoria"
+  | "para_gravar"
+  | "em_edicao"
+  | "para_revisar"
+  | "finalizados";
 export const FILTROS_PRODUTO: { id: FiltroProduto; rotulo: string }[] = [
   { id: "todos", rotulo: "Todos" },
   { id: "sem_curadoria", rotulo: "Sem curadoria" },
@@ -79,10 +103,15 @@ const DO_PRODUTO: Record<Etapa, FiltroProduto> = {
   finalizado: "finalizados",
 };
 
-const contaveis = (xs: ResumoSessao[]) => xs.filter((x) => !x.teste && !x.naLixeira);
-const recentes = (xs: ResumoSessao[]) => [...xs].sort((a, b) => b.criadaEm.localeCompare(a.criadaEm));
+const contaveis = (xs: ResumoSessao[]) =>
+  xs.filter((x) => !x.teste && !x.naLixeira);
+const recentes = (xs: ResumoSessao[]) =>
+  [...xs].sort((a, b) => b.criadaEm.localeCompare(a.criadaEm));
 
-export function etapaDoProduto(p: { temRoteiro: boolean }, sessoes: ResumoSessao[]): FiltroProduto {
+export function etapaDoProduto(
+  p: { temRoteiro: boolean },
+  sessoes: ResumoSessao[],
+): FiltroProduto {
   const ultima = recentes(contaveis(sessoes))[0];
   if (!ultima) return p.temRoteiro ? "para_gravar" : "sem_curadoria";
   return DO_PRODUTO[etapaDaSessao(ultima)];
@@ -91,12 +120,21 @@ export function etapaDoProduto(p: { temRoteiro: boolean }, sessoes: ResumoSessao
 export type FiltroCuradoria = "andando" | Etapa | "todos";
 export const FILTROS_CURADORIA: { id: FiltroCuradoria; rotulo: string }[] = [
   { id: "andando", rotulo: "Andando" },
-  ...ETAPAS.map((e) => ({ id: e, rotulo: e === "finalizado" ? "Finalizados" : ROTULO_ETAPA[e] })),
+  ...ETAPAS.map((e) => ({
+    id: e,
+    rotulo: e === "finalizado" ? "Finalizados" : ROTULO_ETAPA[e],
+  })),
   { id: "todos", rotulo: "Todos" },
 ];
 
-export function filtrarSessoes(xs: ResumoSessao[], f: FiltroCuradoria, verTestes: boolean): ResumoSessao[] {
-  return recentes(xs.filter((x) => !x.naLixeira && (verTestes || !x.teste))).filter((x) => {
+export function filtrarSessoes(
+  xs: ResumoSessao[],
+  f: FiltroCuradoria,
+  verTestes: boolean,
+): ResumoSessao[] {
+  return recentes(
+    xs.filter((x) => !x.naLixeira && (verTestes || !x.teste)),
+  ).filter((x) => {
     if (f === "todos") return true;
     const e = etapaDaSessao(x);
     return f === "andando" ? e !== "finalizado" : e === f;
@@ -104,7 +142,13 @@ export function filtrarSessoes(xs: ResumoSessao[], f: FiltroCuradoria, verTestes
 }
 
 export function contarEtapas(xs: ResumoSessao[]): Record<Etapa, number> {
-  const r: Record<Etapa, number> = { curadoria: 0, gravacao: 0, edicao: 0, revisao: 0, finalizado: 0 };
+  const r: Record<Etapa, number> = {
+    curadoria: 0,
+    gravacao: 0,
+    edicao: 0,
+    revisao: 0,
+    finalizado: 0,
+  };
   for (const x of contaveis(xs)) r[etapaDaSessao(x)]++;
   return r;
 }

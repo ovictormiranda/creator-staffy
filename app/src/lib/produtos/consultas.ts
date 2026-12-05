@@ -1,4 +1,5 @@
 import "server-only";
+import { lerTudo } from "@/lib/acervo/paginar";
 import { consultasHoje } from "@/lib/estudio/consultas";
 import { montarProdutos } from "@/lib/estudio/hoje";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -43,11 +44,9 @@ export async function resumosDaCreator(
   creatorId: string,
 ): Promise<ResumoSessao[]> {
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase.rpc("resumo_sessoes", {
-    p_creator: creatorId,
-  });
-  if (error) throw new Error("não deu para ler as sessões");
-  return (data ?? []).map(deResumoSql);
+  // 11: em páginas de 1000 (o PostgREST corta acima disso)
+  const linhas = await lerTudo((de, ate) => supabase.rpc("resumo_sessoes", { p_creator: creatorId }).order("id").range(de, ate));
+  return linhas.map(deResumoSql);
 }
 
 /** Tudo que a aba Produtos precisa, com o RLS de quem está logado. */
@@ -59,21 +58,12 @@ export async function consultasProdutos(creatorId: string): Promise<{
   capas: Record<string, string | null>;
 }> {
   const supabase = await criarClienteServidor();
-  const [p, r, resumos, hoje] = await Promise.all([
-    supabase
-      .from("produtos")
-      .select("id, nome, nicho, dados, created_at, is_teste")
-      .eq("creator_id", creatorId)
-      .is("deleted_at", null),
-    supabase
-      .from("roteiros")
-      .select("produto_id")
-      .eq("creator_id", creatorId)
-      .is("deleted_at", null),
+  const [produtos, roteiros, resumos, hoje] = await Promise.all([
+    lerTudo((de, ate) => supabase.from("produtos").select("id, nome, nicho, dados, created_at, is_teste").eq("creator_id", creatorId).is("deleted_at", null).order("id").range(de, ate)),
+    lerTudo((de, ate) => supabase.from("roteiros").select("produto_id").eq("creator_id", creatorId).is("deleted_at", null).order("id").range(de, ate)),
     resumosDaCreator(creatorId),
     consultasHoje(creatorId),
   ]);
-  if (p.error || r.error) throw new Error("não deu para ler os produtos");
   const capas = Object.fromEntries(
     montarProdutos(
       hoje.produtos,
@@ -83,7 +73,7 @@ export async function consultasProdutos(creatorId: string): Promise<{
     ).map((c) => [c.id, c.fotoVideoId]),
   );
   return {
-    produtos: (p.data ?? []).map((x) => ({
+    produtos: produtos.map((x) => ({
       id: x.id,
       nome: x.nome,
       nicho: x.nicho,
@@ -93,7 +83,7 @@ export async function consultasProdutos(creatorId: string): Promise<{
     })),
     amostras: hoje.amostras,
     roteiros: new Set(
-      (r.data ?? []).map((x) => x.produto_id).filter((x): x is string => !!x),
+      roteiros.map((x) => x.produto_id).filter((x): x is string => !!x),
     ),
     resumos,
     capas,

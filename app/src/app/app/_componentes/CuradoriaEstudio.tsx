@@ -16,7 +16,7 @@ export function CuradoriaEstudio({ resumos, nomes, podeEditar }: { resumos: Resu
   const [limite, setLimite] = useState(POR_VEZ);
   const [aberta, setAberta] = useState<ResumoSessao | null>(null);
   const fim = useRef<HTMLLIElement | null>(null);
-  const contagem = useMemo(() => contarEtapas(resumos), [resumos]);
+  const contagem = useMemo(() => contarEtapas(resumos, testes), [resumos, testes]);
   const lista = useMemo(() => filtrarSessoes(resumos, filtro, testes), [resumos, filtro, testes]);
   const visiveis = lista.slice(0, limite);
   const temMais = lista.length > limite;

@@ -76,7 +76,9 @@ describe("Curadoria no Estúdio (09)", () => {
   it("sessões de teste só com a chave ligada", async () => {
     render(<CuradoriaEstudio podeEditar resumos={[s(1), s(2, { teste: true })]} nomes={nomes} />);
     expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(1);
+    expect(within(screen.getByRole("list", { name: "Por etapa" })).getByText("Gravação · 1")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("switch", { name: "Mostrar sessões de teste" }));
     expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(2);
+    expect(within(screen.getByRole("list", { name: "Por etapa" })).getByText("Gravação · 2")).toBeInTheDocument();
   });
 });

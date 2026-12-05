@@ -10,7 +10,7 @@ const POR_VEZ = 20;
 const titulo = (s: ResumoSessao, nomes: Record<string, string>) => (s.produtoId && nomes[s.produtoId]) || (s.tipo === "avulso" ? "Vídeo avulso" : "Sessão");
 
 /** 09: o antigo Histórico — cada gravação na sua etapa, numa caixa que carrega aos poucos. */
-export function CuradoriaEstudio({ resumos, nomes }: { resumos: ResumoSessao[]; nomes: Record<string, string> }) {
+export function CuradoriaEstudio({ resumos, nomes, podeEditar }: { resumos: ResumoSessao[]; nomes: Record<string, string>; podeEditar: boolean }) {
   const [filtro, setFiltro] = useState<FiltroCuradoria>("andando");
   const [testes, setTestes] = useState(false);
   const [limite, setLimite] = useState(POR_VEZ);
@@ -76,7 +76,7 @@ export function CuradoriaEstudio({ resumos, nomes }: { resumos: ResumoSessao[]; 
         </ul>
       )}
       {resumos.some((s) => s.teste) ? <Switch label="Mostrar sessões de teste" checked={testes} onChange={(e) => (setTestes(e.target.checked), setLimite(POR_VEZ))} /> : null}
-      <FolhaEtapa sessao={aberta} titulo={aberta ? titulo(aberta, nomes) : ""} aoFechar={() => setAberta(null)} />
+      <FolhaEtapa sessao={aberta} titulo={aberta ? titulo(aberta, nomes) : ""} podeEditar={podeEditar} aoFechar={() => setAberta(null)} />
     </Card>
   );
 }

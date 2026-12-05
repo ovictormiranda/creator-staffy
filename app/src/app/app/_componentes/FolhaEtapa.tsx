@@ -24,7 +24,7 @@ export function proximoPasso(s: ResumoSessao): { rotulo: string; href: string } 
 }
 
 /** Folha de uma gravação da Curadoria: faixa da etapa, o próximo passo e o produto. */
-export function FolhaEtapa({ sessao, titulo, aoFechar }: { sessao: ResumoSessao | null; titulo: string; aoFechar(): void }) {
+export function FolhaEtapa({ sessao, titulo, podeEditar, aoFechar }: { sessao: ResumoSessao | null; titulo: string; podeEditar: boolean; aoFechar(): void }) {
   const passo = sessao ? proximoPasso(sessao) : null;
   return (
     <Modal open={!!sessao} title={titulo} description={sessao ? diaCurto(sessao.criadaEm) : undefined} onClose={aoFechar}>
@@ -32,7 +32,7 @@ export function FolhaEtapa({ sessao, titulo, aoFechar }: { sessao: ResumoSessao 
         <div className="folha-etapa">
           <FaixaEtapa etapa={etapaDaSessao(sessao)} />
           <Link className="cs-btn cs-btn-primary cs-btn-auto" href={passo.href}>
-            {passo.rotulo}
+            {podeEditar ? passo.rotulo : "Ver"}
           </Link>
           {sessao.produtoId ? (
             <Link className="cs-btn cs-btn-secondary cs-btn-auto" href={`/app/produtos/${sessao.produtoId}`}>

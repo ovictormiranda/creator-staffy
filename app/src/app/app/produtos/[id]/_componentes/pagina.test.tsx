@@ -202,6 +202,8 @@ describe("página do produto", () => {
     expect(
       screen.queryByRole("link", { name: "Mandar para edição" }),
     ).toBeNull();
+    expect(screen.queryByRole("link", { name: "Revisar" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ver" })).toHaveAttribute("href", "/app/sessao/s1?edicao=j1");
   });
   it("editar nome e nicho salva", async () => {
     const fetch = vi.fn(

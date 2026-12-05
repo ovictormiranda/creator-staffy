@@ -161,13 +161,13 @@
 .prod-novo-botoes { flex-wrap: wrap; }
 
 /* 09: faixa da etapa, filtros em pílulas e a caixa da Curadoria do Estúdio */
-.faixa-etapa {
-.faixa-etapa li {
-.faixa-etapa li.feita {
-.faixa-etapa li.atual {
-.produtos-filtros {
-.produtos-filtro {
-.produtos-filtro[aria-pressed="true"] {
+.faixa-etapa { list-style: none; display: flex; gap: 6px; padding: 0; margin: var(--space-2) 0 var(--space-3); flex-wrap: wrap; }
+.faixa-etapa li { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.faixa-etapa li.feita { color: inherit; }
+.faixa-etapa li.atual { background: var(--ink); color: var(--paper, #fff); border-color: var(--ink); }
+.produtos-filtros { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-2); scrollbar-width: none; }
+.produtos-filtro { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: inherit; }
+.produtos-filtro[aria-pressed="true"] { background: var(--ink); color: var(--paper, #fff); border-color: var(--ink); }
 .curadoria-faixa { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; padding: 0; margin: 0 0 var(--space-2); }
 .curadoria-faixa li { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--fill-subtle); }
 .curadoria-caixa { list-style: none; margin: var(--space-2) 0; padding: 0; max-height: 476px; overflow-y: auto; overscroll-behavior: contain; }

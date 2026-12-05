@@ -46,20 +46,20 @@ Ela chama de **curadoria** a etapa de montar o roteiro (ganchos, módulos, CTAs)
   - **Gravação:** gravando ou bruto.
   - **Edição:** gravado, sem vídeo dela na edição atual.
   - **Revisão:** gravado com vídeos, validando ou validado com vídeo pendente.
-  - **Postando:** tem postados, mas não todos os aprovados.
-  - **Postado:** todos os aprovados postados.
+  - **Finalizado (Victor, 05/12):** revisão concluída (nenhum vídeo pendente), tenha postado ou não. Mostra o placar: **"30 produzidos · 28 aprovados · 25 postados · faltam postar 3"**.
 - **Etapa do produto:** a da sessão mais recente que não seja teste. Sem sessão: **"Sem curadoria"** se não há roteiro, **"Para gravar"** se já há.
 
 ### Aba Produtos (`/app/produtos`)
 - Título, botão no canto para alternar **lista / grade** (a escolha fica lembrada no aparelho), busca por nome, botão **"+ Novo"**.
-- Grade com 2 colunas no celular, 3 no tablet e 4 na tela grande. Cada cartão mostra foto, nome, nicho e um selo com a etapa e a contagem ("Para revisar · 30", "12 de 30 postados").
+- Grade com 2 colunas no celular, 3 no tablet e 4 na tela grande. Cada cartão mostra foto, nome, nicho e um selo com a etapa e a contagem ("Para revisar · 30", "Finalizado · faltam postar 3").
 - Lista: uma linha por produto, com miniatura, nome, nicho, um resumo ("gravada 03/12 · 1 edição") e o selo da etapa.
-- Filtros por etapa: **Todos · Sem curadoria · Para gravar · Em edição · Para revisar · Postados**. Esconde produtos de teste, como o Estúdio já faz.
+- Filtros por etapa: **Todos · Sem curadoria · Para gravar · Em edição · Para revisar · Finalizados**. Esconde produtos de teste, como o Estúdio já faz.
 - Produtos que aparecem: os da creator que ela marcou como "tenho" (amostra) ou que têm alguma sessão. Os sem curadoria também, com o selo cinza.
 
 ### Página do produto (`/app/produtos/[id]`)
 - **Cabeçalho:** foto, nome, nicho, "desde dd/mm".
-- **Marcas:** ✓ Tenho, ✓ Gravado, "k de n postados", e "editar" (nome e nicho).
+- **Marcas:** ✓ Tenho, ✓ Gravado, e "editar" (nome e nicho).
+- **Placar do produto** (soma das edições): produzidos · aprovados · postados · faltam postar.
 - **Faixa da etapa:** Curadoria → Gravação → Edição → Revisão, com as etapas já feitas, a atual e as próximas.
 - **Curadoria:**
   - resumo ("16 ganchos · 15 módulos · 6 CTAs · montada pela IA / por você / de um produto parecido") e botão **Abrir**, que leva à curadoria da sessão aberta ou começa uma;
@@ -73,7 +73,7 @@ Ela chama de **curadoria** a etapa de montar o roteiro (ganchos, módulos, CTAs)
 - Abre de **"+ Novo"** na aba Produtos e de "Produto novo" na agenda (o mesmo formulário).
 - **Campos:**
   - nome;
-  - nicho (Moda, Beleza, Fitness, Casa, Outro);
+  - nicho (Moda, Beleza, Fitness, Casa, Livros, Outro — Victor, 05/12: a Devocional é Livros);
   - produto parecido (opcional);
   - **"Descreva o produto"**, só quando não há parecido, com exemplo em cinza: "Ex.: calça pantalona de alfaiataria, cintura alta com elástico atrás, tecido que não amassa, cores preta, bege e marrom, veste do 36 ao 46, R$ 89 no TikTok Shop.";
   - **fotos (opcional, até 3).**
@@ -97,9 +97,9 @@ Ela chama de **curadoria** a etapa de montar o roteiro (ganchos, módulos, CTAs)
 
 ### Curadoria no Estúdio (o antigo Histórico)
 - O cartão passa a se chamar **Curadoria**. No topo, a faixa com a contagem por etapa (Curadoria · Gravação · Edição · Revisão).
-- **Filtros:** **Andando** (padrão: tudo que não está Postado) · Curadoria · Gravação · Edição · Revisão · Postados · Todos. O "Mostrar sessões de teste" continua.
+- **Filtros:** **Andando** (padrão: tudo que não está Finalizado) · Curadoria · Gravação · Edição · Revisão · Finalizados · Todos. O "Mostrar sessões de teste" continua.
 - **Caixa com uns 7 itens visíveis e rolagem própria.** Carrega 20 sessões por vez e busca mais ao chegar perto do fim. A contagem por etapa vem do servidor.
-- Cada linha mostra o produto, a data, um resumo da etapa ("4 de 16 ganchos", "bruto enviado", "30 vídeos · 0 revisados", "12 de 30 postados") e o selo da etapa.
+- Cada linha mostra o produto, a data, um resumo da etapa ("4 de 16 ganchos", "bruto enviado", "30 vídeos · 0 revisados", e no Finalizado o placar "30 · 28 aprov. · 25 post. · faltam 3") e o selo da etapa.
 - **Tocar abre uma folha** com o nome, a data, a faixa da etapa, o botão do próximo passo e **"Ver produto"**. O botão do próximo passo, por etapa:
   - Curadoria: "Continuar curadoria".
   - Gravação: "Gravar" ou "Enviar o bruto".
@@ -117,8 +117,10 @@ Ela chama de **curadoria** a etapa de montar o roteiro (ganchos, módulos, CTAs)
 ## Chamadas minhas (depois da leitura do construtor)
 
 - **Curadoria é do produto, a sessão leva uma cópia** (como hoje: tabela `roteiros` por produto; ao criar a sessão o roteiro é copiado para ela). Criar produto **não** cria sessão. A IA em segundo plano grava em `roteiros`. "Abrir" a curadoria vai para a sessão do produto que está na etapa Curadoria; se não houver, começa uma (o fluxo "Iniciar curadoria" de hoje).
-- **Etapa da sessão, regra única (toda sessão cai em exatamente uma):** preparando/pronto → Curadoria; gravando/bruto → Gravação; gravado sem vídeo da edição atual (a última edição com vídeo, como no Acervo) ou com edição andando → Edição; tem vídeo pendente → Revisão; aprovados > postados → Postando; senão → Postado (inclui "todos reprovados" e "validado sem nada a postar").
-- **Filtros de produto × etapa:** Sem curadoria = sem roteiro e sem sessão; Para gravar = roteiro sem sessão, ou última sessão em Curadoria/Gravação; Em edição = Edição; Para revisar = Revisão; Postados = Postando ou Postado.
+- **Etapa da sessão, regra única (toda sessão cai em exatamente uma):** preparando/pronto → Curadoria; gravando/bruto → Gravação; gravado sem vídeo da edição atual (a última edição com vídeo, como no Acervo) ou com edição andando → Edição; tem vídeo pendente → Revisão; senão → **Finalizado** (Victor: independe de ter postado; o placar mostra o que falta postar).
+- **Filtros de produto × etapa:** Sem curadoria = sem roteiro e sem sessão; Para gravar = roteiro sem sessão, ou última sessão em Curadoria/Gravação; Em edição = Edição; Para revisar = Revisão; Finalizados = Finalizado (Victor confirmou Em edição e Para revisar).
+- **Módulo de tamanhos só onde faz sentido:** hoje todo nicho menos Beleza ganha o módulo obrigatório de tamanhos; passa a ser só **Moda e Fitness** (livro, casa, outro não têm tamanho). Exemplos do banco de ganchos de nichos novos: usa os de Moda como estrutura, como hoje.
+- **Devocional Mulheres:** correção de dado em prod — nicho para Livros e tirar o módulo de tamanhos obrigatório do roteiro dela (comando para o Victor rodar).
 - **"Tenho":** a marca já existe (`amostras.status = 'tenho'`) e o cadastro de produto já cria a amostra "tenho"; produto sem sessão aparece.
 - **A IA nunca sobrescreve curadoria existente:** "Tentar de novo com a IA" só aparece quando não há roteiro (a geração falhou e ela não escolheu "Fazer eu mesma"); a rota de IA já não gera quando o produto tem roteiro.
 - **Push vai para quem recebe os avisos da creator hoje** (os aparelhos inscritos dela e do operador), igual aos avisos de edição pronta.

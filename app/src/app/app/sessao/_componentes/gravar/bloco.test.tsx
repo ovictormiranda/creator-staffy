@@ -52,6 +52,21 @@ describe("BlocoRoteiro", () => {
     vi.useRealTimers();
   });
 
+  it("lupas mudam o tamanho do texto e guardam; nos extremos desligam (10)", async () => {
+    render(<BlocoRoteiro {...base} />);
+    const bloco = screen.getByRole("region", { name: "Roteiro" });
+    expect(bloco.style.getPropertyValue("--bloco-escala")).toBe("1");
+    await userEvent.click(screen.getByRole("button", { name: "Aumentar texto" }));
+    expect(bloco.style.getPropertyValue("--bloco-escala")).toBe("1.15");
+    expect(localStorage.getItem("cs-bloco-tam")).toBe("2");
+    for (let i = 0; i < 5; i++) await userEvent.click(screen.getByRole("button", { name: "Aumentar texto" }));
+    expect(screen.getByRole("button", { name: "Aumentar texto" })).toBeDisabled();
+    expect(bloco.style.getPropertyValue("--bloco-escala")).toBe("1.75");
+    for (let i = 0; i < 6; i++) await userEvent.click(screen.getByRole("button", { name: "Diminuir texto" }));
+    expect(screen.getByRole("button", { name: "Diminuir texto" })).toBeDisabled();
+    expect(bloco.style.getPropertyValue("--bloco-escala")).toBe("0.9");
+  });
+
   it("posição guardada estragada cai no padrão", () => {
     localStorage.setItem("cs-bloco-pos", "{\"x\":\"a\",\"y\":900}");
     render(<BlocoRoteiro {...base} />);
@@ -77,6 +92,11 @@ describe("Teleprompter", () => {
     rerender(<Teleprompter texto="fala longa" rodando />);
     rodarQuadros([0, 1000]);
     expect(rolo.style.transform).toBe("translateY(-40px)");
+  });
+
+  it("a linha de velocidade diz Velocidade (10)", () => {
+    render(<Teleprompter texto="x" rodando={false} />);
+    expect(screen.getByText("Velocidade")).toBeInTheDocument();
   });
 
   it("velocidade + guarda 50", async () => {

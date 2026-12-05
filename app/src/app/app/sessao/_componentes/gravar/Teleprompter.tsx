@@ -63,6 +63,7 @@ export function Teleprompter({ texto, rodando }: { texto: string; rodando: boole
         </div>
       </div>
       <div className="tele-ctl">
+        <span className="tele-rotulo">Velocidade</span>
         <button type="button" aria-label="Mais devagar" onClick={() => mudar(-PASSO)}>
           −
         </button>

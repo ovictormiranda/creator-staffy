@@ -17,15 +17,19 @@
 .bloco-modo { display: inline-flex; gap: 4px; }
 .bloco-modo button, .bloco-ctl button, .tele-ctl button { min-height: 36px; min-width: 36px; border: 0; border-radius: 10px; background: #ffffff1f; color: #fff; font: 600 12px/1 inherit; padding: 0 10px; }
 .bloco-modo button[aria-pressed="true"] { background: #d8ff3d; color: #0c0a26; }
-.bloco-fala { font: 600 clamp(18px, 5vw, 24px)/1.28 inherit; margin: 6px 0 4px; }
+.bloco-fala { font: 600 calc(clamp(18px, 5vw, 24px) * var(--bloco-escala, 1))/1.28 inherit; margin: 6px 0 4px; }
 .bloco-acao { font-size: 13px; color: #cfcde3; margin: 0 0 8px; }
 .bloco-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .bloco-ctl > span { display: inline-flex; align-items: center; gap: 2px; background: #ffffff12; border-radius: 12px; padding: 2px; }
 .bloco-ctl small { font-size: 11px; padding: 0 4px; color: #cfcde3; }
 .bloco-ctl .bloco-prox { background: #d8ff3d; color: #0c0a26; margin-left: auto; }
-.tele-janela { height: 7.5em; overflow: hidden; font: 600 clamp(18px, 5vw, 24px)/1.35 inherit; margin: 6px 0; mask-image: linear-gradient(#000 70%, transparent); }
+.tele-janela { height: 7.5em; overflow: hidden; font: 600 calc(clamp(18px, 5vw, 24px) * var(--bloco-escala, 1))/1.35 inherit; margin: 6px 0; mask-image: linear-gradient(#000 70%, transparent); }
 .tele-rolo { will-change: transform; }
-.tele-ctl { display: flex; gap: 6px; margin-bottom: 8px; }
+.tele-ctl { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.tele-rotulo { font-size: 12px; color: #cfcde3; }
+.bloco-lupas { display: inline-flex; gap: 12px; }
+.bloco-lupas button { min-height: 44px; min-width: 44px; border: 0; border-radius: 12px; background: #ffffff1f; color: #fff; font: 600 14px/1 inherit; }
+.bloco-lupas button:disabled { opacity: .35; }
 
 .folha { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--paper, #fff); color: var(--ink, #0c0a26); border-radius: 24px 24px 0 0; padding: 18px 16px max(22px, env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #0006; display: grid; gap: 10px; }
 .folha h2 { margin: 0; font-size: 18px; }

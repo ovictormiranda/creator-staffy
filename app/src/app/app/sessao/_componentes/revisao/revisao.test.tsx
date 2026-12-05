@@ -196,7 +196,7 @@ describe("Revisao", () => {
 describe("edições (07h)", () => {
   it("mostra qual edição e leva para a outra", () => {
     render(<SeletorEdicao edicoes={[{ chave: "sem-job", numero: 1 }, { chave: "j1", numero: 2 }]} atual="j1" />);
-    expect(screen.getByText("Edição 2 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Edição 2")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver Edição 1" })).toHaveAttribute("href", "?edicao=sem-job");
   });
   it("uma edição só: nada a escolher", () => {

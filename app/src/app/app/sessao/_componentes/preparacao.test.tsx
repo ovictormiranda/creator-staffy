@@ -86,7 +86,7 @@ describe("re-edição (07h)", () => {
   const job = { status: "processando", etapa: "montar", progresso: { pct: 40 }, iniciadoEm: new Date().toISOString(), proximaEm: null, prontos: 0, sinalEm: new Date().toISOString(), agoraIso: new Date().toISOString() };
   const videos = [{ id: "v1", n: 1, nome: null, status: "aprovado" as const, motivo: null, fala: null, duracaoS: 20, temArquivo: true, temCapa: false, textos: {} }];
   const detalhes = { job: null, brutos: [], detalhe: "Montagem: aleatório" };
-  const edicoes = [{ chave: "j1", numero: 1 }];
+  const edicoes = [{ chave: "j1", numero: 1, rotulo: "Edição 1" }];
   it("12: com a Edição 2 andando, a revisão da Edição 1 continua e a Edição 2 vem num bloco separado", () => {
     render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={videos} job={{ ...job, nivel: "pro_max" }} edicoes={edicoes} edicaoAtual="j1" />);
     const bloco = screen.getByRole("region", { name: "Edição 2 · PRO MAX" });
@@ -106,6 +106,16 @@ describe("re-edição (07h)", () => {
     render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={[]} job={ajuda} detalhes={detalhes} />);
     expect(screen.getByRole("heading", { name: "Mandado para edição" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /Edição 2/ })).toBeNull();
+  });
+  it("13: a edição do Mac é a mais nova; a PRO MAX parada continua no bloco dela e a revisão segue", () => {
+    const pronto = { ...job, status: "pronto", prontos: 22, nivel: "pro_max" as const };
+    const eds = [{ chave: "j1", numero: 1, rotulo: "Edição 1" }, { chave: "j3", numero: 3, rotulo: "Edição 3 · PRO MAX pelo Mac" }];
+    render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={videos} job={pronto} edicoes={eds} edicaoAtual="j3" paradas={[{ id: "j2", numero: 2, status: "precisa_ajuda", nivel: "pro_max" }]} />);
+    const bloco = screen.getByRole("region", { name: "Edição 2 · PRO MAX" });
+    expect(within(bloco).getByText("Precisa de ajuda")).toBeInTheDocument();
+    expect(screen.getByText("Edição 3 · PRO MAX pelo Mac")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver Edição 1" })).toHaveAttribute("href", "?edicao=j1");
+    expect(screen.getByRole("button", { name: "Iniciar revisão" })).toBeInTheDocument();
   });
   it("detalhes técnicos só quando vierem (operador)", () => {
     const { unmount } = render(<Preparacao inicial={{ sessao: sessao({ status: "gravado" }), updatedAt: "v0" }} ctx={ctx} produto={produto} podeEditar videos={[]} job={job} detalhes={detalhes} />);

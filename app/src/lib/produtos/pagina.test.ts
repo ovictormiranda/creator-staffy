@@ -240,8 +240,8 @@ describe("paginaDoProduto", () => {
       }),
     );
     expect(p.edicoes.map((e) => e.chave)).toEqual(["j2", "j1"]);
-    expect(p.edicoes[0]).toEqual({ chave: "j2", titulo: "Sessão 1 de Regata · edição 2 · PRO MAX", enviadaEm: "2026-12-05T10:00:00Z", videos: 0, revisados: 0, situacao: "precisou de ajuda", botao: "Ver", href: "/app/sessao/s1" });
-    expect(p.edicoes[1]).toMatchObject({ chave: "j1", titulo: "Sessão 1 de Regata · edição 1", botao: "Revisar", href: "/app/sessao/s1?edicao=j1" });
+    expect(p.edicoes[0]).toEqual({ chave: "j2", titulo: "Sessão 1 de Regata · Edição 2 · PRO MAX", enviadaEm: "2026-12-05T10:00:00Z", videos: 0, revisados: 0, situacao: "precisou de ajuda", botao: "Ver", href: "/app/sessao/s1" });
+    expect(p.edicoes[1]).toMatchObject({ chave: "j1", titulo: "Sessão 1 de Regata · Edição 1", botao: "Revisar", href: "/app/sessao/s1?edicao=j1" });
   });
   it("12: edição nova na fila ou editando também aparece; a que já tem vídeo não duplica", () => {
     const fila = paginaDoProduto(base({ resumos: [s()], acervo: { brutos: [], jobs: [job({}), job({ id: "j2", status: "na_fila", criadoEm: "2026-12-05T10:00:00Z" })], videos: [video({ status: "aprovado" })] } }));
@@ -249,6 +249,27 @@ describe("paginaDoProduto", () => {
     const pronta = paginaDoProduto(base({ resumos: [s()], acervo: { brutos: [], jobs: [job({}), job({ id: "j2", status: "pronto", criadoEm: "2026-12-05T10:00:00Z" })], videos: [video({ status: "aprovado" }), video({ id: "c", jobId: "j2" })] } }));
     expect(pronta.edicoes.map((e) => e.chave)).toEqual(["j2", "j1"]);
     expect(pronta.edicoes[0].situacao).toBeUndefined();
+  });
+  it("13: PRO, PRO MAX parado e PRO MAX pelo Mac — as três em linhas próprias, numeradas 1, 2, 3", () => {
+    const p = paginaDoProduto(
+      base({
+        resumos: [s({ status: "gravado", pendentes: 25, total: 25 })],
+        acervo: {
+          brutos: [],
+          jobs: [
+            job({}),
+            job({ id: "j2", nivel: "pro_max", status: "precisa_ajuda", criadoEm: "2026-12-05T10:00:00Z", terminadoEm: null }),
+            job({ id: "j3", nivel: "pro_max", worker: "manual", motivo: "PRO MAX pelo Mac", criadoEm: "2026-12-05T12:00:00Z", terminadoEm: "2026-12-05T12:05:00Z" }),
+          ],
+          videos: [video({ id: "a" }), video({ id: "c", jobId: "j3" })],
+        },
+      }),
+    );
+    expect(p.edicoes.map((e) => [e.chave, e.titulo, e.situacao ?? null])).toEqual([
+      ["j3", "Sessão 1 de Regata · Edição 3 · PRO MAX pelo Mac", null],
+      ["j2", "Sessão 1 de Regata · Edição 2 · PRO MAX", "precisou de ajuda"],
+      ["j1", "Sessão 1 de Regata · Edição 1", null],
+    ]);
   });
   it("edição toda revisada vira Ver no Acervo", () => {
     const p = paginaDoProduto(

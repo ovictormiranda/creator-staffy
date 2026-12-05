@@ -27,7 +27,10 @@ export function textosDe(j: unknown): Partial<Record<Campo, Slot>> {
  * Vídeos editados de uma edição da sessão (fora da lixeira), na ordem em que o editor numerou. 07h: a sessão pode
  * ter várias edições; abre a pedida (jobId ou "sem-job") ou a mais recente.
  */
-export async function videosDaSessao(sessaoId: string, edicao: string | null = null): Promise<{ videos: VideoDaSessao[]; edicoes: { chave: string; numero: number }[]; atual: string | null }> {
+export async function videosDaSessao(
+  sessaoId: string,
+  edicao: string | null = null,
+): Promise<{ videos: VideoDaSessao[]; edicoes: { chave: string; numero: number; rotulo: string }[]; atual: string | null; paradas: { id: string; numero: number; status: string; nivel: string }[] }> {
   const sb = await criarClienteServidor();
   const [{ data }, { data: jobs }] = await Promise.all([
     sb
@@ -38,12 +41,12 @@ export async function videosDaSessao(sessaoId: string, edicao: string | null = n
       .is("na_lixeira_em", null)
       .neq("status", "barrado") // 08b: barrado só aparece para o operador, nos detalhes técnicos
       .order("n", { ascending: true, nullsFirst: false }),
-    sb.from("jobs").select("id, created_at").eq("sessao_id", sessaoId).is("deleted_at", null),
+    sb.from("jobs").select("id, created_at, status, nivel, worker, motivo").eq("sessao_id", sessaoId).is("deleted_at", null),
   ]);
   const linhas = data ?? [];
   const r = abrirEdicao(
     linhas.map((v) => ({ id: v.id, jobId: v.job_id })),
-    (jobs ?? []).map((j) => ({ id: j.id, criadoEm: j.created_at })),
+    (jobs ?? []).map((j) => ({ id: j.id, criadoEm: j.created_at, status: j.status, nivel: j.nivel, worker: j.worker, motivo: j.motivo })),
     edicao,
   );
   const desta = new Set(r.ids);
@@ -61,7 +64,7 @@ export async function videosDaSessao(sessaoId: string, edicao: string | null = n
       temArquivo: !!v.r2_key && !v.arquivo_apagado_em,
       temCapa: !!v.capa_r2_key && !v.arquivo_apagado_em,
     }));
-  return { videos, edicoes: r.edicoes, atual: r.atual };
+  return { videos, edicoes: r.edicoes, atual: r.atual, paradas: r.paradas };
 }
 
 export interface VideoParaPostar {

@@ -12,12 +12,15 @@ export interface DepsMontagem {
   usuario(): Promise<{ id: string } | null>;
   creatorAtual(): Promise<{ id: string; papel: "dona" | "mentora" | "operador" } | null>;
   /** Produto lido com o RLS. */
-  produto(id: string): Promise<{ id: string; nome: string; nicho: string; parecidoId: string | null } | null>;
+  /** montandoIa (09): curadoria da IA sendo montada em segundo plano agora. */
+  produto(id: string): Promise<{ id: string; nome: string; nicho: string; parecidoId: string | null; montandoIa?: boolean } | null>;
   roteiroAtual(produtoId: string): Promise<RoteiroProduto | null>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
   gravarRoteiro(creatorId: string, produtoId: string, origem: "banco" | "similar" | "ia", conteudo: RoteiroProduto): Promise<void>;
   slugs(creatorId: string): Promise<Set<string>>;
-  criarProduto(creatorId: string, p: { slug: string; nome: string; nicho: string; parecidoId: string | null }): Promise<string>;
+  criarProduto(creatorId: string, p: { slug: string; nome: string; nicho: string; parecidoId: string | null; descricao: string | null }): Promise<string>;
+  /** 09: nome e nicho (o slug não muda). */
+  editarProduto(creatorId: string, produtoId: string, p: { nome: string; nicho: string }): Promise<void>;
   log: Pick<Logger, "info" | "warn" | "error">;
 }
 
@@ -58,10 +61,13 @@ export async function tratarMontar(req: Request, deps: DepsMontagem): Promise<Re
   }
 }
 
+const nomeProduto = z.string().transform((s) => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(3).max(120));
 const novo = z.object({
-  nome: z.string().transform((s) => s.trim().replace(/\s+/g, " ")).pipe(z.string().min(3).max(120)),
+  nome: nomeProduto,
   nicho: z.enum(NICHOS),
   parecidoId: z.uuid().nullable().optional(),
+  /** 09: o que ela escreve sobre o produto (vai para a IA). */
+  descricao: z.string().max(1000).nullable().optional(),
 });
 
 /** POST /api/produtos/novo: produto que não está na lista (marcado como "tenho"). */
@@ -72,9 +78,28 @@ export async function tratarProdutoNovo(req: Request, deps: DepsMontagem): Promi
     const q = await quem(deps);
     if (q.erro) return q.erro;
     const slug = slugUnico(lido.dados.nome, await deps.slugs(q.creator.id));
-    const id = await deps.criarProduto(q.creator.id, { slug, nome: lido.dados.nome, nicho: lido.dados.nicho, parecidoId: lido.dados.parecidoId ?? null });
+    const id = await deps.criarProduto(q.creator.id, { slug, nome: lido.dados.nome, nicho: lido.dados.nicho, parecidoId: lido.dados.parecidoId ?? null, descricao: lido.dados.descricao?.trim() || null });
     deps.log.info({ evento: "produto_criado" });
     return json(200, { id });
+  } catch (e) {
+    deps.log.error({ evento: "produto_erro", erro: e instanceof Error ? e.message : String(e) });
+    return json(500, { erro: "interno" });
+  }
+}
+
+const editar = z.object({ produtoId: z.uuid(), nome: nomeProduto, nicho: z.enum(NICHOS) });
+
+/** POST /api/produtos/editar: nome e nicho do produto (página do produto, 09). */
+export async function tratarEditarProduto(req: Request, deps: DepsMontagem): Promise<Response> {
+  const lido = await lerPedidoJson(req, editar);
+  if (!lido.ok) return lido.resposta;
+  try {
+    const q = await quem(deps);
+    if (q.erro) return q.erro;
+    if (!(await deps.produto(lido.dados.produtoId))) return json(404, { erro: "nao_encontrado" });
+    await deps.editarProduto(q.creator.id, lido.dados.produtoId, { nome: lido.dados.nome, nicho: lido.dados.nicho });
+    deps.log.info({ evento: "produto_editado" });
+    return json(200, { ok: true });
   } catch (e) {
     deps.log.error({ evento: "produto_erro", erro: e instanceof Error ? e.message : String(e) });
     return json(500, { erro: "interno" });

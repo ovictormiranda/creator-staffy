@@ -17,6 +17,8 @@ describe("Casca", () => {
     expect(secaoAtiva("/app/videos")).toBe("videos");
     expect(secaoAtiva("/app/acervo")).toBe("videos");
     expect(secaoAtiva("/app/mais")).toBe("mais");
+    expect(secaoAtiva("/app/produtos")).toBe("produtos");
+    expect(secaoAtiva("/app/produtos/abc")).toBe("produtos");
   });
   it("marca a aba ativa e navega ao tocar", async () => {
     rota = "/app/agenda";
@@ -26,5 +28,13 @@ describe("Casca", () => {
     await userEvent.click(screen.getAllByRole("button", { name: /Mais/ })[0]);
     expect(push).toHaveBeenCalledWith("/app/mais");
     expect(screen.getByText("conteúdo")).toBeInTheDocument();
+  });
+  it("barra com Estúdio, Produtos, Agenda, Acervo e Mais; Produtos leva a /app/produtos", async () => {
+    rota = "/app";
+    render(<Casca>x</Casca>);
+    const nomes = screen.getAllByRole("button").map((b) => b.textContent?.trim()).filter(Boolean);
+    expect(nomes.slice(0, 5)).toEqual(["Estúdio", "Produtos", "Agenda", "Acervo", "Mais"]);
+    await userEvent.click(screen.getAllByRole("button", { name: /Produtos/ })[0]);
+    expect(push).toHaveBeenCalledWith("/app/produtos");
   });
 });

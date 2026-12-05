@@ -77,9 +77,9 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, esp
       ) : null}
       {podeEditar ? (
         <div className="hoje-botoes">
-          <Button size="auto" icon="calendar" onClick={() => setFicha({ novo: { tipo: "gravacao", dia: hoje } })}>
-            Programar
-          </Button>
+          <Link className="cs-btn cs-btn-secondary cs-btn-auto" href="/app/produtos">
+            Produtos
+          </Link>
           <Button size="auto" variant="accent" icon="plus" onClick={() => setFicha({ novo: { tipo: "treino", dia: hoje } })}>
             Compromisso
           </Button>

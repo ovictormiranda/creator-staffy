@@ -1014,6 +1014,25 @@ export type Database = {
         Args: { p_creator: string }
         Returns: number
       }
+      resumo_sessoes: {
+        Args: { p_creator: string }
+        Returns: {
+          id: string
+          produto_id: string | null
+          status: string
+          criada_em: string
+          teste: boolean
+          na_lixeira: boolean
+          tipo: string
+          andando: boolean
+          total: number
+          pendentes: number
+          aprovados: number
+          postados: number
+          ganchos: number
+          ganchos_feitos: number
+        }[]
+      }
       liberar_video: {
         Args: { p_video: string }
         Returns: undefined

@@ -27,6 +27,17 @@ describe("chaves no bucket", () => {
   });
 });
 
+describe("chaveFotoProduto (09)", () => {
+  it("c/<creator>/produtos/<produto>/<foto>.jpg, só com uuids", async () => {
+    const { chaveFotoProduto } = await import("./chaves");
+    const a = "11111111-1111-4111-8111-111111111111";
+    const b = "22222222-2222-4222-8222-222222222222";
+    const c = "33333333-3333-4333-8333-333333333333";
+    expect(chaveFotoProduto(a, b, c)).toBe(`c/${a}/produtos/${b}/${c}.jpg`);
+    expect(() => chaveFotoProduto(a, "../x", c)).toThrow();
+  });
+});
+
 describe("nomeDeDownload", () => {
   it("gera filename ASCII sem aspas e filename* em UTF-8", () => {
     const v = nomeDeDownload('Vestido "azul" 01.mp4');

@@ -12,7 +12,7 @@ const P = "66666666-6666-4666-8666-666666666666";
 const pedido = (tipo: string, corpo: unknown) =>
   new Request(`${ORIGEM}/api/ia/${tipo}`, { method: "POST", headers: { origin: ORIGEM, "content-type": "application/json" }, body: JSON.stringify(corpo) });
 
-function montar(o: { papel?: string; limite?: boolean; resposta?: string | Error; temIa?: boolean; temRoteiro?: boolean } = {}) {
+function montar(o: { papel?: string; limite?: boolean; resposta?: string | Error; temIa?: boolean; temRoteiro?: boolean; montandoIa?: boolean } = {}) {
   const sessao = { ...novaSessao(roteiroExemplo(), 1), id: S, produto_id: P } as Sessao;
   const deps: DepsIa = {
     usuario: async () => ({ id: "u" }),
@@ -20,7 +20,7 @@ function montar(o: { papel?: string; limite?: boolean; resposta?: string | Error
     temIa: () => o.temIa ?? true,
     registrar: vi.fn(async () => o.limite !== true),
     sessao: vi.fn(async (id: string) => (id === S ? { creatorId: C, sessao, roteiro: roteiroExemplo() } : null)),
-    produto: vi.fn(async (id: string) => (id === P ? { id: P, nome: "Vestido", nicho: "Moda", parecidoId: null } : null)),
+    produto: vi.fn(async (id: string) => (id === P ? { id: P, nome: "Vestido", nicho: "Moda", parecidoId: null, montandoIa: o.montandoIa } : null)),
     roteiroAtual: vi.fn(async () => (o.temRoteiro ? roteiroExemplo() : null)),
     curadoria: vi.fn(async () => curadoriaExemplo()),
     edicoesDaDona: vi.fn(async () => [{ antes: "da dona antes", depois: "da dona depois" }]),
@@ -84,6 +84,13 @@ describe("itens", () => {
 });
 
 describe("roteiro", () => {
+  it("09: com a curadoria da IA montando em segundo plano → 409, sem gerar outra", async () => {
+    const d = montar({ montandoIa: true });
+    const r = await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d);
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ erro: "montando" });
+    expect(d.chamar).not.toHaveBeenCalled();
+  });
   const ia = JSON.stringify({ nome: "Vestido", substantivo: "esse vestido", contexto: ["d"], ganchos: Array.from({ length: 16 }, (_, i) => ({ texto: `g${i}` })), modulos: Array.from({ length: 12 }, (_, i) => `M${i}: "x"`), ctas: ["c"] });
   it("gera, grava com origem ia e usa o modelo do roteiro com 45 s", async () => {
     const d = montar({ resposta: ia });

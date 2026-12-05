@@ -27,6 +27,11 @@ export function chaveCapa(creatorId: string, sessaoId: string, videoId: string):
   return `c/${id(creatorId)}/capas/${id(sessaoId)}/${id(videoId)}.jpg`;
 }
 
+/** 09: foto do produto enviada por ela. */
+export function chaveFotoProduto(creatorId: string, produtoId: string, fotoId: string): string {
+  return `c/${id(creatorId)}/produtos/${id(produtoId)}/${id(fotoId)}.jpg`;
+}
+
 /** Valor do Content-Disposition para baixar com o nome dado (RFC 6266 + RFC 5987). */
 export function nomeDeDownload(nome: string): string {
   const limpo = nome.replace(/[\u0000-\u001f\u007f]/g, "").trim() || "video.mp4";

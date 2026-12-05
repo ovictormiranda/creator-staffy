@@ -26,6 +26,17 @@ describe("cliente do R2", () => {
     expect(pedidos[0].cabecalhos.get("content-type")).toBe("video/quicktime");
   });
 
+  it("guardar faz PUT do corpo com o tipo (09: fotos do produto)", async () => {
+    const { r2, pedidos } = falso(() => new Response(""));
+    await r2.guardar("c/a/produtos/p/f.jpg", new TextEncoder().encode("jpeg!") as Uint8Array<ArrayBuffer>, "image/jpeg");
+    expect(pedidos[0].metodo).toBe("PUT");
+    expect(`${pedidos[0].url.origin}${pedidos[0].url.pathname}`).toBe(`${BASE}/c/a/produtos/p/f.jpg`);
+    expect(pedidos[0].corpo).toBe("jpeg!");
+    expect(pedidos[0].cabecalhos.get("content-type")).toBe("image/jpeg");
+    const ruim = falso(() => new Response("", { status: 500 }));
+    await expect(ruim.r2.guardar("k", new Uint8Array([1]), "image/jpeg")).rejects.toThrow();
+  });
+
   it("assinarParte devolve URL pré-assinada por 900 s, sem chamar a rede", async () => {
     const { r2, pedidos } = falso(() => new Response(""));
     const url = new URL(await r2.assinarParte("c/a/raw/s/b.mov", "up/1", 3));

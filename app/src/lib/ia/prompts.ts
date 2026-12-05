@@ -1,6 +1,7 @@
 // Prompts da ✨ IA, portados do protótipo (gerarIA e gerarRoteiro, app.js:101-111 e 653-660). Montados só no
 // servidor: o navegador nunca manda texto de prompt.
 import { z } from "zod";
+import { temTamanhos } from "@/lib/preparacao/produtos";
 import type { Curadoria, RoteiroProduto } from "@/lib/preparacao/tipos";
 
 export type TipoItem = "gancho" | "modulo" | "cta";
@@ -49,6 +50,9 @@ export interface ContextoRoteiro {
   categoria?: string;
   refs: { autor: string; views?: number; ini?: string }[];
   exemplos: Curadoria["exemplos"];
+  /** 09: o que ela escreveu sobre o produto e quantas fotos vão junto. */
+  descricao?: string;
+  fotos?: number;
 }
 
 export function promptRoteiro(c: ContextoRoteiro): string {
@@ -61,11 +65,13 @@ export function promptRoteiro(c: ContextoRoteiro): string {
     "Você monta roteiros de gravação pra uma creator de TikTok Shop (nicho " + c.nicho +
     '). Tom: conversa de amiga, simples, CTA leve com "carrinho laranja". Ela sempre diz o tamanho que usa ("uso P e visto 36") em roupas.\n\n' +
     "Produto: " + c.nome + (c.categoria ? "\nCategoria: " + c.categoria : "") +
+    (c.descricao?.trim() ? "\nDescrição dela: " + c.descricao.trim() : "") +
+    (c.fotos ? "\nVão junto " + c.fotos + (c.fotos === 1 ? " foto" : " fotos") + " do produto: use o que dá para ver nelas (cor, tecido, detalhes)." : "") +
     (vids ? "\n\nVídeos desse produto que viralizaram:\n" + vids : "") +
     "\n\nGanchos virais do nicho (estrutura de referência — ADAPTE, nunca copie):\n" + ex +
     "\n\nMonte o roteiro com fatos plausíveis do produto; quando não souber um dado (preço, tecido, tamanho, tom), use [colchetes] pra ela preencher.\n" +
     'Responda só JSON:\n{"nome":"nome curto do produto","substantivo":"como ela chamaria o produto na fala, ex: essa blusa","contexto":["3 a 4 dicas curtas do que funciona pra esse produto"],"ganchos":[16 itens {"tipo":"…","texto":"fala de até ~20 palavras","headline":"até 8 palavras","acao":"ação de câmera"}],"modulos":[14 itens "Atributo: \\"fala\\""],"ctas":[6 frases curtas],"curtos":[6 ideias de vídeos de 6–9s só com música]}' +
-    (c.nicho !== "Beleza" ? "\nOs módulos são atributos do corpo do vídeo; NÃO inclua tamanhos (eu adiciono)." : "")
+    (temTamanhos(c.nicho) ? "\nOs módulos são atributos do corpo do vídeo; NÃO inclua tamanhos (eu adiciono)." : "")
   );
 }
 

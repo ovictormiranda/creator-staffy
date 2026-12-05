@@ -25,7 +25,8 @@ describe("Preparacao", () => {
     expect(screen.getByText("30 vídeos")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Começar a gravar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mudar o plano" })).toBeInTheDocument();
-    expect(screen.getByText(/Preparando 1:0\d/)).toBeInTheDocument();
+    expect(screen.getByText(/Curadoria 1:0\d/)).toBeInTheDocument();
+    expect(screen.getByText("★ curadoria profunda")).toBeInTheDocument();
   });
 
   it("começar sem cenário abre Mudar o plano com o aviso", async () => {
@@ -49,11 +50,11 @@ describe("Preparacao", () => {
     expect(screen.getByText("cenários").parentElement).toHaveTextContent("cenários 3");
   });
 
-  it("finalizar válido mostra Preparação concluída; Voltar e ajustar volta ao plano", async () => {
+  it("finalizar válido mostra Curadoria concluída; Voltar e ajustar volta ao plano", async () => {
     const u = userEvent.setup();
     montar(sessao({ cen: 2, modo: "mesmo" }));
     await u.click(screen.getByRole("button", { name: "Começar a gravar" }));
-    expect(screen.getByRole("heading", { name: /Preparação concluída em \d+:\d\d/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Curadoria concluída em \d+:\d\d/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Como você vai gravar?" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Voltar e ajustar" }));
     expect(screen.getByRole("button", { name: "Começar a gravar" })).toBeInTheDocument();
@@ -75,9 +76,9 @@ describe("Preparacao", () => {
     expect(screen.getByText("Canto A, Canto B e Canto C")).toBeInTheDocument();
   });
 
-  it("sessão já pronta abre em Preparação concluída", () => {
+  it("sessão já pronta abre em Curadoria concluída", () => {
     montar(sessao({ cen: 2, status: "pronto", prep_fim: Date.now() }));
-    expect(screen.getByRole("heading", { name: /Preparação concluída/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Curadoria concluída/ })).toBeInTheDocument();
   });
 });
 

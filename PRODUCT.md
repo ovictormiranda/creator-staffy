@@ -34,10 +34,12 @@ Curadoria automática de produtos novos; API do TikTok Shop; planos e cobrança;
 
 ## Glossário
 - **Gancho:** primeira frase do vídeo (+ headline na tela + ação do 1º segundo).
-- **Módulo:** bloco de corpo com 1 atributo do produto (5–8 s), autossuficiente. O **módulo de tamanhos** entra em todo vídeo.
+- **Módulo:** bloco de corpo com 1 atributo do produto (5–8 s), autossuficiente. O **módulo de tamanhos** entra em todo vídeo de Moda e Fitness.
 - **CTA:** chamada final leve ("deixei no carrinho laranja").
 - **Multiplicação:** combinar ganchos × módulos × CTAs de uma gravação em dezenas de vídeos.
 - **Cenário:** canto ou ambiente da gravação. Modos: mesmo, troca, aleatório, misturar.
-- **Curadoria:** análise dos vídeos virais do produto para tirar ganchos e formatos.
+- **Curadoria:** a etapa de montar o roteiro do produto (ganchos, módulos e CTAs), com a IA ou à mão. Era chamada de "preparação".
+- **Curadoria profunda:** a análise dos vídeos virais do produto feita à mão pelo Victor, para tirar ganchos e formatos.
+- **Etapas de uma gravação:** Curadoria → Gravação → Edição → Revisão → Finalizado (revisão concluída, postado ou não).
 - **DNA / caderno de aprendizados:** o registro do jeito dela, que orienta as próximas sugestões.
 - **Arquivar:** tirar o vídeo do app depois de baixado, mantendo capa, nome e textos.

@@ -1,4 +1,5 @@
 // Roteiro do produto (roteiros.conteudo, formato do protótipo).
+import { letraDoNicho, temTamanhos } from "./produtos";
 import type { Curadoria, ItemGancho, RoteiroProduto } from "./tipos";
 
 /** Lê o conteúdo guardado; completa listas e nome/nicho; sem ganchos, módulos ou CTAs não serve para preparar. */
@@ -20,12 +21,11 @@ export function normalizarRoteiro(v: unknown, produto: { nome: string; nicho: st
   };
 }
 
-const LETRA: Record<string, string> = { Moda: "M", Beleza: "B", Fitness: "F" };
 export const MODULO_TAMANHOS = 'Tamanhos (obrigatório): "Veste do [P] ao [GG]. Eu uso [P] e visto [36]."';
 
 /** Roteiro montado do banco do nicho (roteiroModelo do protótipo, app.js:645-651). */
 export function roteiroDoBanco(produto: { nome: string; nicho: string }, c: Curadoria, substantivo?: string | null): RoteiroProduto {
-  const k = LETRA[produto.nicho] ?? "M";
+  const k = letraDoNicho(produto.nicho);
   const o = substantivo || "esse achadinho";
   const O = o[0].toUpperCase() + o.slice(1);
   const tps: ItemGancho[] = c.templates
@@ -60,7 +60,7 @@ export function juntarRoteiroIa(json: unknown, produto: { nome: string; nicho: s
   const mods: { texto: string; obrig: boolean }[] = cheia(r.modulos) ? r.modulos.filter((x): x is string => typeof x === "string" && !!x.trim()).map((t) => ({ texto: t, obrig: false })) : [];
   const ctas = cheia(r.ctas) ? r.ctas.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, 6) : [];
   if (!g.length && !mods.length && !ctas.length) return mb;
-  if (produto.nicho !== "Beleza") mods.push({ texto: MODULO_TAMANHOS, obrig: true });
+  if (temTamanhos(produto.nicho)) mods.push({ texto: MODULO_TAMANHOS, obrig: true });
   return {
     ...mb,
     nome: produto.nome,

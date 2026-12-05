@@ -24,3 +24,12 @@ describe("contadores do Estúdio (07h)", () => {
     expect(screen.getByRole("link", { name: "Liberar espaço" })).toHaveAttribute("href", "/app/espaco");
   });
 });
+
+describe("topo do Estúdio (09)", () => {
+  it("Produtos no lugar de Programar, e o + Compromisso continua", () => {
+    render(<HojeCliente {...base} contadores={zeros} />);
+    expect(screen.getByRole("link", { name: "Produtos" })).toHaveAttribute("href", "/app/produtos");
+    expect(screen.getByRole("button", { name: /Compromisso/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Programar/ })).toBeNull();
+  });
+});

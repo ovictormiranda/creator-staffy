@@ -127,7 +127,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
           ) : null}
           <div>
             <h1 className="h3">{produto.nome}</h1>
-            {produto.curadoria ? <span className="caption">★ curadoria</span> : null}
+            {produto.curadoria ? <span className="caption">★ curadoria profunda</span> : null}
           </div>
         </div>
         {comCronometro ? <Cronometro sessao={sessao} /> : null}

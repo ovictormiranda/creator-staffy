@@ -3,8 +3,8 @@ import { json } from "@/lib/http/pedido";
 import type { R2 } from "@/lib/r2/cliente";
 import { nomeDeDownload } from "@/lib/r2/chaves";
 
-export type TipoMedia = "video" | "capa" | "bruto";
-const TIPOS = new Set<string>(["video", "capa", "bruto"]);
+export type TipoMedia = "video" | "capa" | "bruto" | "foto";
+const TIPOS = new Set<string>(["video", "capa", "bruto", "foto"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export interface ItemMedia {

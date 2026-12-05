@@ -1,3 +1,4 @@
+import { estadoIa } from "@/lib/produtos/pagina";
 import "server-only";
 import { childLogger } from "@/lib/logger";
 import { creatorAtual } from "@/lib/estudio/servidor";
@@ -169,7 +170,8 @@ export function depsMontagemReais(): DepsMontagem {
       const { data } = await supabase.from("produtos").select("id, nome, nicho, dados").eq("id", id).is("deleted_at", null).maybeSingle();
       if (!data) return null;
       const dados = (data.dados ?? {}) as { parecido_id?: unknown };
-      return { id: data.id, nome: data.nome, nicho: data.nicho ?? "Moda", parecidoId: typeof dados.parecido_id === "string" ? dados.parecido_id : null };
+      const montandoIa = estadoIa(data.dados as Record<string, unknown>, new Date()) === "montando";
+      return { id: data.id, nome: data.nome, nicho: data.nicho ?? "Moda", parecidoId: typeof dados.parecido_id === "string" ? dados.parecido_id : null, montandoIa };
     },
     roteiroAtual: base.roteiroAtual,
     curadoria,
@@ -187,13 +189,18 @@ export function depsMontagemReais(): DepsMontagem {
       const supabase = await criarClienteServidor();
       const { data, error } = await supabase
         .from("produtos")
-        .insert({ creator_id: creatorId, slug: p.slug, nome: p.nome, nicho: p.nicho, dados: (p.parecidoId ? { parecido_id: p.parecidoId } : {}) as Json })
+        .insert({ creator_id: creatorId, slug: p.slug, nome: p.nome, nicho: p.nicho, dados: { ...(p.parecidoId ? { parecido_id: p.parecidoId } : {}), ...(p.descricao ? { descricao: p.descricao } : {}) } as Json })
         .select("id")
         .single();
       if (error || !data) throw new Error("não deu para criar o produto");
       const { error: e2 } = await supabase.from("amostras").insert({ creator_id: creatorId, produto_id: data.id, status: "tenho" });
       if (e2) throw new Error("não deu para marcar o produto");
       return data.id;
+    },
+    async editarProduto(creatorId, produtoId, p) {
+      const supabase = await criarClienteServidor();
+      const { error } = await supabase.from("produtos").update({ nome: p.nome, nicho: p.nicho }).eq("creator_id", creatorId).eq("id", produtoId);
+      if (error) throw new Error("não deu para editar o produto");
     },
     log: childLogger({ rota: "api/roteiro" }),
   };

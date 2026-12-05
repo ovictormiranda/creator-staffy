@@ -7,7 +7,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { Preparando } from "../_componentes/Preparando";
 import "../preparacao.css";
 
-export const metadata: Metadata = { title: "Preparação", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Curadoria", robots: { index: false, follow: false } };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const um = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
@@ -24,7 +24,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
   if (creator.papel === "mentora") {
     return (
       <main className="app-pagina">
-        <p className="body">A preparação é feita por quem grava. Quando ela começar, você vê tudo por aqui.</p>
+        <p className="body">A curadoria é feita por quem grava. Quando ela começar, você vê tudo por aqui.</p>
       </main>
     );
   }

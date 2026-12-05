@@ -4,6 +4,7 @@ import { r2DoAmbiente } from "@/lib/r2/servidor";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { papelNaCreator } from "@/lib/upload/deps";
+import { fotosDoProduto } from "@/lib/produtos/lista";
 import { visivelNaMidia, type DepsMedia, type ItemMedia } from "./rota";
 
 const comExtensao = (nome: string, ext: string) => (nome.toLowerCase().endsWith(`.${ext}`) ? nome : `${nome}.${ext}`);
@@ -19,6 +20,15 @@ export function depsMediaReais(): DepsMedia {
     async ler(tipo, id) {
       // Leitura com o RLS de quem está logado: de outra creator a linha simplesmente não vem.
       const supabase = await criarClienteServidor();
+      if (tipo === "foto") {
+        // 09: foto do produto, achada pelo id dentro de produtos.dados.fotos (o RLS limita à creator de quem pede)
+        const { data } = await supabase.from("produtos").select("creator_id, nome, dados").contains("dados", { fotos: [{ id }] }).is("deleted_at", null).limit(1).maybeSingle();
+        const foto = data ? fotosDoProduto(data.dados as Record<string, unknown>).find((f) => f.id === id) : undefined;
+        if (!data || !foto) return null;
+        const papel = papelValido(await papelNaCreator(data.creator_id));
+        if (!papel) return null;
+        return { chave: foto.chave, nome: comExtensao(data.nome || "foto", "jpg"), papel, baixadoEm: null };
+      }
       if (tipo === "bruto") {
         const { data } = await supabase
           .from("brutos")

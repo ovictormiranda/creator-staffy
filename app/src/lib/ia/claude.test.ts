@@ -21,6 +21,16 @@ describe("chamarClaude", () => {
     const corpo = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(corpo).toEqual({ model: "claude-haiku-5-5", max_tokens: 900, thinking: { type: "disabled" }, messages: [{ role: "user", content: "p" }] });
   });
+  it("com imagens manda o conteúdo em blocos: imagens e depois o texto (09)", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "k");
+    const f = vi.fn(async () => new Response(JSON.stringify({ content: [{ type: "text", text: "ok" }] }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await chamarClaude("claude-sonnet-5-5", "p", 1000, 900, [{ tipo: "image/jpeg", base64: "AAA" }]);
+    const corpo = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(corpo.messages).toEqual([
+      { role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "AAA" } }, { type: "text", text: "p" }] },
+    ]);
+  });
   it("erro HTTP leva o status e a mensagem da Anthropic (sem a chave)", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "k");
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "credit balance is too low" } }), { status: 400 })));

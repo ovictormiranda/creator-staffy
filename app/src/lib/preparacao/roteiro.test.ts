@@ -68,6 +68,14 @@ describe("juntarRoteiroIa", () => {
     expect(r.modulos).toHaveLength(10);
     expect(r.modulos.at(-1)).toMatchObject({ obrig: true });
   });
+  it("Livros, Casa e Outro não ganham tamanhos; Fitness ganha", () => {
+    const ia = { ganchos: [{ texto: "g" }], modulos: Array.from({ length: 10 }, (_, i) => `M${i}: "x"`), ctas: ["c"] };
+    for (const nicho of ["Livros", "Casa", "Outro", "Beleza"]) expect(juntarRoteiroIa(ia, { nome: "X", nicho }, curadoriaComTemplates()).modulos.some((m) => /Tamanhos/.test(m.texto))).toBe(false);
+    for (const nicho of ["Moda", "Fitness"]) expect(juntarRoteiroIa(ia, { nome: "X", nicho }, curadoriaComTemplates()).modulos.at(-1)?.texto).toMatch(/Tamanhos \(obrigatório\)/);
+  });
+  it("nicho sem banco próprio (Livros) usa os ganchos de Moda como estrutura", () => {
+    expect(roteiroDoBanco({ nome: "Devocional", nicho: "Livros" }, curadoriaComTemplates()).ganchos_alt).toHaveLength(2);
+  });
   it("lixo devolve o banco", () => {
     const r = juntarRoteiroIa("oi", produto, curadoriaComTemplates());
     expect(r.origem).toBe("banco");

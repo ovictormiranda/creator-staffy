@@ -17,6 +17,8 @@ export interface R2 {
   cancelar(chave: string, uploadId: string): Promise<void>;
   tamanho(chave: string): Promise<number | null>;
   apagar(chave: string): Promise<void>;
+  /** 09: objeto pequeno de uma vez (fotos do produto). */
+  guardar(chave: string, corpo: Uint8Array<ArrayBuffer>, tipo: string): Promise<void>;
   assinarLeitura(chave: string, opcoes?: { baixarComo?: string }): Promise<string>;
   /** Todos os objetos sob o prefixo ("" = o bucket inteiro), seguindo a paginação. */
   listarTamanhos(prefixo: string): Promise<{ chave: string; bytes: number }[]>;
@@ -60,7 +62,7 @@ export function criarR2(cfg: ConfigR2, buscar: typeof fetch = fetch): R2 {
     return u;
   }
 
-  async function pedir(metodo: string, u: URL, opcoes: { corpo?: string; cabecalhos?: Record<string, string>; aceitar404?: boolean } = {}) {
+  async function pedir(metodo: string, u: URL, opcoes: { corpo?: string | Uint8Array<ArrayBuffer>; cabecalhos?: Record<string, string>; aceitar404?: boolean } = {}) {
     const req = await aws.sign(u.toString(), { method: metodo, body: opcoes.corpo, headers: opcoes.cabecalhos });
     const resp = await buscar(req);
     if (resp.status === 404 && opcoes.aceitar404) return resp;
@@ -129,6 +131,10 @@ export function criarR2(cfg: ConfigR2, buscar: typeof fetch = fetch): R2 {
 
     async apagar(chave) {
       await pedir("DELETE", url(chave), { aceitar404: true });
+    },
+
+    async guardar(chave, corpo, tipo) {
+      await pedir("PUT", url(chave), { corpo, cabecalhos: { "content-type": tipo } });
     },
 
     assinarLeitura(chave, opcoes = {}) {

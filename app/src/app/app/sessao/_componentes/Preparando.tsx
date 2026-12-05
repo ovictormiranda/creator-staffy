@@ -10,7 +10,7 @@ interface Props {
   produtoId: string;
   produtoNome: string;
 }
-type Estado = { t: "abrindo" } | { t: "montando" } | { t: "falhou" } | { t: "erro"; mensagem: string };
+type Estado = { t: "abrindo" } | { t: "montando" } | { t: "ja_montando" } | { t: "falhou" } | { t: "erro"; mensagem: string };
 
 const post = (url: string, corpo: unknown) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
 
@@ -34,6 +34,8 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
     setEstado({ t: "montando" });
     try {
       const r = await post("/api/ia/roteiro", { produtoId });
+      // 09: a curadoria da IA já está sendo montada em segundo plano (produto novo); o aviso chega quando ficar pronta
+      if (r.status === 409) return setEstado({ t: "ja_montando" });
       if (!r.ok) return setEstado({ t: "falhou" });
       await abrir();
     } catch {
@@ -49,7 +51,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
       if (!r.ok) throw new Error();
       await abrir();
     } catch {
-      setEstado({ t: "erro", mensagem: "Não consegui abrir a preparação agora." });
+      setEstado({ t: "erro", mensagem: "Não consegui abrir a curadoria agora." });
     }
   }
 
@@ -64,7 +66,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
       }
       await comIa();
     } catch {
-      setEstado({ t: "erro", mensagem: "Não consegui abrir a preparação agora." });
+      setEstado({ t: "erro", mensagem: "Não consegui abrir a curadoria agora." });
     }
   }
 
@@ -77,7 +79,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
 
   return (
     <section className="prep-espera" aria-live="polite">
-      {estado.t === "abrindo" ? <p className="body">Abrindo a preparação de {produtoNome}…</p> : null}
+      {estado.t === "abrindo" ? <p className="body">Abrindo a curadoria de {produtoNome}…</p> : null}
       {estado.t === "montando" ? (
         <>
           <p className="h3">Montando o roteiro de {produtoNome}…</p>
@@ -85,6 +87,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
           <p className="body">São ganchos, módulos e CTAs novos. Leva até um minuto.</p>
         </>
       ) : null}
+      {estado.t === "ja_montando" ? <p className="body">Seu Staffy já está montando a curadoria de {produtoNome}. Você recebe um aviso quando ficar pronta.</p> : null}
       {estado.t === "falhou" ? (
         <>
           <p className="h3">Não consegui criar com a IA agora.</p>

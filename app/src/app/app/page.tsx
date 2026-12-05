@@ -10,8 +10,9 @@ import { LIMIAR_AVISO } from "@/lib/espaco/medir";
 import { contadoresDoEstudio, emPreparo, montarProdutos } from "@/lib/estudio/hoje";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { fraseDoDia } from "@/lib/frase/servidor";
+import { resumosDaCreator } from "@/lib/produtos/consultas";
 import { FraseDoDia } from "./_componentes/FraseDoDia";
-import { Historico } from "./_componentes/Historico";
+import { CuradoriaEstudio } from "./_componentes/CuradoriaEstudio";
 import { HojeCliente } from "./_componentes/HojeCliente";
 import { diaPorExtenso } from "./_componentes/rotulos";
 
@@ -33,11 +34,12 @@ async function Conteudo() {
   const agora = new Date();
   const hoje = hojeLocal(agora);
   const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7));
-  const [dados, itens, frase, usado] = await Promise.all([
+  const [dados, itens, frase, usado, resumos] = await Promise.all([
     consultasHoje(creator.id),
     carregarItens(creator.id, segunda, somarDias(segunda, 6)),
     fraseDoDia(creator.id, hoje),
     creator.papel === "mentora" ? Promise.resolve(0) : espacoUsado(),
+    resumosDaCreator(creator.id),
   ]);
   const produtos = montarProdutos(dados.produtos, dados.amostras, dados.sessoes, dados.videos);
   const sessaoProduto = new Map(dados.sessoes.map((s) => [s.id, s.produtoId]));
@@ -70,7 +72,7 @@ async function Conteudo() {
         podeEditar={creator.papel !== "mentora"}
         emPreparo={emPreparo(dados.sessoes)}
       />
-      <Historico sessoes={dados.sessoes} videos={dados.videos} nomes={nomes} />
+      <CuradoriaEstudio resumos={resumos} nomes={nomes} />
     </main>
   );
 }

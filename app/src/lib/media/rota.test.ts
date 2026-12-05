@@ -37,9 +37,17 @@ describe("tratarMedia", () => {
     expect((await tratarMedia(req(), "video", V, montar({ usuario: false }).deps)).status).toBe(404);
     expect((await tratarMedia(req(), "video", V, montar({ item: null }).deps)).status).toBe(404);
     const { deps } = montar();
-    expect((await tratarMedia(req(), "foto", V, deps)).status).toBe(404);
+    expect((await tratarMedia(req(), "figurinha", V, deps)).status).toBe(404);
     expect((await tratarMedia(req(), "video", "../x", deps)).status).toBe(404);
     expect(deps.ler).not.toHaveBeenCalled();
+  });
+
+  it("foto do produto (09) passa pelo mesmo caminho; de outra creator → 404", async () => {
+    const { deps, r2 } = montar({ item: { chave: "c/a/produtos/p/f.jpg", nome: "foto.jpg" } });
+    expect((await tratarMedia(req(), "foto", V, deps)).status).toBe(302);
+    expect(deps.ler).toHaveBeenCalledWith("foto", V);
+    expect(r2.assinarLeitura).toHaveBeenCalledWith("c/a/produtos/p/f.jpg", undefined);
+    expect((await tratarMedia(req(), "foto", V, montar({ item: null }).deps)).status).toBe(404);
   });
 
   it("arquivo já apagado → 410", async () => {

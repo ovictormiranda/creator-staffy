@@ -1,0 +1,233 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PaginaProduto as Dados } from "@/lib/produtos/pagina";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh }),
+  usePathname: () => "/app/produtos/p1",
+}));
+import { PaginaProduto } from "./PaginaProduto";
+
+const P = "66666666-6666-4666-8666-666666666666";
+const dados = (x: Partial<Dados> = {}): Dados => ({
+  cabecalho: { nome: "Regata", nicho: "Moda", desde: "20/11", fotoUrl: null },
+  marcas: { tenho: true, gravado: true },
+  placar: { produzidos: 30, aprovados: 28, postados: 25, faltam: 3 },
+  etapa: "revisao",
+  curadoria: {
+    ganchos: 16,
+    modulos: 15,
+    ctas: 6,
+    origem: "montada pela IA",
+    ideias: ["Mostre o caimento."],
+    estadoIa: "pronta",
+  },
+  abrirCuradoriaHref: "/app/sessao/nova?produto=" + P,
+  brutos: [
+    {
+      id: "b1",
+      nome: "IMG_1.MOV",
+      duracaoS: 312,
+      criadoEm: "2026-12-03T13:00:00Z",
+      sessaoId: "s1",
+      verHref: "/api/media/bruto/b1",
+      mandarHref: "/app/sessao/s1",
+    },
+  ],
+  edicoes: [
+    {
+      chave: "j1",
+      titulo: "Sessão 1 de Regata · PRO MAX",
+      enviadaEm: "2026-12-04T11:00:00Z",
+      videos: 30,
+      revisados: 0,
+      botao: "Revisar",
+      href: "/app/sessao/s1?edicao=j1",
+    },
+  ],
+  textosHref: "/app/acervo?parte=editados&sessao=s1",
+  ...x,
+});
+const props = (x: Partial<Dados> = {}, podeEditar = true) => ({
+  produto: { id: P, nome: "Regata", nicho: "Moda" },
+  pagina: dados(x),
+  podeEditar,
+});
+
+describe("página do produto", () => {
+  beforeEach(() => (refresh.mockClear(), vi.unstubAllGlobals()));
+  it("cabeçalho, marcas, placar e faixa da etapa", () => {
+    render(<PaginaProduto {...props()} />);
+    expect(screen.getByRole("heading", { name: "Regata" })).toBeInTheDocument();
+    expect(screen.getByText("Moda · desde 20/11")).toBeInTheDocument();
+    expect(screen.getByText("✓ Tenho")).toBeInTheDocument();
+    expect(screen.getByText("✓ Gravado")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "30 produzidos · 28 aprovados · 25 postados · faltam postar 3",
+      ),
+    ).toBeInTheDocument();
+    const faixa = screen.getByRole("list", { name: "Etapa" });
+    expect(within(faixa).getByText("Revisão").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  });
+  it("curadoria: resumo, Abrir e Ideias da IA", () => {
+    render(<PaginaProduto {...props()} />);
+    expect(
+      screen.getByText("16 ganchos · 15 módulos · 6 CTAs · montada pela IA"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir" })).toHaveAttribute(
+      "href",
+      "/app/sessao/nova?produto=" + P,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Ideias da IA" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Mostre o caimento.")).toBeInTheDocument();
+  });
+  it("montando mostra a frase do Staffy", () => {
+    render(
+      <PaginaProduto
+        {...props({
+          curadoria: {
+            ganchos: 0,
+            modulos: 0,
+            ctas: 0,
+            origem: null,
+            ideias: [],
+            estadoIa: "montando",
+          },
+          abrirCuradoriaHref: null,
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Seu Staffy está montando a curadoria do zero pra você.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Abrir" })).toBeNull();
+  });
+  it("falhou: Tentar de novo com a IA chama a rota e atualiza; Fazer eu mesma também", async () => {
+    const fetch = vi.fn(
+      async () => new Response(JSON.stringify({ ok: true }), { status: 202 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <PaginaProduto
+        {...props({
+          curadoria: {
+            ganchos: 0,
+            modulos: 0,
+            ctas: 0,
+            origem: null,
+            ideias: [],
+            estadoIa: "falhou",
+          },
+          abrirCuradoriaHref: null,
+        })}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar de novo com a IA" }),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/produtos/curadoria",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ produtoId: P, de: "ia" }),
+      }),
+    );
+    expect(refresh).toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Fazer eu mesma" }),
+    );
+    expect(fetch).toHaveBeenLastCalledWith(
+      "/api/produtos/curadoria",
+      expect.objectContaining({
+        body: JSON.stringify({ produtoId: P, de: "eu" }),
+      }),
+    );
+  });
+  it("brutos e edições", () => {
+    render(<PaginaProduto {...props()} />);
+    expect(
+      screen.getByRole("link", { name: "▶ Ver IMG_1.MOV" }),
+    ).toHaveAttribute("href", "/api/media/bruto/b1");
+    expect(
+      screen.getByRole("link", { name: "Mandar para edição" }),
+    ).toHaveAttribute("href", "/app/sessao/s1");
+    expect(
+      screen.getByText("Sessão 1 de Regata · PRO MAX"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("04/12 · 30 vídeos · 0 revisados"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Revisar" })).toHaveAttribute(
+      "href",
+      "/app/sessao/s1?edicao=j1",
+    );
+    expect(screen.getByRole("link", { name: "Textos" })).toHaveAttribute(
+      "href",
+      "/app/acervo?parte=editados&sessao=s1",
+    );
+  });
+  it("mentora não vê ações", () => {
+    render(
+      <PaginaProduto
+        {...props(
+          {
+            curadoria: {
+              ganchos: 0,
+              modulos: 0,
+              ctas: 0,
+              origem: null,
+              ideias: [],
+              estadoIa: "falhou",
+            },
+            abrirCuradoriaHref: null,
+          },
+          false,
+        )}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo com a IA" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Mandar para edição" }),
+    ).toBeNull();
+  });
+  it("editar nome e nicho salva", async () => {
+    const fetch = vi.fn(
+      async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    render(<PaginaProduto {...props()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+    const nome = screen.getByRole("textbox", { name: "Nome" });
+    await userEvent.clear(nome);
+    await userEvent.type(nome, "Regata nova");
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Nicho" }),
+      "Fitness",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/produtos/editar",
+      expect.objectContaining({
+        body: JSON.stringify({
+          produtoId: P,
+          nome: "Regata nova",
+          nicho: "Fitness",
+        }),
+      }),
+    );
+    expect(refresh).toHaveBeenCalled();
+  });
+});

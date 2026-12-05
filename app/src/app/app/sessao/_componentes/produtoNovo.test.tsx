@@ -1,0 +1,194 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/produtos/reduzir", () => ({
+  reduzirImagem: vi.fn(async () => new Blob(["j"], { type: "image/jpeg" })),
+}));
+import { ProdutoNovo } from "./ProdutoNovo";
+
+const Q = "77777777-7777-4777-8777-777777777777";
+const resp = (status: number, corpo: unknown) =>
+  new Response(JSON.stringify(corpo), { status });
+const PLACEHOLDER =
+  "Ex.: calça pantalona de alfaiataria, cintura alta com elástico atrás, tecido que não amassa, cores preta, bege e marrom, veste do 36 ao 46, R$ 89 no TikTok Shop.";
+
+function rotas() {
+  return vi.fn(async (url: string, _init?: RequestInit) =>
+    url === "/api/produtos/novo"
+      ? resp(200, { id: "novo" })
+      : url === "/api/produtos/fotos"
+        ? resp(200, { id: "f" })
+        : resp(202, { estado: "ok" }),
+  );
+}
+const chamadas = (f: ReturnType<typeof rotas>) =>
+  f.mock.calls.map((c) => c[0] as string);
+
+describe("produto novo (09)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("sem parecido: descrição com o exemplo, fotos e os dois botões; nicho com 6 opções", async () => {
+    render(
+      <ProdutoNovo
+        produtos={[{ id: Q, nome: "Blusa" }]}
+        aoCriar={vi.fn()}
+        aoCancelar={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Descreva o produto")).toHaveAttribute(
+      "placeholder",
+      PLACEHOLDER,
+    );
+    expect(screen.getByLabelText("Fotos (opcional)")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Criar e montar a curadoria com a IA",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Criar e fazer a curadoria eu mesma",
+      }),
+    ).toBeInTheDocument();
+    for (const n of ["Moda", "Beleza", "Fitness", "Casa", "Livros", "Outro"])
+      expect(screen.getByRole("button", { name: n })).toBeInTheDocument();
+  });
+  it("com parecido: some a descrição e o botão é Criar e copiar a curadoria", async () => {
+    const f = rotas();
+    vi.stubGlobal("fetch", f);
+    const aoCriar = vi.fn();
+    render(
+      <ProdutoNovo
+        produtos={[{ id: Q, nome: "Blusa canelada" }]}
+        aoCriar={aoCriar}
+        aoCancelar={vi.fn()}
+      />,
+    );
+    await userEvent.type(
+      screen.getByLabelText("Nome do produto"),
+      "Blusa canelada preta",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Blusa canelada/ }),
+    );
+    expect(screen.queryByLabelText("Descreva o produto")).toBeNull();
+    expect(screen.queryByLabelText("Fotos (opcional)")).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Criar e copiar a curadoria" }),
+    );
+    expect(chamadas(f)).toEqual(["/api/produtos/novo", "/api/roteiro/montar"]);
+    expect(f.mock.calls[1][1]).toMatchObject({
+      body: JSON.stringify({ produtoId: "novo", de: "parecido" }),
+    });
+    expect(aoCriar).toHaveBeenCalledWith({
+      id: "novo",
+      nome: "Blusa canelada preta",
+    });
+  });
+  it("com a IA: cria com a descrição, sobe as fotos uma a uma e pede a curadoria", async () => {
+    const f = rotas();
+    vi.stubGlobal("fetch", f);
+    const aoCriar = vi.fn();
+    render(
+      <ProdutoNovo produtos={[]} aoCriar={aoCriar} aoCancelar={vi.fn()} />,
+    );
+    await userEvent.type(
+      screen.getByLabelText("Nome do produto"),
+      "Calça pantalona",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Descreva o produto"),
+      "cintura alta",
+    );
+    await userEvent.upload(screen.getByLabelText("Fotos (opcional)"), [
+      new File(["a"], "a.jpg", { type: "image/jpeg" }),
+      new File(["b"], "b.jpg", { type: "image/jpeg" }),
+    ]);
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Criar e montar a curadoria com a IA",
+      }),
+    );
+    expect(chamadas(f)).toEqual([
+      "/api/produtos/novo",
+      "/api/produtos/fotos",
+      "/api/produtos/fotos",
+      "/api/produtos/curadoria",
+    ]);
+    expect(JSON.parse(f.mock.calls[0][1]!.body as string)).toEqual({
+      nome: "Calça pantalona",
+      nicho: "Moda",
+      parecidoId: null,
+      descricao: "cintura alta",
+    });
+    expect(f.mock.calls[3][1]).toMatchObject({
+      body: JSON.stringify({ produtoId: "novo", de: "ia" }),
+    });
+    expect(aoCriar).toHaveBeenCalledWith({
+      id: "novo",
+      nome: "Calça pantalona",
+    });
+  });
+  it("eu mesma: pede a curadoria do banco", async () => {
+    const f = rotas();
+    vi.stubGlobal("fetch", f);
+    render(
+      <ProdutoNovo produtos={[]} aoCriar={vi.fn()} aoCancelar={vi.fn()} />,
+    );
+    await userEvent.type(
+      screen.getByLabelText("Nome do produto"),
+      "Devocional Mulheres",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Livros" }));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Criar e fazer a curadoria eu mesma",
+      }),
+    );
+    expect(f.mock.calls.at(-1)![1]).toMatchObject({
+      body: JSON.stringify({ produtoId: "novo", de: "eu" }),
+    });
+  });
+  it("só 3 fotos", async () => {
+    render(
+      <ProdutoNovo produtos={[]} aoCriar={vi.fn()} aoCancelar={vi.fn()} />,
+    );
+    const fs = [1, 2, 3, 4].map(
+      (i) => new File([String(i)], `${i}.jpg`, { type: "image/jpeg" }),
+    );
+    await userEvent.upload(screen.getByLabelText("Fotos (opcional)"), fs);
+    expect(screen.getAllByRole("button", { name: /^Tirar / })).toHaveLength(3);
+    expect(screen.getByText("Até 3 fotos.")).toBeInTheDocument();
+  });
+  it("dois toques criam um produto só; se a criação deu certo e o resto falhou, tentar de novo não cria outro", async () => {
+    let soltar!: () => void;
+    const espera = new Promise<void>((r) => (soltar = r));
+    const f = vi.fn(async (url: string, _init?: RequestInit) => {
+      if (url === "/api/produtos/novo") {
+        await espera;
+        return resp(200, { id: "novo" });
+      }
+      return resp(500, {});
+    });
+    vi.stubGlobal("fetch", f);
+    const aoCriar = vi.fn();
+    render(
+      <ProdutoNovo produtos={[]} aoCriar={aoCriar} aoCancelar={vi.fn()} />,
+    );
+    await userEvent.type(
+      screen.getByLabelText("Nome do produto"),
+      "Calça pantalona",
+    );
+    const botao = screen.getByRole("button", {
+      name: "Criar e fazer a curadoria eu mesma",
+    });
+    await userEvent.click(botao);
+    expect(botao).toBeDisabled();
+    await userEvent.click(botao);
+    soltar();
+    await vi.waitFor(() => expect(aoCriar).toHaveBeenCalledTimes(1));
+    expect(chamadas(f).filter((u) => u === "/api/produtos/novo")).toHaveLength(
+      1,
+    );
+  });
+});

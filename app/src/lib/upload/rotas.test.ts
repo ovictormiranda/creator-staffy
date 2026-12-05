@@ -33,6 +33,7 @@ function montar(opcoes: { usuario?: boolean; escrita?: boolean; bruto?: Partial<
     apagar: vi.fn(async () => {}),
     assinarLeitura: vi.fn(async () => "x"),
     listarTamanhos: vi.fn(async () => []),
+    guardar: vi.fn(async () => {}),
   } satisfies R2;
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const deps: DepsUpload = {

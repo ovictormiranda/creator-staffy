@@ -34,6 +34,17 @@ describe("promptRoteiro", () => {
     expect(p).toContain('"ganchos":[16 itens');
     expect(p).toContain("NÃO inclua tamanhos");
     expect(promptRoteiro({ nome: "Batom", nicho: "Beleza", exemplos, refs: [] })).not.toContain("NÃO inclua tamanhos");
+    expect(promptRoteiro({ nome: "Devocional", nicho: "Livros", exemplos, refs: [] })).not.toContain("NÃO inclua tamanhos");
+    expect(promptRoteiro({ nome: "Legging", nicho: "Fitness", exemplos, refs: [] })).toContain("NÃO inclua tamanhos");
+  });
+});
+
+describe("promptRoteiro com a descrição dela (09)", () => {
+  it("leva a descrição e avisa das fotos quando houver", () => {
+    const p = promptRoteiro({ nome: "Calça", nicho: "Moda", exemplos, refs: [], descricao: "pantalona, cintura alta", fotos: 2 });
+    expect(p).toContain("Descrição dela: pantalona, cintura alta");
+    expect(p).toContain("2 fotos do produto");
+    expect(promptRoteiro({ nome: "Calça", nicho: "Moda", exemplos, refs: [] })).not.toContain("Descrição dela");
   });
 });
 

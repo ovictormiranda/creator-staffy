@@ -174,3 +174,23 @@ def test_rodar_de_novo_num_job_pronto_tambem_acerta_a_sessao(tmp_path, pasta):
     b.atualizados.clear()
     publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd")
     assert [t for t, _, _ in b.atualizados] == ["sessoes"]
+
+
+def test_nivel_e_obs_vao_no_pedido(tmp_path, pasta):
+    """13: edição PRO MAX feita no Mac — o pedido leva o nível e a observação (que o app mostra no nome)."""
+    b = Banco()
+    publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd", nivel="pro_max", obs="PRO MAX pelo Mac")
+    _, job = b.inseridos[0]
+    assert job["nivel"] == "pro_max" and job["motivo"] == "PRO MAX pelo Mac"
+
+
+def test_sem_nivel_e_obs_fica_como_antes(tmp_path, pasta):
+    b = Banco()
+    publicar_pasta(b, R2(), tmp_path / "w", pasta, "smx5fyl8txsqd")
+    _, job = b.inseridos[0]
+    assert job["nivel"] == "pro" and "motivo" not in job
+
+
+def test_nivel_invalido(tmp_path, pasta):
+    with pytest.raises(ErroManual):
+        publicar_pasta(Banco(), R2(), tmp_path / "w", pasta, "smx5fyl8txsqd", nivel="ultra")

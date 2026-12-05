@@ -38,6 +38,8 @@ export interface JobA {
   terminadoEm: string | null;
   /** motivo do "editar de novo" */
   motivo: string | null;
+  /** 13: "manual" quando a edição foi publicada do Mac (publicar-pasta); aí o motivo é a observação */
+  worker?: string | null;
   /** 08c: nível da edição e o custo de IA dela */
   nivel: Nivel;
   custoIaUsd: number;

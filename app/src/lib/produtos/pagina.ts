@@ -1,5 +1,5 @@
 // 09: o que a página do produto mostra — cabeçalho, marcas, placar, etapa, curadoria, brutos e edições.
-import { edicoes } from "@/lib/acervo/regras";
+import { edicoes, numerarEdicoes, obsDoJob, rotuloEdicao } from "@/lib/acervo/regras";
 import type { BrutoA, JobA, VideoA } from "@/lib/acervo/tipos";
 import { rotuloNivel } from "@/lib/edicao/niveis";
 import type { RoteiroProduto } from "@/lib/preparacao/tipos";
@@ -114,22 +114,24 @@ export function paginaDoProduto(e: EntradaPagina): PaginaProduto {
 
   const eds = emOrdem.flatMap((r, i) => {
     const lista = edicoes(r.id, e.acervo.jobs, e.acervo.videos);
-    // 12: a edição mais nova ainda sem vídeo (na fila, editando, parada) ganha linha própria — não some nem esconde a anterior
-    const ultimo = e.acervo.jobs.filter((j) => j.sessaoId === r.id).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)).at(-1);
-    const nova =
-      ultimo && SITUACAO[ultimo.status] && !e.acervo.videos.some((v) => v.jobId === ultimo.id && v.status !== "barrado") ? ultimo : null;
-    const total = lista.length + (nova ? 1 : 0);
-    const titulo = (k: number, nivel: string | undefined) => {
-      const partes = [`Sessão ${i + 1} de ${nome}`];
-      if (total > 1) partes.push(`edição ${k + 1}`);
-      if (nivel === "pro_max") partes.push(rotuloNivel("pro_max"));
-      return partes.join(" · ");
+    // 12/13: pedidos sem vídeo (na fila, editando, parados) ganham linha própria — não somem nem escondem as outras
+    const comVideo = new Set(lista.map((ed) => ed.chave));
+    const jobsDaSessao = e.acervo.jobs.filter((j) => j.sessaoId === r.id);
+    const num = numerarEdicoes(jobsDaSessao, comVideo, comVideo.has("sem-job"));
+    const paradas = jobsDaSessao.filter((j) => !comVideo.has(j.id) && SITUACAO[j.status]);
+    const total = lista.length + paradas.length;
+    const titulo = (numero: number, nivel: string | undefined, obs: string | undefined) => {
+      const sessao = `Sessão ${i + 1} de ${nome}`;
+      if (total > 1) return `${sessao} · ${rotuloEdicao({ numero, nivel, obs })}`;
+      return obs ? `${sessao} · ${obs}` : nivel === "pro_max" ? `${sessao} · ${rotuloNivel("pro_max")}` : sessao;
     };
-    const linhas = lista.map((ed, k): EdicaoDoProduto => {
+    const ordem = new Map<string, number>();
+    const linhas: EdicaoDoProduto[] = lista.map((ed) => {
+      ordem.set(ed.chave, ed.numero);
       const pend = ed.videos.filter((v) => v.status === "pendente").length;
       return {
         chave: ed.chave,
-        titulo: titulo(k, ed.nivel),
+        titulo: titulo(ed.numero, ed.nivel, ed.obs),
         enviadaEm: ed.data,
         videos: ed.videos.length,
         revisados: ed.videos.length - pend,
@@ -140,19 +142,21 @@ export function paginaDoProduto(e: EntradaPagina): PaginaProduto {
             : `/app/acervo?parte=editados&sessao=${r.id}`,
       };
     });
-    if (nova) {
+    for (const j of paradas) {
+      const numero = num.get(j.id) ?? 0;
+      ordem.set(j.id, numero);
       linhas.push({
-        chave: nova.id,
-        titulo: titulo(lista.length, nova.nivel),
-        enviadaEm: nova.criadoEm,
+        chave: j.id,
+        titulo: titulo(numero, j.nivel, obsDoJob(j)),
+        enviadaEm: j.criadoEm,
         videos: 0,
         revisados: 0,
-        situacao: SITUACAO[nova.status],
+        situacao: SITUACAO[j.status],
         botao: "Ver",
         href: `/app/sessao/${r.id}`,
       });
     }
-    return linhas;
+    return linhas.sort((a, b) => (ordem.get(a.chave) ?? 0) - (ordem.get(b.chave) ?? 0));
   });
   const comEdicao = recentes.find((r) =>
     e.acervo.videos.some((v) => v.sessaoId === r.id),

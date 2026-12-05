@@ -50,6 +50,28 @@ export interface Edicao {
   videos: VideoA[];
   /** 08c: nível do pedido que gerou a edição (sem job = sem nível) */
   nivel?: Nivel;
+  /** 13: observação de uma edição publicada do Mac (ex.: "PRO MAX pelo Mac") */
+  obs?: string;
+}
+
+/** 13: pedidos que contam como edição mesmo sem vídeo (na fila, editando, parados) — a numeração não pula nem repete. */
+export const SEM_VIDEO_CONTA = new Set(["na_fila", "processando", "precisa_ajuda", "erro"]);
+type JobNum = { id: string; criadoEm: string; status?: string; nivel?: Nivel | string | null; worker?: string | null; motivo?: string | null };
+
+/** Número de cada edição da sessão: "sem-job" primeiro; depois os pedidos em ordem, os com vídeo e os sem vídeo que ainda contam. */
+export function numerarEdicoes(jobs: JobNum[], comVideo: Set<string>, temSemJob: boolean): Map<string, number> {
+  const m = new Map<string, number>();
+  let n = 0;
+  if (temSemJob) m.set("sem-job", ++n);
+  for (const j of [...jobs].sort(porData)) if (comVideo.has(j.id) || SEM_VIDEO_CONTA.has(j.status ?? "")) m.set(j.id, ++n);
+  return m;
+}
+
+export const obsDoJob = (j: { worker?: string | null; motivo?: string | null }): string | undefined => (j.worker === "manual" && j.motivo?.trim() ? j.motivo.trim() : undefined);
+
+/** "Edição 3 · PRO MAX pelo Mac", "Edição 2 · PRO MAX", "Edição 1". */
+export function rotuloEdicao(e: { numero: number; nivel?: Nivel | string | null; obs?: string }): string {
+  return `Edição ${e.numero}${e.obs ? ` · ${e.obs}` : e.nivel === "pro_max" ? " · PRO MAX" : ""}`;
 }
 
 /** Edições de uma gravação, na ordem: "sem-job" (Edição 1), depois os jobs com vídeo por data de criação. */
@@ -63,9 +85,10 @@ export function edicoes(sessaoId: string, jobs: JobA[], videos: VideoA[]): Edica
   if (sem.length) r.push({ chave: "sem-job", numero: 0, sessaoId, data: sem.map((v) => v.criadoEm).sort()[0], videos: sem });
   for (const j of js) {
     const dela = vs.filter((v) => v.jobId === j.id);
-    if (dela.length) r.push({ chave: j.id, numero: 0, sessaoId, data: j.terminadoEm ?? j.criadoEm, videos: dela, nivel: j.nivel });
+    if (dela.length) r.push({ chave: j.id, numero: 0, sessaoId, data: j.terminadoEm ?? j.criadoEm, videos: dela, nivel: j.nivel, obs: obsDoJob(j) });
   }
-  return r.map((e, i) => ({ ...e, numero: i + 1, videos: [...e.videos].sort((a, b) => a.n - b.n) }));
+  const num = numerarEdicoes(js, new Set(vs.map((v) => v.jobId ?? "")), sem.length > 0);
+  return r.map((e) => ({ ...e, numero: num.get(e.chave) ?? 0, videos: [...e.videos].sort((a, b) => a.n - b.n) }));
 }
 
 /** 08b: barrados de uma edição (para o operador liberar ou descartar), na ordem do editor. */
@@ -76,9 +99,15 @@ export function barradosDoJob(jobId: string, videos: VideoA[]): VideoA[] {
 /** Revisão por edição (07h): as edições da sessão, a que abre (a pedida ou a mais recente) e os vídeos dela. */
 export function abrirEdicao(
   videos: { id: string; jobId: string | null }[],
-  jobs: { id: string; criadoEm: string }[],
+  jobs: JobNum[],
   pedida: string | null,
-): { edicoes: { chave: string; numero: number }[]; atual: string | null; ids: string[] } {
+): {
+  edicoes: { chave: string; numero: number; rotulo: string }[];
+  atual: string | null;
+  ids: string[];
+  /** 13: pedidos sem vídeo que ainda contam (na fila, editando, parados), com o número deles */
+  paradas: { id: string; numero: number; status: string; nivel: string }[];
+} {
   const js = [...jobs].sort(porData);
   const dos = new Set(js.map((j) => j.id));
   const grupos: { chave: string; ids: string[] }[] = [];
@@ -89,7 +118,21 @@ export function abrirEdicao(
     if (ids.length) grupos.push({ chave: j.id, ids });
   }
   const aberta = grupos.find((g) => g.chave === pedida) ?? grupos.at(-1);
-  return { edicoes: grupos.map((g, i) => ({ chave: g.chave, numero: i + 1 })), atual: aberta?.chave ?? null, ids: aberta?.ids ?? [] };
+  const comVideo = new Set(grupos.map((g) => g.chave));
+  const num = numerarEdicoes(js, comVideo, comVideo.has("sem-job"));
+  const porId = new Map(js.map((j) => [j.id, j]));
+  return {
+    edicoes: grupos.map((g) => {
+      const j = porId.get(g.chave);
+      const numero = num.get(g.chave) ?? 0;
+      return { chave: g.chave, numero, rotulo: rotuloEdicao({ numero, nivel: j?.nivel, obs: j ? obsDoJob(j) : undefined }) };
+    }),
+    atual: aberta?.chave ?? null,
+    ids: aberta?.ids ?? [],
+    paradas: js
+      .filter((j) => !comVideo.has(j.id) && SEM_VIDEO_CONTA.has(j.status ?? ""))
+      .map((j) => ({ id: j.id, numero: num.get(j.id) ?? 0, status: j.status ?? "", nivel: j.nivel === "pro_max" ? "pro_max" : "pro" })),
+  };
 }
 
 const visiveis = (a: Acervo) => {

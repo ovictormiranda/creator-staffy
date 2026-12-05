@@ -54,7 +54,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   const pedida = (await searchParams).edicao;
   const rev = ["gravado", "validando", "validado"].includes(sessao.status)
     ? await videosDaSessao(linha.id, (Array.isArray(pedida) ? pedida[0] : pedida) ?? null)
-    : { videos: [], edicoes: [], atual: null };
+    : { videos: [], edicoes: [], atual: null, paradas: [] };
   const job = sessao.status === "gravado" ? await jobDaSessao(linha.id) : null;
   const detalhes = creator.papel === "operador" && sessao.status === "gravado" ? await detalhesDaSessao(linha.id) : null;
   const foto = (produto?.dados as { foto_video_id?: unknown } | null)?.foto_video_id;
@@ -66,6 +66,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
       podeEditar={creator.papel !== "mentora"}
       videos={rev.videos}
       edicoes={rev.edicoes}
+      paradas={rev.paradas}
       edicaoAtual={rev.atual}
       job={job}
       detalhes={detalhes}

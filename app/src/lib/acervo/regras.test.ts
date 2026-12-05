@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abrirEdicao, barradosDoJob, contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
+import { abrirEdicao, barradosDoJob, rotuloEdicao, contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
 import type { Acervo, BrutoA, JobA, SessaoA, VideoA } from "./tipos";
 
 const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "bruto", produto: "Saia Midí", criadaEm: "2026-12-01T12:00:00Z", teste: false, naLixeira: false, detalhe: "", ...o });
@@ -128,14 +128,14 @@ describe("abrirEdicao", () => {
   const js = [{ id: "j2", criadoEm: "2026-12-03T10:00:00Z" }, { id: "j1", criadoEm: "2026-12-02T10:00:00Z" }];
   it("sem pedido abre a mais recente", () => {
     const r = abrirEdicao(vs, js, null);
-    expect(r.edicoes).toEqual([{ chave: "sem-job", numero: 1 }, { chave: "j1", numero: 2 }, { chave: "j2", numero: 3 }]);
+    expect(r.edicoes).toEqual([{ chave: "sem-job", numero: 1, rotulo: "Edição 1" }, { chave: "j1", numero: 2, rotulo: "Edição 2" }, { chave: "j2", numero: 3, rotulo: "Edição 3" }]);
     expect(r.atual).toBe("j2");
     expect(r.ids).toEqual(["c"]);
   });
   it("pedida existente abre ela; inexistente cai na mais recente", () => {
     expect(abrirEdicao(vs, js, "sem-job").ids).toEqual(["a", "d"]);
     expect(abrirEdicao(vs, js, "xx").atual).toBe("j2");
-    expect(abrirEdicao([], [], null)).toEqual({ edicoes: [], atual: null, ids: [] });
+    expect(abrirEdicao([], [], null)).toEqual({ edicoes: [], atual: null, ids: [], paradas: [] });
   });
 });
 
@@ -156,5 +156,39 @@ describe("barrado (08b)", () => {
   });
   it("barradosDoJob lista os barrados da edição", () => {
     expect(barradosDoJob("j1", a.videos).map((v) => v.id)).toEqual(["b"]);
+  });
+});
+
+
+describe("13: edições PRO, PRO MAX parado e PRO MAX pelo Mac", () => {
+  const js = [
+    job({ id: "pro", criadoEm: "2026-12-04T10:00:00Z" }),
+    job({ id: "max", criadoEm: "2026-12-04T12:00:00Z", status: "precisa_ajuda", nivel: "pro_max" }),
+    job({ id: "mac", criadoEm: "2026-12-05T10:00:00Z", nivel: "pro_max", worker: "manual", motivo: "PRO MAX pelo Mac" }),
+  ];
+  const vs = [video({ id: "a", jobId: "pro" }), video({ id: "b", jobId: "mac", n: 1 })];
+  it("a edição parada conta na numeração; a do Mac é a 3 e leva a observação", () => {
+    const es = edicoes("s1", js, vs);
+    expect(es.map((e) => [e.chave, e.numero])).toEqual([["pro", 1], ["mac", 3]]);
+    expect(rotuloEdicao(es[1])).toBe("Edição 3 · PRO MAX pelo Mac");
+    expect(rotuloEdicao(es[0])).toBe("Edição 1");
+    expect(rotuloEdicao({ numero: 2, nivel: "pro_max" })).toBe("Edição 2 · PRO MAX");
+  });
+  it("motivo de um editar de novo (pedido do app) não vira observação", () => {
+    const es = edicoes("s1", [job({ id: "x", motivo: "cortou errado" })], [video({ jobId: "x" })]);
+    expect(es[0].obs).toBeUndefined();
+  });
+  it("abrirEdicao numera igual, dá o rótulo e lista as paradas sem vídeo", () => {
+    const r = abrirEdicao(
+      vs.map((v) => ({ id: v.id, jobId: v.jobId })),
+      js.map((j) => ({ id: j.id, criadoEm: j.criadoEm, status: j.status, nivel: j.nivel, worker: j.worker, motivo: j.motivo })),
+      "pro",
+    );
+    expect(r.edicoes).toEqual([
+      { chave: "pro", numero: 1, rotulo: "Edição 1" },
+      { chave: "mac", numero: 3, rotulo: "Edição 3 · PRO MAX pelo Mac" },
+    ]);
+    expect(r.atual).toBe("pro");
+    expect(r.paradas).toEqual([{ id: "max", numero: 2, status: "precisa_ajuda", nivel: "pro_max" }]);
   });
 });

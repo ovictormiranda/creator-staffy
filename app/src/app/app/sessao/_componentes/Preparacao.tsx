@@ -21,7 +21,7 @@ import { RoteiroGravacao } from "./RoteiroGravacao";
 import { GravarPeloApp } from "./gravar/GravarPeloApp";
 import { Revisao } from "./revisao/Revisao";
 import { SeletorEdicao } from "./revisao/SeletorEdicao";
-import { EdicaoNova } from "./EdicaoNova";
+import { BlocosSemVideo } from "./EdicaoNova";
 import type { JobDaSessao } from "./JobEstado";
 
 export interface ProdutoPrep {
@@ -39,7 +39,9 @@ interface Props {
   /** 08a: estado da edição automática. */
   job?: JobDaSessao | null;
   /** 07h: edições da sessão e a aberta na revisão. */
-  edicoes?: { chave: string; numero: number }[];
+  edicoes?: { chave: string; numero: number; rotulo?: string }[];
+  /** 13: pedidos sem vídeo que ainda contam (na fila, editando, parados), cada um no seu bloco */
+  paradas?: { id: string; numero: number; status: string; nivel: string }[];
   edicaoAtual?: string | null;
   /** 07h: só para o operador. */
   detalhes?: DetalhesDaSessao | null;
@@ -61,7 +63,7 @@ const ESTADO: Record<EstadoSalvamento, string> = {
 /** Preparação: plano pronto, blocos sob demanda e "Começar a gravar". */
 const nada = () => () => {};
 
-export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job = null, edicoes = [], edicaoAtual = null, detalhes = null }: Props) {
+export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job = null, edicoes = [], edicaoAtual = null, detalhes = null, paradas = [] }: Props) {
   const { sessao, despachar, estado, salvarAgora, recarregar } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar, atualizarCadaMs: ATUALIZAR_MS });
   const [mudando, setMudando] = useState(false);
   const [mensagemPlano, setMensagemPlano] = useState<string | null>(null);
@@ -170,7 +172,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
         />
       ) : temRevisao ? (
         <>
-          {andando && job ? <EdicaoNova job={job} numero={edicoes.length + (job.prontos ? 0 : 1)} detalhes={detalhes} /> : null}
+          <BlocosSemVideo job={andando ? job : null} paradas={paradas} edicoes={edicoes.length} detalhes={detalhes} />
           <SeletorEdicao edicoes={edicoes} atual={edicaoAtual} />
           <Revisao sessao={sessao} videos={videos} podeEditar={podeEditar} aoMudarEtapa={() => void recarregar()} />
         </>

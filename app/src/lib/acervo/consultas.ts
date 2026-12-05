@@ -10,10 +10,10 @@ import { lerTudo } from "./paginar";
 import type { Acervo, BrutoA, JobA, VideoA } from "./tipos";
 
 const COLUNAS_BRUTO = "id, sessao_id, nome, tamanho_bytes, duracao_s, status, created_at, arquivo_apagado_em, na_lixeira_em, meta";
-const COLUNAS_JOB = "id, sessao_id, status, etapa, progresso, iniciado_em, proxima_em, created_at, terminado_em, motivo, log, nivel, custo_ia_usd";
+const COLUNAS_JOB = "id, sessao_id, status, etapa, progresso, iniciado_em, proxima_em, created_at, terminado_em, motivo, log, nivel, custo_ia_usd, worker";
 
 type LinhaBruto = { id: string; sessao_id: string; nome: string | null; tamanho_bytes: number | null; duracao_s: number | null; status: string; created_at: string; arquivo_apagado_em: string | null; meta: unknown };
-type LinhaJob = { id: string; sessao_id: string; status: string; etapa: string | null; progresso: unknown; iniciado_em: string | null; proxima_em: string | null; created_at: string; terminado_em: string | null; motivo: string | null; log: unknown; nivel: string; custo_ia_usd: number | string | null };
+type LinhaJob = { id: string; sessao_id: string; status: string; etapa: string | null; progresso: unknown; iniciado_em: string | null; proxima_em: string | null; created_at: string; terminado_em: string | null; motivo: string | null; log: unknown; nivel: string; custo_ia_usd: number | string | null; worker?: string | null };
 
 const paraBruto = (b: LinhaBruto): BrutoA => ({
   id: b.id,
@@ -37,6 +37,7 @@ const paraJob = (j: LinhaJob): JobA => ({
   criadoEm: j.created_at,
   terminadoEm: j.terminado_em,
   motivo: j.motivo,
+  worker: j.worker,
   nivel: j.nivel === "pro_max" ? "pro_max" : "pro",
   custoIaUsd: Number(j.custo_ia_usd ?? 0),
   log: linhasDoLog(j.log),

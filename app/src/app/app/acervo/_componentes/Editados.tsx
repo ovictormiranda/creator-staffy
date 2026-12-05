@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, Modal, SegmentedControl, Toast } from "@/design-system";
-import { edicoes, type Edicao } from "@/lib/acervo/regras";
+import { edicoes, type Edicao, rotuloEdicao } from "@/lib/acervo/regras";
 import type { Acervo, VideoA } from "@/lib/acervo/tipos";
 import { postar } from "@/lib/revisao/cliente";
 import { dataDoPost, diaDoPost } from "@/lib/revisao/regras";
@@ -110,12 +110,11 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
           const aprovados = todos.filter((v) => v.status === "aprovado").length;
           const postados = todos.filter((v) => v.postadoEm).length;
           return (
-            <section key={`${e.sessaoId}:${e.chave}`} className="videos-grupo" aria-label={`${produto}, Edição ${e.numero}${e.nivel === "pro_max" ? " · PRO MAX" : ""}`}>
+            <section key={`${e.sessaoId}:${e.chave}`} className="videos-grupo" aria-label={`${produto}, ${rotuloEdicao(e)}`}>
               <header className="videos-grupo-topo">
                 <h2 className="h3">{produto}</h2>
                 <span className="caption">
-                  Edição {e.numero}
-                  {e.nivel === "pro_max" ? " · PRO MAX" : ""} · {ddmm(e.data)}
+                  {rotuloEdicao(e)} · {ddmm(e.data)}
                 </span>
               </header>
               <div className="videos-grupo-sub">

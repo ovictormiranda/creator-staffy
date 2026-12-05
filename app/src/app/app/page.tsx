@@ -72,7 +72,7 @@ async function Conteudo() {
         podeEditar={creator.papel !== "mentora"}
         emPreparo={emPreparo(dados.sessoes)}
       />
-      <CuradoriaEstudio resumos={resumos} nomes={nomes} />
+      <CuradoriaEstudio resumos={resumos} nomes={nomes} podeEditar={creator.papel !== "mentora"} />
     </main>
   );
 }

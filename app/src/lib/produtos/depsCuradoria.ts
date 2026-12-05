@@ -76,20 +76,15 @@ export function depsCuradoriaReais(): DepsCuradoriaIa {
       return (linhas ?? []).length > 0;
     },
     curadoria,
-    async lerFotos(chaves) {
-      const r2 = r2DoAmbiente();
-      return Promise.all(
-        chaves.map(async (c) => {
-          const resp = await fetch(await r2.assinarLeitura(c), {
-            signal: AbortSignal.timeout(LIMITE_FOTO_MS),
-          });
-          if (!resp.ok) throw new Error("foto");
-          return {
-            tipo: "image/jpeg" as const,
-            base64: Buffer.from(await resp.arrayBuffer()).toString("base64"),
-          };
-        }),
-      );
+    async lerFoto(chave) {
+      const resp = await fetch(await r2DoAmbiente().assinarLeitura(chave), {
+        signal: AbortSignal.timeout(LIMITE_FOTO_MS),
+      });
+      if (!resp.ok) throw new Error("foto");
+      return {
+        tipo: "image/jpeg" as const,
+        base64: Buffer.from(await resp.arrayBuffer()).toString("base64"),
+      };
     },
     chamar: chamarClaude,
     async gravarRoteiro(creatorId, produtoId, origem, conteudo) {

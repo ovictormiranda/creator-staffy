@@ -7,7 +7,8 @@ import { reduzirImagem } from "@/lib/produtos/reduzir";
 
 interface Props {
   produtos: { id: string; nome: string }[];
-  aoCriar(p: { id: string; nome: string }): void;
+  /** fotosFalharam (11): quantas fotos não subiram (só vem quando > 0). */
+  aoCriar(p: { id: string; nome: string; fotosFalharam?: number }): void;
   aoCancelar(): void;
 }
 type Modo = "parecido" | "ia" | "eu";
@@ -68,6 +69,7 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
         };
       }
       const { id } = criado.current;
+      let falharam = 0;
       if (modo === "parecido") {
         await postar("/api/roteiro/montar", {
           produtoId: id,
@@ -79,9 +81,11 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
             const fd = new FormData();
             fd.set("produtoId", id);
             fd.set("foto", await reduzirImagem(f), "foto.jpg");
-            await fetch("/api/produtos/fotos", { method: "POST", body: fd });
+            const r = await fetch("/api/produtos/fotos", { method: "POST", body: fd });
+            if (!r.ok) falharam++;
           } catch {
-            // foto que não subiu não impede o produto: ela pode tentar de novo na página dele
+            // foto que não subiu não impede o produto: a página dele avisa e deixa mandar de novo
+            falharam++;
           }
         }
         await postar("/api/produtos/curadoria", {
@@ -89,7 +93,7 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
           de: modo,
         }).catch(() => undefined);
       }
-      aoCriar(criado.current);
+      aoCriar(falharam ? { ...criado.current, fotosFalharam: falharam } : criado.current);
     } catch {
       setErro("Não consegui criar o produto agora.");
     } finally {

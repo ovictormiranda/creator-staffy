@@ -30,6 +30,7 @@ function montar(
     limite?: boolean;
     livre?: boolean;
     fotos?: boolean;
+    fotosRuim?: boolean;
   } = {},
 ) {
   const tarefas: (() => Promise<void>)[] = [];
@@ -45,6 +46,7 @@ function montar(
     curadoria_ia: o.curadoriaIa,
   };
   if (o.fotos) dados.fotos = [{ id: "f1", chave: "c/x/produtos/p/f1.jpg" }];
+  if (o.fotosRuim) dados.fotos = [{ id: "f1", chave: "c/x/p/f1.jpg" }, { id: "f2", chave: "c/x/p/ruim.jpg" }, { id: "f3", chave: "c/x/p/f3.jpg" }];
   const deps: DepsCuradoriaIa = {
     usuario: async () => ({ id: "u1" }),
     creatorAtual: vi.fn(async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" | "mentora" | "operador" })),
@@ -56,9 +58,10 @@ function montar(
     registrar: vi.fn(async () => !o.limite),
     marcar: vi.fn(async () => o.livre !== false),
     curadoria: vi.fn(async () => c),
-    lerFotos: vi.fn(async (chaves: string[]) =>
-      chaves.map(() => ({ tipo: "image/jpeg" as const, base64: "AAA" })),
-    ),
+    lerFoto: vi.fn(async (chave: string) => {
+      if (chave.includes("ruim")) throw new Error("foto");
+      return { tipo: "image/jpeg" as const, base64: "AAA" };
+    }),
     chamar: vi.fn(o.ia ?? (async () => respostaIa)),
     gravarRoteiro: vi.fn(async () => {
       roteiro = true;
@@ -116,6 +119,15 @@ describe("curadoria da IA em segundo plano", () => {
       corpo: "Toque para ver as ideias e começar a gravar.",
       url: `/app/produtos/${P}`,
     });
+  });
+  it("11: uma foto ilegível não tira as outras", async () => {
+    const { deps, rodar } = montar({ fotosRuim: true });
+    await tratarCuradoria(pedido({ produtoId: P, de: "ia" }), deps);
+    await rodar();
+    const [, prompt, , , imagens] = vi.mocked(deps.chamar).mock.calls[0];
+    expect(imagens).toHaveLength(2);
+    expect(prompt).toContain("2 fotos do produto");
+    expect(deps.gravarRoteiro).toHaveBeenCalled();
   });
   it("erro da IA → falhou, push de falha e nenhum roteiro", async () => {
     const { deps, rodar } = montar({

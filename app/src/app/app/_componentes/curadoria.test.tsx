@@ -26,7 +26,7 @@ describe("Curadoria no Estúdio (09)", () => {
   });
   it("título, contagem por etapa e o filtro Andando escondendo os finalizados", () => {
     const xs = [s(1, { status: "preparando" }), s(2, { status: "validado", total: 30, aprovados: 28, postados: 25 }), s(3, { status: "validando", total: 30, pendentes: 30 })];
-    render(<CuradoriaEstudio resumos={xs} nomes={nomes} />);
+    render(<CuradoriaEstudio podeEditar resumos={xs} nomes={nomes} />);
     expect(screen.getByRole("heading", { name: "Curadoria" })).toBeInTheDocument();
     const faixa = screen.getByRole("list", { name: "Por etapa" });
     expect(within(faixa).getByText("Curadoria · 1")).toBeInTheDocument();
@@ -36,12 +36,12 @@ describe("Curadoria no Estúdio (09)", () => {
     expect(screen.getByText("30 vídeos · 0 revisados")).toBeInTheDocument();
   });
   it("Finalizados mostra o placar na linha", async () => {
-    render(<CuradoriaEstudio resumos={[s(2, { status: "validado", total: 30, aprovados: 28, postados: 25 })]} nomes={nomes} />);
+    render(<CuradoriaEstudio podeEditar resumos={[s(2, { status: "validado", total: 30, aprovados: 28, postados: 25 })]} nomes={nomes} />);
     await userEvent.click(screen.getByRole("button", { name: "Finalizados" }));
     expect(screen.getByText("30 · 28 aprov. · 25 post. · faltam 3")).toBeInTheDocument();
   });
   it("mostra 20 e carrega mais 20 quando chega no fim da caixa", () => {
-    render(<CuradoriaEstudio resumos={Array.from({ length: 45 }, (_, i) => s(i))} nomes={nomes} />);
+    render(<CuradoriaEstudio podeEditar resumos={Array.from({ length: 45 }, (_, i) => s(i))} nomes={nomes} />);
     expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(20);
     act(() => observado!([{ isIntersecting: true }]));
     expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(40);
@@ -57,7 +57,7 @@ describe("Curadoria no Estúdio (09)", () => {
     [{ status: "validado", total: 3, aprovados: 3, postados: 1 }, "Postar", "/app/acervo?parte=editados&sessao=s1&filtro=nao_postados"],
     [{ status: "validado", total: 3, aprovados: 3, postados: 3 }, "Ver vídeos", "/app/acervo?parte=editados&sessao=s1"],
   ] as const)("folha de %o: %s", async (x, botao, href) => {
-    render(<CuradoriaEstudio resumos={[s(1, x)]} nomes={nomes} />);
+    render(<CuradoriaEstudio podeEditar resumos={[s(1, x)]} nomes={nomes} />);
     await userEvent.click(screen.getByRole("button", { name: "Todos" }));
     await userEvent.click(screen.getByRole("button", { name: /Regata/ }));
     const folha = screen.getByRole("dialog");
@@ -65,10 +65,20 @@ describe("Curadoria no Estúdio (09)", () => {
     expect(within(folha).getByRole("link", { name: botao })).toHaveAttribute("href", href);
     expect(within(folha).getByRole("link", { name: "Ver produto" })).toHaveAttribute("href", "/app/produtos/p1");
   });
+  it("11: mentora vê só Ver (mesmo destino) e Ver produto", async () => {
+    render(<CuradoriaEstudio resumos={[s(1, { status: "validando", total: 3, pendentes: 2 })]} nomes={nomes} podeEditar={false} />);
+    await userEvent.click(screen.getByRole("button", { name: /Regata/ }));
+    const folha = screen.getByRole("dialog");
+    expect(within(folha).queryByRole("link", { name: "Revisar" })).toBeNull();
+    expect(within(folha).getByRole("link", { name: "Ver" })).toHaveAttribute("href", "/app/sessao/s1");
+    expect(within(folha).getByRole("link", { name: "Ver produto" })).toBeInTheDocument();
+  });
   it("sessões de teste só com a chave ligada", async () => {
-    render(<CuradoriaEstudio resumos={[s(1), s(2, { teste: true })]} nomes={nomes} />);
+    render(<CuradoriaEstudio podeEditar resumos={[s(1), s(2, { teste: true })]} nomes={nomes} />);
     expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(1);
+    expect(within(screen.getByRole("list", { name: "Por etapa" })).getByText("Gravação · 1")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("switch", { name: "Mostrar sessões de teste" }));
     expect(screen.getAllByRole("button", { name: /Regata/ })).toHaveLength(2);
+    expect(within(screen.getByRole("list", { name: "Por etapa" })).getByText("Gravação · 2")).toBeInTheDocument();
   });
 });

@@ -29,9 +29,9 @@ describe("Preparacao", () => {
     expect(screen.getByText("★ curadoria profunda")).toBeInTheDocument();
   });
 
-  it("começar sem cenário abre Mudar o plano com o aviso", async () => {
+  it("começar sem cenário (sessão antiga, sem padrão) abre Mudar o plano com o aviso", async () => {
     const u = userEvent.setup();
-    montar(sessao());
+    montar(sessao({ cen: null, modo: null }));
     await u.click(screen.getByRole("button", { name: "Começar a gravar" }));
     const quadro = await screen.findByRole("dialog", { name: "Mudar o plano" });
     expect(within(quadro).getByText("Escolha quantos cenários você vai gravar.")).toBeInTheDocument();

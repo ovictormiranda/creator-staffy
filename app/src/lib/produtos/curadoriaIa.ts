@@ -49,7 +49,8 @@ export interface DepsCuradoriaIa {
     exigirLivre: boolean,
   ): Promise<boolean>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
-  lerFotos(chaves: string[]): Promise<ImagemIa[]>;
+  /** Uma foto do R2; a que falhar fica de fora sem tirar as outras. */
+  lerFoto(chave: string): Promise<ImagemIa>;
   chamar(
     modelo: string,
     prompt: string,
@@ -136,9 +137,8 @@ export async function gerarCuradoriaIa(
   try {
     if (await deps.temRoteiro(p.id)) return void (await marca("pronta"));
     const fotos = fotosDoProduto(p.dados);
-    const imagens = fotos.length
-      ? await deps.lerFotos(fotos.map((f) => f.chave)).catch(() => [])
-      : [];
+    const lidas = await Promise.allSettled(fotos.map((f) => deps.lerFoto(f.chave)));
+    const imagens = lidas.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     const cur = await deps.curadoria(creatorId, p.nicho);
     const descricao =
       typeof p.dados?.descricao === "string" ? p.dados.descricao : undefined;

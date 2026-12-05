@@ -1,7 +1,9 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { curadoriaExemplo, mundoProtipo, roteiroExemplo } from "./__dourado__/fixtures";
+import { validarFinal } from "./regras";
 import { juntar, novaSessao, novaSessaoUnica, separar } from "./sessao";
+import type { Sessao } from "./tipos";
 
 const prototipo = createRequire(import.meta.url)("./__dourado__/prototipo.cjs");
 const sem = (o: Record<string, unknown>, ks: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !ks.includes(k)));
@@ -11,7 +13,16 @@ const SO_PROTOTIPO = ["id", "edicoes", "criado_em", "agenda", "produto_id"];
 describe("sessão nova (igual ao protótipo)", () => {
   it("normal", () => {
     const p = prototipo(mundoProtipo());
-    expect(sem(novaSessao(roteiroExemplo(), 1_000_000), ["produto_id"])).toEqual(sem(p.novaSessao("p1"), SO_PROTOTIPO));
+    // 11: cenário e modo já vêm escolhidos (1, "mesmo"); o resto igual ao protótipo
+    expect(sem(novaSessao(roteiroExemplo(), 1_000_000), ["produto_id", "cen", "modo"])).toEqual(sem(p.novaSessao("p1"), [...SO_PROTOTIPO, "cen", "modo"]));
+  });
+  it("11: normal já vem com 1 cenário e tudo no mesmo canto (ela pode mudar)", () => {
+    const s = novaSessao(roteiroExemplo(), 1_000_000);
+    expect(s.cen).toBe(1);
+    expect(s.modo).toBe("mesmo");
+    expect(s.cen_req).toBe(true);
+    const v = validarFinal({ ...s, id: "s" } as Sessao);
+    expect(v.ok ? "" : v.mensagem).not.toContain("Escolha quantos cenários");
   });
   it("vídeo único", () => {
     const p = prototipo(mundoProtipo());

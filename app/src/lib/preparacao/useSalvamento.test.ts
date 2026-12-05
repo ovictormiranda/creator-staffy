@@ -183,7 +183,7 @@ describe("useSalvamento", () => {
     await act(async () => vi.advanceTimersByTime(2000));
     await act(async () => window.dispatchEvent(new Event("pagehide")));
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(result.current.sessao.cen).toBeNull();
+    expect(result.current.sessao.cen).toBe(1);
   });
 
   it("falha de rede: mostra erro e tenta de novo sem perder a mudança", async () => {

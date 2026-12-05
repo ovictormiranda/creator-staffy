@@ -82,6 +82,9 @@ describe("filtros e contagem", () => {
     expect(filtrarSessoes(xs, "finalizado", false).map((x) => x.id)).toEqual(["2"]);
     expect(filtrarSessoes(xs, "todos", false).map((x) => x.id)).toEqual(["2", "3", "1"]);
   });
+  it("11: com as de teste à mostra, a contagem também as inclui (lixeira nunca)", () => {
+    expect(contarEtapas(xs, true)).toEqual({ curadoria: 1, gravacao: 2, edicao: 0, revisao: 0, finalizado: 1 });
+  });
   it("contagem por etapa soma as sessões contáveis", () => {
     const c = contarEtapas(xs);
     expect(c).toEqual({ curadoria: 1, gravacao: 1, edicao: 0, revisao: 0, finalizado: 1 });

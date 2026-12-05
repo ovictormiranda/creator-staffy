@@ -105,8 +105,9 @@ export function filtrarSessoes(xs: ResumoSessao[], f: FiltroCuradoria, verTestes
   });
 }
 
-export function contarEtapas(xs: ResumoSessao[]): Record<Etapa, number> {
+/** verTestes (11): conta também as sessões de teste, como a lista quando a chave está ligada. */
+export function contarEtapas(xs: ResumoSessao[], verTestes = false): Record<Etapa, number> {
   const r: Record<Etapa, number> = { curadoria: 0, gravacao: 0, edicao: 0, revisao: 0, finalizado: 0 };
-  for (const x of contaveis(xs)) r[etapaDaSessao(x)]++;
+  for (const x of xs.filter((x) => !x.naLixeira && (verTestes || !x.teste))) r[etapaDaSessao(x)]++;
   return r;
 }

@@ -1,3 +1,6 @@
+// 11: este arquivo roda em UTC. O StreakBadge original (oráculo) lê "AAAA-MM-DD" como meia-noite UTC e, no fuso de
+// São Paulo, cai um dia antes do nosso. Só aqui: os outros testes continuam no fuso da máquina.
+process.env.TZ = "UTC";
 import { act, fireEvent } from "@testing-library/react";
 import { expectSameDom, expectSameMarkup, renderBoth } from "../../../test/ds-oracle";
 import { previewCases } from "../../../test/ds-previews";

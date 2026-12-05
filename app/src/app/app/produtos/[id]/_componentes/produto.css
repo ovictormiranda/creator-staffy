@@ -13,3 +13,4 @@
 .produto-linhas li { display: flex; gap: var(--space-2); align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .produto-linha-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .produto-linha-txt b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.produto-fotos { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-2) 0; }

@@ -39,4 +39,15 @@ describe("gravar.css", () => {
     }
     expect(apertados).toEqual([]);
   });
+  it("11: base desligada fica apagada; rótulos da barra não quebram linha", () => {
+    const tem = (sel: string, prop: string) => {
+      let v: string | null = null;
+      css.walkRules((r) => {
+        if (r.selector.split(",").map((x) => x.trim()).includes(sel)) r.walkDecls(prop, (d) => void (v = d.value));
+      });
+      return v;
+    };
+    expect(tem(".gravar-base > button:disabled", "opacity")).toBe(".35");
+    expect(tem(".gravar-nav button", "white-space")).toBe("nowrap");
+  });
 });

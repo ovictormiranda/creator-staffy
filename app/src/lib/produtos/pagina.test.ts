@@ -113,6 +113,8 @@ describe("estadoIa", () => {
 describe("paginaDoProduto", () => {
   it("cabeçalho, marcas e curadoria com as ideias da IA", () => {
     const p = paginaDoProduto(base());
+    expect(p.fotos).toBe(0);
+    expect(paginaDoProduto(base({ produto: { ...base().produto, dados: { fotos: [{ id: "a", chave: "k" }, { id: "b", chave: "k2" }] } } })).fotos).toBe(2);
     expect(p.cabecalho).toMatchObject({
       nome: "Regata",
       nicho: "Moda",

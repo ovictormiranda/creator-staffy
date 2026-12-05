@@ -87,8 +87,9 @@ export function novaSessao(p: RoteiroProduto, agora: number): SessaoNova {
     mod_sel: sel,
     feitos: {},
     cen_req: true,
-    cen: null,
-    modo: null,
+    // 11: já vem 1 cenário, tudo no mesmo canto (o jeito que ela prefere); ela pode mudar no plano
+    cen: 1,
+    modo: "mesmo",
     corpo: "12",
     nvid: 30,
   };

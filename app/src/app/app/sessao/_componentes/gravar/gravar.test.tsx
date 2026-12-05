@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { opfsFalso } from "@/lib/gravacao/__teste__/opfsFalso";
@@ -53,7 +53,7 @@ describe("GravarPeloApp", () => {
 
   it("grava um take: pausa a fila, para, guarda, registra, retoma e abre a folha", async () => {
     const { deps } = montar();
-    expect(await screen.findByText("Cenário 1 · Gancho · G1 de 2")).toBeInTheDocument();
+    expect(await screen.findByText("Gancho · G1 de 2")).toBeInTheDocument();
     await gravar();
     expect(deps.envios.pausar).toHaveBeenCalled();
     await parar();
@@ -86,7 +86,7 @@ describe("GravarPeloApp", () => {
     await parar();
     await userEvent.click(await screen.findByRole("button", { name: "Essa é a boa ✓" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByText("Cenário 1 · Gancho · G2 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Gancho · G2 de 2")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("G1 marcado como a boa");
   });
 
@@ -97,7 +97,7 @@ describe("GravarPeloApp", () => {
     await parar();
     await userEvent.click(await screen.findByRole("button", { name: "Guardar e gravar de novo" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByText("Cenário 1 · Gancho · G1 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Gancho · G1 de 2")).toBeInTheDocument();
   });
 
   it("a folha mostra a prévia do take para assistir", async () => {
@@ -142,14 +142,28 @@ describe("GravarPeloApp", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Descartar" }));
     expect(deps.descartar).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByText("Cenário 1 · Gancho · G1 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Gancho · G1 de 2")).toBeInTheDocument();
+  });
+
+  it("10: cenário no topo, fora do bloco; navegação numa barra própria, desligada enquanto grava", async () => {
+    montar();
+    const roteiro = await screen.findByRole("region", { name: "Roteiro" });
+    expect(within(roteiro).getByText("Gancho · G1 de 2")).toBeInTheDocument();
+    expect(within(roteiro).queryByText(/Cenário/)).toBeNull();
+    const topo = screen.getByRole("group", { name: "Cenário" });
+    expect(within(topo).getByText("Cenário 1")).toBeInTheDocument();
+    const barra = screen.getByRole("navigation", { name: "Takes" });
+    for (const n of ["Take anterior", "Parte anterior", "Próxima parte", "Próximo take"]) expect(within(barra).getByRole("button", { name: n })).toBeEnabled();
+    await gravar();
+    for (const n of ["Cenário anterior", "Próximo cenário", "Take anterior", "Parte anterior", "Próxima parte", "Próximo take"]) expect(screen.getByRole("button", { name: n })).toBeDisabled();
+    await parar();
   });
 
   it("próximo take muda o bloco", async () => {
     montar();
     await screen.findByText(/G1 de 2/);
     await userEvent.click(screen.getByRole("button", { name: "Próximo take" }));
-    expect(screen.getByText("Cenário 1 · Gancho · G2 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Gancho · G2 de 2")).toBeInTheDocument();
   });
 
   it("câmera negada: explica, diz como liberar e segue com o roteiro em outra tela", async () => {

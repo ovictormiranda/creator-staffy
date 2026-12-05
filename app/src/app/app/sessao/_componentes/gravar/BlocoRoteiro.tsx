@@ -2,9 +2,10 @@
 
 import { useRef, useState } from "react";
 import type { Parte, Passo } from "@/lib/gravacao/navegacao";
+import { ESCALAS, guardarTamanho, lerTamanho } from "@/lib/gravacao/tamanho";
 import { Teleprompter } from "./Teleprompter";
 
-export type Ida = "cenario-" | "cenario+" | "parte-" | "parte+" | "anterior" | "proximo";
+export type { Ida } from "./Navegacao";
 type Pos = { x: number; y: number };
 
 const NOME: Record<Parte, string> = { gancho: "Gancho", corpo: "Corpo", final: "Final", cena: "Cena" };
@@ -27,12 +28,17 @@ interface Props {
   modo: "parado" | "tele";
   gravando: boolean;
   aoModo(m: "parado" | "tele"): void;
-  aoIr(a: Ida): void;
 }
 
 /** Bloco do roteiro por cima da câmera: segura e arrasta para onde ela quiser (posição guardada no aparelho). */
-export function BlocoRoteiro({ passo, modo, gravando, aoModo, aoIr }: Props) {
+export function BlocoRoteiro({ passo, modo, gravando, aoModo }: Props) {
   const [pos, setPos] = useState<Pos>(lerPos);
+  const [tam, setTam] = useState(lerTamanho);
+  const mudarTam = (d: number) => {
+    const i = Math.min(ESCALAS.length - 1, Math.max(0, tam + d));
+    setTam(i);
+    guardarTamanho(i);
+  };
   const arraste = useRef<{ timer: ReturnType<typeof setTimeout> | null; ativo: boolean; dx: number; dy: number }>({ timer: null, ativo: false, dx: 0, dy: 0 });
   const it = passo.take.it as { texto: string; acao?: string };
 
@@ -70,17 +76,11 @@ export function BlocoRoteiro({ passo, modo, gravando, aoModo, aoIr }: Props) {
     });
   }
 
-  const botao = (rotulo: string, ida: Ida, txt: string) => (
-    <button type="button" aria-label={rotulo} onClick={() => aoIr(ida)}>
-      {txt}
-    </button>
-  );
-
   return (
-    <section className="bloco" role="region" aria-label="Roteiro" style={{ left: `${pos.x}%`, top: `${pos.y}%` }}>
+    <section className="bloco" role="region" aria-label="Roteiro" style={{ left: `${pos.x}%`, top: `${pos.y}%`, ["--bloco-escala" as string]: ESCALAS[tam] }}>
       <div className="bloco-topo" aria-label="Segure para mover" onPointerDown={inicio} onPointerMove={mover} onPointerUp={fim} onPointerCancel={fim}>
         <span>
-          Cenário {passo.cenario} · {NOME[passo.parte]} · {passo.take.n} de {passo.total}
+          {NOME[passo.parte]} · {passo.take.n} de {passo.total}
         </span>
         <span className="bloco-modo" role="group" aria-label="Modo do texto">
           <button type="button" aria-pressed={modo === "parado"} onClick={() => aoModo("parado")}>
@@ -88,6 +88,14 @@ export function BlocoRoteiro({ passo, modo, gravando, aoModo, aoIr }: Props) {
           </button>
           <button type="button" aria-pressed={modo === "tele"} onClick={() => aoModo("tele")}>
             Teleprompter
+          </button>
+        </span>
+        <span className="bloco-lupas" role="group" aria-label="Tamanho do texto">
+          <button type="button" aria-label="Diminuir texto" disabled={tam === 0} onClick={() => mudarTam(-1)}>
+            🔍−
+          </button>
+          <button type="button" aria-label="Aumentar texto" disabled={tam === ESCALAS.length - 1} onClick={() => mudarTam(1)}>
+            🔍+
           </button>
         </span>
       </div>
@@ -99,22 +107,6 @@ export function BlocoRoteiro({ passo, modo, gravando, aoModo, aoIr }: Props) {
           {it.acao ? <p className="bloco-acao">{it.acao}</p> : null}
         </div>
       )}
-      <div className="bloco-ctl">
-        <span>
-          {botao("Cenário anterior", "cenario-", "◀")}
-          <small>cenário</small>
-          {botao("Próximo cenário", "cenario+", "▶")}
-        </span>
-        <span>
-          {botao("Parte anterior", "parte-", "◀")}
-          <small>parte</small>
-          {botao("Próxima parte", "parte+", "▶")}
-        </span>
-        {botao("Take anterior", "anterior", "⏮")}
-        <button type="button" className="bloco-prox" aria-label="Próximo take" onClick={() => aoIr("proximo")}>
-          Próximo ⏭
-        </button>
-      </div>
     </section>
   );
 }

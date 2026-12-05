@@ -5,9 +5,10 @@ import { Suspense, type ReactNode } from "react";
 import { NavSidebar, TabBar } from "@/design-system";
 import type { IconName } from "@/design-system/components/Icon";
 
-type Secao = "estudio" | "agenda" | "videos" | "mais";
+type Secao = "estudio" | "produtos" | "agenda" | "videos" | "mais";
 const SECOES: { valor: Secao; rotulo: string; icone: IconName; rota: string }[] = [
   { valor: "estudio", rotulo: "Estúdio", icone: "home", rota: "/app" },
+  { valor: "produtos", rotulo: "Produtos", icone: "bag", rota: "/app/produtos" },
   { valor: "agenda", rotulo: "Agenda", icone: "calendar", rota: "/app/agenda" },
   { valor: "videos", rotulo: "Acervo", icone: "video", rota: "/app/acervo" },
   { valor: "mais", rotulo: "Mais", icone: "more", rota: "/app/mais" },

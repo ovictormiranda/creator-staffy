@@ -55,14 +55,12 @@ export async function tratarMedia(
       item.papel === "dona" &&
       !item.baixadoEm
     ) {
-      await deps
-        .marcarBaixado(id)
-        .catch((e: unknown) =>
-          deps.log.error({
-            evento: "media_baixado_falha",
-            tipo: e instanceof Error ? e.name : typeof e,
-          }),
-        );
+      await deps.marcarBaixado(id).catch((e: unknown) =>
+        deps.log.error({
+          evento: "media_baixado_falha",
+          tipo: e instanceof Error ? e.name : typeof e,
+        }),
+      );
     }
     return new Response(null, {
       status: 302,

@@ -154,3 +154,8 @@
 .testes-selos { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
 .aparelho-detalhe { margin: var(--space-2) 0 0; padding-left: 1.2em; color: var(--muted); display: grid; gap: var(--space-1); }
 .aparelho-ua { word-break: break-all; font-size: var(--text-caption); }
+.prod-novo-nichos { flex-wrap: wrap; }
+.prod-novo-fotos { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.prod-novo-fotos .label { flex-basis: 100%; }
+.prod-novo-fotos button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12px; color: inherit; }
+.prod-novo-botoes { flex-wrap: wrap; }

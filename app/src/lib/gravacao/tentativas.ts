@@ -44,19 +44,34 @@ const limpo = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-export function nomeDoArquivo(m: Pick<MarcaTake, "cenario" | "parte" | "n" | "tentativa">, formato: string): string {
+export function nomeDoArquivo(
+  m: Pick<MarcaTake, "cenario" | "parte" | "n" | "tentativa">,
+  formato: string,
+): string {
   const ext = formato.includes("webm") ? "webm" : "mp4";
   // G3 fica G3 (é o nome que o editor conhece); texto livre vira minúsculo sem acento
   const n = /^[A-Za-z]\d+$/.test(m.n) ? m.n : limpo(m.n);
   return `c${m.cenario}-${m.parte}-${n}-t${m.tentativa}.${ext}`;
 }
 
-export function proximaTentativa(existentes: Pick<MarcaTake, "k" | "tentativa">[], k: string): number {
-  return existentes.filter((e) => e.k === k).reduce((max, e) => Math.max(max, e.tentativa), 0) + 1;
+export function proximaTentativa(
+  existentes: Pick<MarcaTake, "k" | "tentativa">[],
+  k: string,
+): number {
+  return (
+    existentes
+      .filter((e) => e.k === k)
+      .reduce((max, e) => Math.max(max, e.tentativa), 0) + 1
+  );
 }
 
 /** Marca a tentativa como a boa e desmarca as outras do mesmo take. */
-export function marcarBoa<T extends { id: string; marca: MarcaTake }>(lista: T[], id: string): T[] {
+export function marcarBoa<T extends { id: string; marca: MarcaTake }>(
+  lista: T[],
+  id: string,
+): T[] {
   const k = lista.find((x) => x.id === id)?.marca.k;
-  return lista.map((x) => (x.marca.k !== k ? x : { ...x, marca: { ...x.marca, boa: x.id === id } }));
+  return lista.map((x) =>
+    x.marca.k !== k ? x : { ...x, marca: { ...x.marca, boa: x.id === id } },
+  );
 }

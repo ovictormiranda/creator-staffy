@@ -26,6 +26,7 @@ function montar(
     resposta?: string | Error;
     temIa?: boolean;
     temRoteiro?: boolean;
+    montandoIa?: boolean;
   } = {},
 ) {
   const sessao = {
@@ -43,7 +44,13 @@ function montar(
     ),
     produto: vi.fn(async (id: string) =>
       id === P
-        ? { id: P, nome: "Vestido", nicho: "Moda", parecidoId: null }
+        ? {
+            id: P,
+            nome: "Vestido",
+            nicho: "Moda",
+            parecidoId: null,
+            montandoIa: o.montandoIa,
+          }
         : null,
     ),
     roteiroAtual: vi.fn(async () => (o.temRoteiro ? roteiroExemplo() : null)),
@@ -167,6 +174,13 @@ describe("itens", () => {
 });
 
 describe("roteiro", () => {
+  it("09: com a curadoria da IA montando em segundo plano → 409, sem gerar outra", async () => {
+    const d = montar({ montandoIa: true });
+    const r = await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d);
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ erro: "montando" });
+    expect(d.chamar).not.toHaveBeenCalled();
+  });
   const ia = JSON.stringify({
     nome: "Vestido",
     substantivo: "esse vestido",

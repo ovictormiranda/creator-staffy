@@ -1,7 +1,8 @@
 // Formas do protótipo (creatoros/produto/app/app.js), usadas como estão no banco (sessoes.config/roteiro/tempos
 // e roteiros.conteudo). Chaves desconhecidas passam adiante sem se perder.
 
-export type Origem = "roteiro" | "banco" | "ia" | "editado" | "escrito" | "formato" | "modelo";
+export type Origem =
+  "roteiro" | "banco" | "ia" | "editado" | "escrito" | "formato" | "modelo";
 export type Kind = "ganchos" | "ctas" | "modulos";
 export type Corpo = "12" | "23" | "34";
 

@@ -1,7 +1,10 @@
 // Formato dos itens da agenda que vai do servidor para a tela (datas em ISO).
 import type { ItemAgenda } from "./periodo";
 
-export interface ItemJson extends Omit<ItemAgenda, "inicio" | "fim" | "inicioOriginal"> {
+export interface ItemJson extends Omit<
+  ItemAgenda,
+  "inicio" | "fim" | "inicioOriginal"
+> {
   inicio: string | null;
   fim: string | null;
   inicioOriginal: string | null;
@@ -11,7 +14,15 @@ export interface ItemJson extends Omit<ItemAgenda, "inicio" | "fim" | "inicioOri
   serieFim: string | null;
 }
 
-export function paraJson(i: ItemAgenda, serie?: { rrule: string | null; observacao: string | null; inicio: Date; fim: Date }): ItemJson {
+export function paraJson(
+  i: ItemAgenda,
+  serie?: {
+    rrule: string | null;
+    observacao: string | null;
+    inicio: Date;
+    fim: Date;
+  },
+): ItemJson {
   return {
     ...i,
     inicio: i.inicio?.toISOString() ?? null,

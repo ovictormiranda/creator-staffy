@@ -1,16 +1,24 @@
 // OPFS em memória para testes: só o que a guarda usa (diretórios, arquivos, createWritable com seek).
-type No = { tipo: "dir"; filhos: Map<string, No> } | { tipo: "arq"; dados: Uint8Array; mtime: number };
+type No =
+  | { tipo: "dir"; filhos: Map<string, No> }
+  | { tipo: "arq"; dados: Uint8Array; mtime: number };
 
 let relogio = 1_000;
 
-function dir(no: Extract<No, { tipo: "dir" }>, nome: string): FileSystemDirectoryHandle {
+function dir(
+  no: Extract<No, { tipo: "dir" }>,
+  nome: string,
+): FileSystemDirectoryHandle {
   return {
     kind: "directory",
     name: nome,
     async getDirectoryHandle(n: string, o?: { create?: boolean }) {
       let f = no.filhos.get(n);
       if (!f) {
-        if (!o?.create) throw Object.assign(new Error("não existe"), { name: "NotFoundError" });
+        if (!o?.create)
+          throw Object.assign(new Error("não existe"), {
+            name: "NotFoundError",
+          });
         f = { tipo: "dir", filhos: new Map() };
         no.filhos.set(n, f);
       }
@@ -20,7 +28,10 @@ function dir(no: Extract<No, { tipo: "dir" }>, nome: string): FileSystemDirector
     async getFileHandle(n: string, o?: { create?: boolean }) {
       let f = no.filhos.get(n);
       if (!f) {
-        if (!o?.create) throw Object.assign(new Error("não existe"), { name: "NotFoundError" });
+        if (!o?.create)
+          throw Object.assign(new Error("não existe"), {
+            name: "NotFoundError",
+          });
         f = { tipo: "arq", dados: new Uint8Array(), mtime: relogio++ };
         no.filhos.set(n, f);
       }
@@ -28,15 +39,20 @@ function dir(no: Extract<No, { tipo: "dir" }>, nome: string): FileSystemDirector
       return arq(f, n);
     },
     async removeEntry(n: string) {
-      if (!no.filhos.delete(n)) throw Object.assign(new Error("não existe"), { name: "NotFoundError" });
+      if (!no.filhos.delete(n))
+        throw Object.assign(new Error("não existe"), { name: "NotFoundError" });
     },
     async *values() {
-      for (const [n, f] of no.filhos) yield f.tipo === "dir" ? dir(f, n) : arq(f, n);
+      for (const [n, f] of no.filhos)
+        yield f.tipo === "dir" ? dir(f, n) : arq(f, n);
     },
   } as unknown as FileSystemDirectoryHandle;
 }
 
-function arq(no: Extract<No, { tipo: "arq" }>, nome: string): FileSystemFileHandle {
+function arq(
+  no: Extract<No, { tipo: "arq" }>,
+  nome: string,
+): FileSystemFileHandle {
   return {
     kind: "file",
     name: nome,
@@ -51,7 +67,10 @@ function arq(no: Extract<No, { tipo: "arq" }>, nome: string): FileSystemFileHand
           pos = p;
         },
         async write(d: Blob | string) {
-          const b = typeof d === "string" ? new TextEncoder().encode(d) : new Uint8Array(await d.arrayBuffer());
+          const b =
+            typeof d === "string"
+              ? new TextEncoder().encode(d)
+              : new Uint8Array(await d.arrayBuffer());
           const novo = new Uint8Array(Math.max(buf.length, pos + b.length));
           novo.set(buf);
           novo.set(b, pos);
@@ -70,5 +89,8 @@ function arq(no: Extract<No, { tipo: "arq" }>, nome: string): FileSystemFileHand
 
 export function opfsFalso() {
   const raiz: No = { tipo: "dir", filhos: new Map() };
-  return { raiz: async () => dir(raiz as Extract<No, { tipo: "dir" }>, ""), arvore: raiz };
+  return {
+    raiz: async () => dir(raiz as Extract<No, { tipo: "dir" }>, ""),
+    arvore: raiz,
+  };
 }

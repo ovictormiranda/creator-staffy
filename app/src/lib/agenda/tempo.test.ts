@@ -10,7 +10,11 @@ describe("tempo em São Paulo", () => {
   it("paraUtc e partesLocais são inversos", () => {
     const d = paraUtc("2026-12-01", "23:30");
     expect(d.toISOString()).toBe("2026-12-02T02:30:00.000Z");
-    expect(partesLocais(d)).toEqual({ dia: "2026-12-01", hora: "23:30", diaSemana: 2 });
+    expect(partesLocais(d)).toEqual({
+      dia: "2026-12-01",
+      hora: "23:30",
+      diaSemana: 2,
+    });
   });
   it("somarDias atravessa meses e anos", () => {
     expect(somarDias("2026-12-31", 1)).toBe("2027-01-01");

@@ -1,3 +1,4 @@
+import { estadoIa } from "@/lib/produtos/pagina";
 import "server-only";
 import { childLogger } from "@/lib/logger";
 import { creatorAtual } from "@/lib/estudio/servidor";
@@ -22,7 +23,13 @@ export function depsSessaoReais(): DepsSessao {
     },
     async produtoDoCompromisso(id) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase.from("compromissos").select("produto_id").eq("id", id).eq("tipo", "gravacao").is("deleted_at", null).maybeSingle();
+      const { data } = await supabase
+        .from("compromissos")
+        .select("produto_id")
+        .eq("id", id)
+        .eq("tipo", "gravacao")
+        .is("deleted_at", null)
+        .maybeSingle();
       return data?.produto_id ?? null;
     },
     async roteiroAtual(produtoId) {
@@ -55,12 +62,21 @@ export function depsSessaoReais(): DepsSessao {
         p_eventos: p.eventos as Json,
       });
       if (error || !data) throw new Error("não deu para salvar a sessão");
-      const r = data as unknown as { ok: boolean; updated_at?: string; sessao?: LinhaConflito };
-      return r.ok ? { ok: true, updatedAt: String(r.updated_at) } : { ok: false, sessao: r.sessao as LinhaConflito };
+      const r = data as unknown as {
+        ok: boolean;
+        updated_at?: string;
+        sessao?: LinhaConflito;
+      };
+      return r.ok
+        ? { ok: true, updatedAt: String(r.updated_at) }
+        : { ok: false, sessao: r.sessao as LinhaConflito };
     },
     async mandar(sessaoId, nivel) {
       const supabase = await criarClienteServidor();
-      const { data, error } = await supabase.rpc("mandar_para_edicao", { p_sessao: sessaoId, p_nivel: nivel });
+      const { data, error } = await supabase.rpc("mandar_para_edicao", {
+        p_sessao: sessaoId,
+        p_nivel: nivel,
+      });
       if (error) {
         if (error.code === "23514") return null;
         throw new Error("não deu para mandar para edição");
@@ -69,7 +85,11 @@ export function depsSessaoReais(): DepsSessao {
     },
     async reeditar(sessaoId, motivo, nivel) {
       const supabase = await criarClienteServidor();
-      const { data, error } = await supabase.rpc("reeditar_sessao", { p_sessao: sessaoId, p_motivo: motivo, p_nivel: nivel });
+      const { data, error } = await supabase.rpc("reeditar_sessao", {
+        p_sessao: sessaoId,
+        p_motivo: motivo,
+        p_nivel: nivel,
+      });
       if (error) {
         const codigo = ERROS_REEDITAR.find((e) => e === error.message);
         if (error.code === "23514" && codigo) return { erro: codigo };
@@ -84,7 +104,12 @@ export function depsSessaoReais(): DepsSessao {
     },
     async nomeDoProduto(id) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase.from("produtos").select("nome").eq("id", id).is("deleted_at", null).maybeSingle();
+      const { data } = await supabase
+        .from("produtos")
+        .select("nome")
+        .eq("id", id)
+        .is("deleted_at", null)
+        .maybeSingle();
       return data?.nome ?? null;
     },
     async criarAvulso(creatorId, a) {
@@ -96,8 +121,20 @@ export function depsSessaoReais(): DepsSessao {
           produto_id: a.produtoId,
           tipo: "avulso",
           status: "bruto",
-          config: { produto_nome: a.produtoNome, pedido: a.pedido, cen_req: false, cen: 1, modo: "mesmo" } as unknown as Json,
-          roteiro: { ganchos: [], ctas: [], modulos: [], mod_sel: [], feitos: {} } as unknown as Json,
+          config: {
+            produto_nome: a.produtoNome,
+            pedido: a.pedido,
+            cen_req: false,
+            cen: 1,
+            modo: "mesmo",
+          } as unknown as Json,
+          roteiro: {
+            ganchos: [],
+            ctas: [],
+            modulos: [],
+            mod_sel: [],
+            feitos: {},
+          } as unknown as Json,
           tempos: {},
         })
         .select("id")
@@ -107,7 +144,12 @@ export function depsSessaoReais(): DepsSessao {
     },
     async ler(id) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase.from("sessoes").select("id, status, config, roteiro, tempos, updated_at").eq("id", id).is("deleted_at", null).maybeSingle();
+      const { data } = await supabase
+        .from("sessoes")
+        .select("id, status, config, roteiro, tempos, updated_at")
+        .eq("id", id)
+        .is("deleted_at", null)
+        .maybeSingle();
       return data ?? null;
     },
     async brutos(sessaoId) {
@@ -121,22 +163,44 @@ export function depsSessaoReais(): DepsSessao {
         .order("ordem");
       return (data ?? []).map((b) => {
         const take = (b.meta as { take?: MarcaTake } | null)?.take;
-        return { id: b.id, nome: b.nome ?? "bruto", tamanho: Number(b.tamanho_bytes ?? 0), status: b.status as "enviando" | "enviado" | "falhou", ordem: b.ordem, duracaoS: b.duracao_s ?? null, ...(take ? { take } : {}) };
+        return {
+          id: b.id,
+          nome: b.nome ?? "bruto",
+          tamanho: Number(b.tamanho_bytes ?? 0),
+          status: b.status as "enviando" | "enviado" | "falhou",
+          ordem: b.ordem,
+          duracaoS: b.duracao_s ?? null,
+          ...(take ? { take } : {}),
+        };
       });
     },
     async marcarBoa(brutoId, boa) {
       // leitura e escrita com o cliente de quem está logado: o RLS só deixa quem grava na creator
       const supabase = await criarClienteServidor();
-      const { data: alvo } = await supabase.from("brutos").select("id, sessao_id, meta").eq("id", brutoId).is("deleted_at", null).maybeSingle();
+      const { data: alvo } = await supabase
+        .from("brutos")
+        .select("id, sessao_id, meta")
+        .eq("id", brutoId)
+        .is("deleted_at", null)
+        .maybeSingle();
       const take = (alvo?.meta as { take?: MarcaTake } | null)?.take;
       if (!alvo || !take) return false;
-      const { data: irmaos } = await supabase.from("brutos").select("id, meta").eq("sessao_id", alvo.sessao_id).is("deleted_at", null);
+      const { data: irmaos } = await supabase
+        .from("brutos")
+        .select("id, meta")
+        .eq("sessao_id", alvo.sessao_id)
+        .is("deleted_at", null);
       for (const b of irmaos ?? []) {
         const t = (b.meta as { take?: MarcaTake } | null)?.take;
         if (!t || t.k !== take.k) continue;
         const nova = b.id === brutoId ? boa : false;
         if (t.boa === nova) continue;
-        const { error } = await supabase.from("brutos").update({ meta: { ...(b.meta as object), take: { ...t, boa: nova } } as Json }).eq("id", b.id);
+        const { error } = await supabase
+          .from("brutos")
+          .update({
+            meta: { ...(b.meta as object), take: { ...t, boa: nova } } as Json,
+          })
+          .eq("id", b.id);
         if (error) throw error;
       }
       return true;
@@ -166,38 +230,81 @@ export function depsMontagemReais(): DepsMontagem {
     creatorAtual: base.creatorAtual,
     async produto(id) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase.from("produtos").select("id, nome, nicho, dados").eq("id", id).is("deleted_at", null).maybeSingle();
+      const { data } = await supabase
+        .from("produtos")
+        .select("id, nome, nicho, dados")
+        .eq("id", id)
+        .is("deleted_at", null)
+        .maybeSingle();
       if (!data) return null;
       const dados = (data.dados ?? {}) as { parecido_id?: unknown };
-      return { id: data.id, nome: data.nome, nicho: data.nicho ?? "Moda", parecidoId: typeof dados.parecido_id === "string" ? dados.parecido_id : null };
+      return {
+        id: data.id,
+        nome: data.nome,
+        nicho: data.nicho ?? "Moda",
+        parecidoId:
+          typeof dados.parecido_id === "string" ? dados.parecido_id : null,
+        montandoIa:
+          estadoIa(data.dados as Record<string, unknown>, new Date()) ===
+          "montando",
+      };
     },
     roteiroAtual: base.roteiroAtual,
     curadoria,
     async gravarRoteiro(creatorId, produtoId, origem, conteudo) {
       const supabase = await criarClienteServidor();
-      const { error } = await supabase.from("roteiros").insert({ creator_id: creatorId, produto_id: produtoId, origem, conteudo: conteudo as unknown as Json });
+      const { error } = await supabase
+        .from("roteiros")
+        .insert({
+          creator_id: creatorId,
+          produto_id: produtoId,
+          origem,
+          conteudo: conteudo as unknown as Json,
+        });
       if (error) throw new Error("não deu para gravar o roteiro");
     },
     async slugs(creatorId) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase.from("produtos").select("slug").eq("creator_id", creatorId);
+      const { data } = await supabase
+        .from("produtos")
+        .select("slug")
+        .eq("creator_id", creatorId);
       return new Set((data ?? []).map((p) => p.slug));
     },
     async criarProduto(creatorId, p) {
       const supabase = await criarClienteServidor();
       const { data, error } = await supabase
         .from("produtos")
-        .insert({ creator_id: creatorId, slug: p.slug, nome: p.nome, nicho: p.nicho, dados: (p.parecidoId ? { parecido_id: p.parecidoId } : {}) as Json })
+        .insert({
+          creator_id: creatorId,
+          slug: p.slug,
+          nome: p.nome,
+          nicho: p.nicho,
+          dados: {
+            ...(p.parecidoId ? { parecido_id: p.parecidoId } : {}),
+            ...(p.descricao ? { descricao: p.descricao } : {}),
+          } as Json,
+        })
         .select("id")
         .single();
       if (error || !data) throw new Error("não deu para criar o produto");
-      const { error: e2 } = await supabase.from("amostras").insert({ creator_id: creatorId, produto_id: data.id, status: "tenho" });
+      const { error: e2 } = await supabase
+        .from("amostras")
+        .insert({
+          creator_id: creatorId,
+          produto_id: data.id,
+          status: "tenho",
+        });
       if (e2) throw new Error("não deu para marcar o produto");
       return data.id;
     },
     async editarProduto(creatorId, produtoId, p) {
       const supabase = await criarClienteServidor();
-      const { error } = await supabase.from("produtos").update({ nome: p.nome, nicho: p.nicho }).eq("creator_id", creatorId).eq("id", produtoId);
+      const { error } = await supabase
+        .from("produtos")
+        .update({ nome: p.nome, nicho: p.nicho })
+        .eq("creator_id", creatorId)
+        .eq("id", produtoId);
       if (error) throw new Error("não deu para editar o produto");
     },
     log: childLogger({ rota: "api/roteiro" }),

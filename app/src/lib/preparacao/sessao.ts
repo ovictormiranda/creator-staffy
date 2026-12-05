@@ -1,9 +1,22 @@
 // Sessão no formato plano do protótipo ↔ linha do banco (config/roteiro/tempos, como na migração),
 // e as sessões novas (portadas de novaSessao/novaSessaoUnica, app.js:79-92).
 import { NC, NG, NM } from "./regras";
-import type { Curadoria, ItemGancho, ItemTexto, RoteiroProduto, Sessao, Slot } from "./tipos";
+import type {
+  Curadoria,
+  ItemGancho,
+  ItemTexto,
+  RoteiroProduto,
+  Sessao,
+  Slot,
+} from "./tipos";
 
-export const CHAVES_ROTEIRO = ["ganchos", "ctas", "modulos", "mod_sel", "feitos"] as const;
+export const CHAVES_ROTEIRO = [
+  "ganchos",
+  "ctas",
+  "modulos",
+  "mod_sel",
+  "feitos",
+] as const;
 const DA_LINHA = ["id", "status", "produto_id", "tipo"];
 const ehTempo = (k: string) => /_(ini|fim)$/.test(k);
 type Obj = Record<string, unknown>;
@@ -24,7 +37,8 @@ export interface PartesSessao {
   tempos: Obj;
 }
 
-const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const obj = (v: unknown): Obj =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
 
 export function juntar(l: LinhaSessao): Sessao {
   const config = obj(l.config);
@@ -39,7 +53,9 @@ export function juntar(l: LinhaSessao): Sessao {
     ...obj(l.tempos),
     id: l.id,
     // sessões únicas do protótipo foram importadas como "normal" com o tipo no config
-    tipo: (typeof config.tipo === "string" ? config.tipo : l.tipo) as Sessao["tipo"],
+    tipo: (typeof config.tipo === "string"
+      ? config.tipo
+      : l.tipo) as Sessao["tipo"],
     status: l.status,
     produto_id: l.produto_id,
   } as Sessao;
@@ -62,12 +78,21 @@ export function separar(s: Sessao): PartesSessao {
 export type SessaoNova = Omit<Sessao, "id">;
 
 export function novaSessao(p: RoteiroProduto, agora: number): SessaoNova {
-  const gs: Slot<ItemGancho>[] = p.ganchos.slice(0, NG).map((g) => ({ hist: [{ ...g }], i: 0 }));
-  const cs: Slot<ItemTexto>[] = p.ctas.slice(0, NC).map((t) => ({ hist: [{ texto: t, origem: "roteiro" }], i: 0 }));
-  const mods = p.modulos.map((m) => ({ texto: m.texto, obrig: !!m.obrig, orig: m.texto }));
+  const gs: Slot<ItemGancho>[] = p.ganchos
+    .slice(0, NG)
+    .map((g) => ({ hist: [{ ...g }], i: 0 }));
+  const cs: Slot<ItemTexto>[] = p.ctas
+    .slice(0, NC)
+    .map((t) => ({ hist: [{ texto: t, origem: "roteiro" }], i: 0 }));
+  const mods = p.modulos.map((m) => ({
+    texto: m.texto,
+    obrig: !!m.obrig,
+    orig: m.texto,
+  }));
   const ob = mods.findIndex((m) => m.obrig);
   const sel: number[] = [];
-  for (let i = 0; i < mods.length && sel.length < NM - (ob >= 0 ? 1 : 0); i++) if (i !== ob) sel.push(i);
+  for (let i = 0; i < mods.length && sel.length < NM - (ob >= 0 ? 1 : 0); i++)
+    if (i !== ob) sel.push(i);
   if (ob >= 0) sel.push(ob);
   return {
     produto_id: null,
@@ -94,7 +119,12 @@ export function novaSessao(p: RoteiroProduto, agora: number): SessaoNova {
   };
 }
 
-export function novaSessaoUnica(p: RoteiroProduto, curadoria: Curadoria, fk: string, agora: number): SessaoNova {
+export function novaSessaoUnica(
+  p: RoteiroProduto,
+  curadoria: Curadoria,
+  fk: string,
+  agora: number,
+): SessaoNova {
   const f = (p.formatos || []).find((x) => x.k === fk);
   const F = curadoria.formatos[fk];
   if (!f?.roteiro || !F) throw new Error(`formato sem roteiro de cenas: ${fk}`);

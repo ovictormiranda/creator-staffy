@@ -2,11 +2,17 @@
 // O servidor (/api/upload/*) cria o envio, assina cada parte e conclui; aqui só cortamos o arquivo e mandamos.
 import type { MarcaTake } from "@/lib/gravacao/tentativas";
 
-export const MENSAGEM_FALHA = "Não deu para enviar. Confira a internet e tente de novo.";
+export const MENSAGEM_FALHA =
+  "Não deu para enviar. Confira a internet e tente de novo.";
 export const MENSAGEM_CANCELADO = "Envio cancelado.";
 
 type Api = (acao: string, corpo: unknown) => Promise<unknown>;
-type EnviarParte = (url: string, pedaco: Blob, aoProgresso: (bytes: number) => void, sinal?: AbortSignal) => Promise<string>;
+type EnviarParte = (
+  url: string,
+  pedaco: Blob,
+  aoProgresso: (bytes: number) => void,
+  sinal?: AbortSignal,
+) => Promise<string>;
 
 export interface OpcoesEnvio {
   sessaoId: string;
@@ -36,7 +42,10 @@ export class ErroApi extends Error {
   }
 }
 
-export async function apiUpload(acao: string, corpo: unknown): Promise<unknown> {
+export async function apiUpload(
+  acao: string,
+  corpo: unknown,
+): Promise<unknown> {
   const resp = await fetch(`/api/upload/${acao}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -73,8 +82,12 @@ const enviarParteXhr: EnviarParte = (url, pedaco, aoProgresso, sinal) =>
     xhr.send(pedaco);
   });
 
-const esperarPadrao = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-export const marcaDe = (sessaoId: string, f: Pick<File, "name" | "size" | "lastModified">) => `cs-envio:${sessaoId}:${f.name}:${f.size}:${f.lastModified}`;
+const esperarPadrao = (ms: number) =>
+  new Promise<void>((r) => setTimeout(r, ms));
+export const marcaDe = (
+  sessaoId: string,
+  f: Pick<File, "name" | "size" | "lastModified">,
+) => `cs-envio:${sessaoId}:${f.name}:${f.size}:${f.lastModified}`;
 
 function guardadoPadrao(): OpcoesEnvio["guardado"] {
   try {
@@ -88,7 +101,10 @@ function guardadoPadrao(): OpcoesEnvio["guardado"] {
  * Envia o arquivo para a sessão. Guarda o id do envio no aparelho; se a internet cair ou a página fechar,
  * chamar de novo com o mesmo arquivo consulta o que o R2 já recebeu e manda só as partes que faltam.
  */
-export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise<{ brutoId: string }> {
+export async function enviarArquivo(
+  arquivo: File,
+  opcoes: OpcoesEnvio,
+): Promise<{ brutoId: string }> {
   const api = opcoes.api ?? apiUpload;
   const enviarParte = opcoes.enviarParte ?? enviarParteXhr;
   const semProgressoMs = opcoes.semProgressoMs ?? 60_000;
@@ -119,7 +135,11 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
 
   if (brutoId) {
     try {
-      const est = (await api("estado", { brutoId })) as { status: string; tamanhoParte: number; partes: { n: number; etag: string; bytes: number }[] };
+      const est = (await api("estado", { brutoId })) as {
+        status: string;
+        tamanhoParte: number;
+        partes: { n: number; etag: string; bytes: number }[];
+      };
       if (est.status === "enviado") {
         gravar(marca, null);
         return { brutoId };
@@ -128,12 +148,20 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
         tamanhoParte = est.tamanhoParte;
         const total = Math.ceil(arquivo.size / tamanhoParte);
         for (const p of est.partes) {
-          const esperado = p.n === total ? arquivo.size - (total - 1) * tamanhoParte : tamanhoParte;
+          const esperado =
+            p.n === total
+              ? arquivo.size - (total - 1) * tamanhoParte
+              : tamanhoParte;
           if (p.bytes === esperado) feitas.set(p.n, p.etag);
         }
       } else brutoId = null;
     } catch (e) {
-      if (!(e instanceof Error && "status" in e && (e as ErroApi).status === 404)) throw new Error(MENSAGEM_FALHA);
+      if (!(
+        e instanceof Error &&
+        "status" in e &&
+        (e as ErroApi).status === 404
+      ))
+        throw new Error(MENSAGEM_FALHA);
       brutoId = null;
     }
     if (!brutoId) gravar(marca, null);
@@ -154,16 +182,29 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
   }
   const id = brutoId;
   const total = Math.ceil(arquivo.size / tamanhoParte);
-  const pedaco = (n: number) => arquivo.slice((n - 1) * tamanhoParte, Math.min(n * tamanhoParte, arquivo.size));
+  const pedaco = (n: number) =>
+    arquivo.slice(
+      (n - 1) * tamanhoParte,
+      Math.min(n * tamanhoParte, arquivo.size),
+    );
 
   // Progresso: bytes das partes prontas + o andamento das que estão indo.
   const andamento = new Map<number, number>();
   let prontos = [...feitas.keys()].reduce((s, n) => s + pedaco(n).size, 0);
-  const avisar = () => opcoes.aoProgredir?.(Math.min(arquivo.size, prontos + [...andamento.values()].reduce((a, b) => a + b, 0)), arquivo.size);
+  const avisar = () =>
+    opcoes.aoProgredir?.(
+      Math.min(
+        arquivo.size,
+        prontos + [...andamento.values()].reduce((a, b) => a + b, 0),
+      ),
+      arquivo.size,
+    );
   avisar();
 
   const cancelado = () => opcoes.sinal?.aborted === true;
-  const fila = Array.from({ length: total }, (_, i) => i + 1).filter((n) => !feitas.has(n));
+  const fila = Array.from({ length: total }, (_, i) => i + 1).filter(
+    (n) => !feitas.has(n),
+  );
   let falhou = false;
 
   async function mandar(n: number): Promise<void> {
@@ -172,7 +213,10 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
       await opcoes.liberado?.();
       if (cancelado()) return;
       try {
-        const { urls } = (await api("assinar", { brutoId: id, partes: [n] })) as { urls: { n: number; url: string }[] };
+        const { urls } = (await api("assinar", {
+          brutoId: id,
+          partes: [n],
+        })) as { urls: { n: number; url: string }[] };
         andamento.set(n, 0);
         // Vigia: sem progresso por semProgressoMs, aborta a parte (cai no catch e tenta de novo).
         const parte = new AbortController();
@@ -215,7 +259,8 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
 
   await Promise.all(
     Array.from({ length: Math.min(paralelo, fila.length) }, async () => {
-      for (let n = fila.shift(); n !== undefined; n = fila.shift()) await mandar(n);
+      for (let n = fila.shift(); n !== undefined; n = fila.shift())
+        await mandar(n);
     }),
   );
 
@@ -227,7 +272,12 @@ export async function enviarArquivo(arquivo: File, opcoes: OpcoesEnvio): Promise
   if (falhou || feitas.size !== total) throw new Error(MENSAGEM_FALHA);
 
   try {
-    await api("concluir", { brutoId: id, partes: [...feitas].sort((a, b) => a[0] - b[0]).map(([n, etag]) => ({ n, etag })) });
+    await api("concluir", {
+      brutoId: id,
+      partes: [...feitas]
+        .sort((a, b) => a[0] - b[0])
+        .map(([n, etag]) => ({ n, etag })),
+    });
   } catch (e) {
     // Tamanho diferente: o servidor já descartou o envio; a próxima tentativa começa do zero.
     if (e instanceof ErroApi && e.status === 409) gravar(marca, null);

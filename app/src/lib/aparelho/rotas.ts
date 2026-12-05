@@ -9,7 +9,12 @@ export const LIMITE_CORPO = 16 * 1024;
 export interface DepsAparelho {
   usuario(): Promise<{ id: string } | null>;
   creatorAtual(): Promise<{ id: string; papel: string } | null>;
-  salvar(t: { creatorId: string; aparelhoId: string; aparelho: string; resultado: Resultado }): Promise<string>;
+  salvar(t: {
+    creatorId: string;
+    aparelhoId: string;
+    aparelho: string;
+    resultado: Resultado;
+  }): Promise<string>;
   log: { info(o: object): void; error(o: object): void };
 }
 
@@ -21,8 +26,13 @@ const esquemas = {
 };
 
 /** POST /api/aparelho/salvar: guarda o teste do aparelho de quem está logado, na creator em uso (qualquer papel). */
-export async function tratarAparelho(acao: AcaoAparelho, req: Request, deps: DepsAparelho): Promise<Response> {
-  if (Number(req.headers.get("content-length") ?? 0) > LIMITE_CORPO) return json(413, { erro: "grande_demais" });
+export async function tratarAparelho(
+  acao: AcaoAparelho,
+  req: Request,
+  deps: DepsAparelho,
+): Promise<Response> {
+  if (Number(req.headers.get("content-length") ?? 0) > LIMITE_CORPO)
+    return json(413, { erro: "grande_demais" });
   const lido = await lerPedidoJson(req, esquemas[acao]);
   if (!lido.ok) return lido.resposta;
   try {
@@ -30,11 +40,19 @@ export async function tratarAparelho(acao: AcaoAparelho, req: Request, deps: Dep
     const creator = await deps.creatorAtual();
     if (!creator) return json(404, { erro: "nao_encontrado" });
     const { aparelhoId, resultado: r } = lido.dados;
-    const id = await deps.salvar({ creatorId: creator.id, aparelhoId, aparelho: rotuloDoAparelho(r.ambiente.ua, r.ambiente.standalone), resultado: r as Resultado });
+    const id = await deps.salvar({
+      creatorId: creator.id,
+      aparelhoId,
+      aparelho: rotuloDoAparelho(r.ambiente.ua, r.ambiente.standalone),
+      resultado: r as Resultado,
+    });
     deps.log.info({ evento: "aparelho_testado" });
     return json(200, { id });
   } catch (e) {
-    deps.log.error({ evento: "aparelho_erro", erro: (e as { code?: string }).code ?? "desconhecido" });
+    deps.log.error({
+      evento: "aparelho_erro",
+      erro: (e as { code?: string }).code ?? "desconhecido",
+    });
     return json(500, { erro: "interno" });
   }
 }

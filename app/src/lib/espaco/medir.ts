@@ -12,7 +12,10 @@ export interface DonaComLiberaveis {
 }
 export interface DepsEspacoRotina {
   listar(prefixo: string): Promise<{ chave: string; bytes: number }[]>;
-  gravar(linhas: { creatorId: string | null; bytes: number }[], em: Date): Promise<void>;
+  gravar(
+    linhas: { creatorId: string | null; bytes: number }[],
+    em: Date,
+  ): Promise<void>;
   donas(): Promise<DonaComLiberaveis[]>;
   marcarAviso(creatorId: string, em: Date): Promise<void>;
   inscricoes(userId: string): Promise<Inscricao[]>;
@@ -30,25 +33,45 @@ export const MENSAGEM_ESPACO: Mensagem = {
   url: "/app/espaco",
 };
 
-export async function medirEspaco(deps: DepsEspacoRotina, agora: Date): Promise<{ total: number; porCreator: Record<string, number> }> {
+export async function medirEspaco(
+  deps: DepsEspacoRotina,
+  agora: Date,
+): Promise<{ total: number; porCreator: Record<string, number> }> {
   let total = 0;
   const porCreator: Record<string, number> = {};
   for (const o of await deps.listar("")) {
     total += o.bytes;
-    const m = /^c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\//i.exec(o.chave);
+    const m =
+      /^c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\//i.exec(
+        o.chave,
+      );
     if (m) porCreator[m[1]] = (porCreator[m[1]] ?? 0) + o.bytes;
   }
-  await deps.gravar([{ creatorId: null, bytes: total }, ...Object.entries(porCreator).map(([creatorId, bytes]) => ({ creatorId, bytes }))], agora);
+  await deps.gravar(
+    [
+      { creatorId: null, bytes: total },
+      ...Object.entries(porCreator).map(([creatorId, bytes]) => ({
+        creatorId,
+        bytes,
+      })),
+    ],
+    agora,
+  );
   deps.log.info({ evento: "espaco_medido", total });
   return { total, porCreator };
 }
 
 /** Devolve quantas donas foram avisadas. A marca é gravada antes do envio, então não repete se o envio cair. */
-export async function avisarEspaco(deps: DepsEspacoRotina, agora: Date, total: number): Promise<number> {
+export async function avisarEspaco(
+  deps: DepsEspacoRotina,
+  agora: Date,
+  total: number,
+): Promise<number> {
   if (total <= deps.limiteBytes * LIMIAR_AVISO) return 0;
   let avisadas = 0;
   for (const d of await deps.donas()) {
-    if (d.avisoEm && agora.getTime() - d.avisoEm.getTime() < REPETIR_AVISO_MS) continue;
+    if (d.avisoEm && agora.getTime() - d.avisoEm.getTime() < REPETIR_AVISO_MS)
+      continue;
     await deps.marcarAviso(d.creatorId, agora);
     avisadas++;
     for (const i of await deps.inscricoes(d.userId)) {

@@ -3,8 +3,16 @@ import { minutosEstimados, NIVEIS, rotuloNivel, textoTempo } from "./niveis";
 
 describe("níveis da edição (08c)", () => {
   it("copy fixa dos dois níveis", () => {
-    expect(NIVEIS.pro).toEqual({ nome: "Edição PRO", texto: "Cortes e montagem automáticos, com uma revisão da IA antes de montar." });
-    expect(NIVEIS.pro_max).toEqual({ nome: "Edição PRO MAX", texto: "A IA edita trecho a trecho, como um editor, e confere cada vídeo." });
+    expect(NIVEIS.pro).toEqual({
+      nome: "Edição PRO",
+      texto:
+        "Cortes e montagem automáticos, com uma revisão da IA antes de montar.",
+    });
+    expect(NIVEIS.pro_max).toEqual({
+      nome: "Edição PRO MAX",
+      texto:
+        "A IA edita trecho a trecho, como um editor, e confere cada vídeo.",
+    });
     expect(rotuloNivel("pro")).toBe("PRO");
     expect(rotuloNivel("pro_max")).toBe("PRO MAX");
   });

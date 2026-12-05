@@ -108,3 +108,33 @@ describe("aba Produtos", () => {
     expect(screen.getByText(/Nenhum produto ainda/)).toBeInTheDocument();
   });
 });
+
+describe("página de produto novo", () => {
+  it("depois de criar vai para a página do produto; cancelar volta para Produtos", async () => {
+    const push = vi.fn();
+    const { NovoProduto } = await import("./NovoProduto");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ id: "novo" }), { status: 200 }),
+      ),
+    );
+    render(<NovoProduto produtos={[]} ir={push} />);
+    await userEvent.type(
+      screen.getByLabelText("Nome do produto"),
+      "Calça pantalona",
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Criar e fazer a curadoria eu mesma",
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/app/produtos/novo"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(push).toHaveBeenLastCalledWith("/app/produtos");
+    vi.unstubAllGlobals();
+  });
+});

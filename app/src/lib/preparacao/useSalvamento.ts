@@ -6,7 +6,8 @@ import type { LinhaConflito } from "./rotas";
 import { juntar, separar } from "./sessao";
 import type { Sessao } from "./tipos";
 
-export type EstadoSalvamento = "salvo" | "salvando" | "erro" | "atualizado" | "parado";
+export type EstadoSalvamento =
+  "salvo" | "salvando" | "erro" | "atualizado" | "parado";
 /** keepalive só aceita corpos pequenos (64 KB somando tudo); acima disso vai um fetch comum. */
 const LIMITE_KEEPALIVE = 60 * 1024;
 const ESPERA_ERRO_MS = 5000;
@@ -31,7 +32,11 @@ function repetir(base: Sessao, fila: Acao[], ctx: Contexto) {
  * este. As da gravação são idas e voltas de etapa e valem para todos: vêm do servidor.
  */
 function daVersao(linha: LinhaConflito, local: Sessao): Sessao {
-  const s = juntar({ ...linha, tipo: local.tipo ?? "normal", produto_id: local.produto_id });
+  const s = juntar({
+    ...linha,
+    tipo: local.tipo ?? "normal",
+    produto_id: local.produto_id,
+  });
   const pausas = { ...(s.pausas ?? {}) };
   if (local.pausas?.prep === undefined) delete pausas.prep;
   else pausas.prep = local.pausas.prep;
@@ -46,7 +51,16 @@ function daVersao(linha: LinhaConflito, local: Sessao): Sessao {
  * nova, reaplica por cima as ações que ainda não foram salvas e salva de novo. Ao esconder ou fechar a aba, salva
  * na hora. Quem não pode editar (mentora) só vê.
  */
-export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ctx: Contexto, opcoes: { podeEditar: boolean; atrasoMs?: number; aoEsconder?: () => Acao; atualizarCadaMs?: number }) {
+export function useSalvamento(
+  inicial: { sessao: Sessao; updatedAt: string },
+  ctx: Contexto,
+  opcoes: {
+    podeEditar: boolean;
+    atrasoMs?: number;
+    aoEsconder?: () => Acao;
+    atualizarCadaMs?: number;
+  },
+) {
   const atraso = opcoes.atrasoMs ?? 1000;
   const [sessao, setSessao] = useState(inicial.sessao);
   const [estado, setEstado] = useState<EstadoSalvamento>("salvo");
@@ -65,7 +79,9 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
   const parado = useRef(false);
   const ctxRef = useRef(ctx);
   // o salvamento chama a si mesmo (conflito, nova tentativa) pelo ref, sempre com a versão mais nova
-  const enviarRef = useRef<(keepalive?: boolean) => Promise<void>>(async () => {});
+  const enviarRef = useRef<(keepalive?: boolean) => Promise<void>>(
+    async () => {},
+  );
   const aoEsconderRef = useRef(opcoes.aoEsconder);
   useEffect(() => {
     ctxRef.current = ctx;
@@ -81,7 +97,8 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
     async (keepalive = false): Promise<void> => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
-      if (emVoo.current > 0 || fila.current.length === 0 || parado.current) return;
+      if (emVoo.current > 0 || fila.current.length === 0 || parado.current)
+        return;
       const n = fila.current.length;
       const agendar = (ms: number) => {
         if (timer.current) clearTimeout(timer.current);
@@ -91,8 +108,17 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
       geracao.current++;
       setEstado("salvando");
       try {
-        const { sessao: s, eventos } = repetir(base.current, fila.current.slice(0, n), ctxRef.current);
-        const body = JSON.stringify({ id: s.id, base: versao.current, ...separar(s), eventos });
+        const { sessao: s, eventos } = repetir(
+          base.current,
+          fila.current.slice(0, n),
+          ctxRef.current,
+        );
+        const body = JSON.stringify({
+          id: s.id,
+          base: versao.current,
+          ...separar(s),
+          eventos,
+        });
         // keepalive sempre que cabe: se a aba fechar no meio, o salvamento continua
         const r = await fetch("/api/sessao/salvar", {
           method: "POST",
@@ -116,7 +142,9 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
           return;
         }
         if (r.status === 409) {
-          const { sessao: linha } = (await r.json()) as { sessao: LinhaConflito };
+          const { sessao: linha } = (await r.json()) as {
+            sessao: LinhaConflito;
+          };
           base.current = daVersao(linha, base.current);
           versao.current = linha.updated_at;
           emVoo.current = 0;
@@ -198,11 +226,21 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
     if (fila.current.length || emVoo.current) return;
     const g = geracao.current;
     try {
-      const r = await fetch("/api/sessao/ler", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: base.current.id }) });
+      const r = await fetch("/api/sessao/ler", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: base.current.id }),
+      });
       if (!r.ok) return;
       const { sessao: linha } = (await r.json()) as { sessao: LinhaConflito };
       // só troca se nada mudou aqui enquanto buscava
-      if (g !== geracao.current || linha.updated_at === versao.current || fila.current.length || emVoo.current) return;
+      if (
+        g !== geracao.current ||
+        linha.updated_at === versao.current ||
+        fila.current.length ||
+        emVoo.current
+      )
+        return;
       base.current = daVersao(linha, base.current);
       versao.current = linha.updated_at;
       mostrar(base.current);
@@ -220,5 +258,11 @@ export function useSalvamento(inicial: { sessao: Sessao; updatedAt: string }, ct
     return () => clearInterval(t);
   }, [opcoes.atualizarCadaMs, recarregar]);
 
-  return { sessao, despachar, estado, salvarAgora: () => enviar(true), recarregar };
+  return {
+    sessao,
+    despachar,
+    estado,
+    salvarAgora: () => enviar(true),
+    recarregar,
+  };
 }

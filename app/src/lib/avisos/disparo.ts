@@ -1,7 +1,11 @@
 // Avisos no celular: a cada minuto, acha as ocorrências cujo horário de aviso acabou de chegar e manda o push
 // só para quem criou o compromisso. Cada aviso é registrado antes de sair, então sai uma vez só.
 import type { Logger } from "pino";
-import { expandir, type Excecao, type StatusOcorrencia } from "@/lib/agenda/recorrencia";
+import {
+  expandir,
+  type Excecao,
+  type StatusOcorrencia,
+} from "@/lib/agenda/recorrencia";
 import { partesLocais, somarDias } from "@/lib/agenda/tempo";
 
 export interface SerieAviso {
@@ -38,15 +42,30 @@ export interface DepsDisparo {
 export const TOLERANCIA_MIN = 5;
 const MIN = 60_000;
 
-export function mensagem(o: { titulo: string; inicio: Date; diaInteiro: boolean; avisoMin: number }, agora: Date): Mensagem {
+export function mensagem(
+  o: { titulo: string; inicio: Date; diaInteiro: boolean; avisoMin: number },
+  agora: Date,
+): Mensagem {
   const dia = partesLocais(o.inicio).dia;
   const hoje = partesLocais(agora).dia;
-  const quando = dia === hoje ? "Hoje" : dia === somarDias(hoje, 1) ? "Amanhã" : dia.split("-").reverse().slice(0, 2).join("/");
-  const corpo = o.diaInteiro ? quando : dia === hoje ? `Começa às ${partesLocais(o.inicio).hora}` : `${quando} às ${partesLocais(o.inicio).hora}`;
+  const quando =
+    dia === hoje
+      ? "Hoje"
+      : dia === somarDias(hoje, 1)
+        ? "Amanhã"
+        : dia.split("-").reverse().slice(0, 2).join("/");
+  const corpo = o.diaInteiro
+    ? quando
+    : dia === hoje
+      ? `Começa às ${partesLocais(o.inicio).hora}`
+      : `${quando} às ${partesLocais(o.inicio).hora}`;
   return { titulo: o.titulo, corpo, url: `/app/agenda?visao=dia&dia=${dia}` };
 }
 
-export async function disparar(deps: DepsDisparo, agora: Date): Promise<{ avisos: number; enviados: number }> {
+export async function disparar(
+  deps: DepsDisparo,
+  agora: Date,
+): Promise<{ avisos: number; enviados: number }> {
   const series = (await deps.series()).filter((s) => s.criadoPor);
   if (!series.length) return { avisos: 0, enviados: 0 };
   const exc = await deps.excecoes(series.map((s) => s.id));
@@ -55,15 +74,33 @@ export async function disparar(deps: DepsDisparo, agora: Date): Promise<{ avisos
   let avisos = 0;
   let enviados = 0;
   for (const s of series) {
-    const ocorrencias = expandir(s, exc.filter((e) => e.serieId === s.id), de, ate);
+    const ocorrencias = expandir(
+      s,
+      exc.filter((e) => e.serieId === s.id),
+      de,
+      ate,
+    );
     for (const o of ocorrencias) {
       const status: StatusOcorrencia | null = o.status;
-      if (status === "cancelado" || (status === "adiado" && !o.movida)) continue;
+      if (status === "cancelado" || (status === "adiado" && !o.movida))
+        continue;
       const hora = o.inicio.getTime() - s.avisoMin * MIN;
-      if (hora > agora.getTime() || hora <= agora.getTime() - TOLERANCIA_MIN * MIN) continue;
+      if (
+        hora > agora.getTime() ||
+        hora <= agora.getTime() - TOLERANCIA_MIN * MIN
+      )
+        continue;
       if (!(await deps.registrar(s.id, o.inicio))) continue;
       avisos++;
-      const m = mensagem({ titulo: s.titulo, inicio: o.inicio, diaInteiro: s.diaInteiro, avisoMin: s.avisoMin }, agora);
+      const m = mensagem(
+        {
+          titulo: s.titulo,
+          inicio: o.inicio,
+          diaInteiro: s.diaInteiro,
+          avisoMin: s.avisoMin,
+        },
+        agora,
+      );
       for (const i of await deps.inscricoes(s.criadoPor!)) {
         try {
           const r = await deps.enviar(i, m);

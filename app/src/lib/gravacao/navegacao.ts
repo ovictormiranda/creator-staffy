@@ -24,15 +24,23 @@ export const takesDe = (c: Cenario, p: Parte): Take[] => GRUPO[p](c) ?? [];
 
 export function partesDe(c: Cenario): Parte[] {
   if (c.cenas) return c.cenas.length ? ["cena"] : [];
-  return (["gancho", "corpo", "final"] as const).filter((p) => takesDe(c, p).length > 0);
+  return (["gancho", "corpo", "final"] as const).filter(
+    (p) => takesDe(c, p).length > 0,
+  );
 }
 
 /** Todas as posições, na ordem da gravação. */
 function sequencia(cs: Cenario[]): Posicao[] {
-  return cs.flatMap((c, ci) => partesDe(c).flatMap((parte) => takesDe(c, parte).map((_, i) => ({ cenario: ci + 1, parte, i }))));
+  return cs.flatMap((c, ci) =>
+    partesDe(c).flatMap((parte) =>
+      takesDe(c, parte).map((_, i) => ({ cenario: ci + 1, parte, i })),
+    ),
+  );
 }
-const igual = (a: Posicao, b: Posicao) => a.cenario === b.cenario && a.parte === b.parte && a.i === b.i;
-const indice = (cs: Cenario[], p: Posicao) => sequencia(cs).findIndex((x) => igual(x, p));
+const igual = (a: Posicao, b: Posicao) =>
+  a.cenario === b.cenario && a.parte === b.parte && a.i === b.i;
+const indice = (cs: Cenario[], p: Posicao) =>
+  sequencia(cs).findIndex((x) => igual(x, p));
 
 export function passo(cs: Cenario[], p: Posicao): Passo {
   const lista = takesDe(cs[p.cenario - 1], p.parte);
@@ -50,13 +58,21 @@ export function anterior(cs: Cenario[], p: Posicao): Posicao | null {
   return i > 0 ? sequencia(cs)[i - 1] : null;
 }
 
-export function trocarParte(cs: Cenario[], p: Posicao, d: 1 | -1): Posicao | null {
+export function trocarParte(
+  cs: Cenario[],
+  p: Posicao,
+  d: 1 | -1,
+): Posicao | null {
   const ps = partesDe(cs[p.cenario - 1]);
   const alvo = ps[ps.indexOf(p.parte) + d];
   return alvo ? { cenario: p.cenario, parte: alvo, i: 0 } : null;
 }
 
-export function trocarCenario(cs: Cenario[], p: Posicao, d: 1 | -1): Posicao | null {
+export function trocarCenario(
+  cs: Cenario[],
+  p: Posicao,
+  d: 1 | -1,
+): Posicao | null {
   for (let c = p.cenario + d; c >= 1 && c <= cs.length; c += d) {
     const primeira = partesDe(cs[c - 1])[0];
     if (primeira) return { cenario: c, parte: primeira, i: 0 };
@@ -65,7 +81,10 @@ export function trocarCenario(cs: Cenario[], p: Posicao, d: 1 | -1): Posicao | n
 }
 
 /** Primeiro take ainda não marcado como feito; com tudo feito, o último. */
-export function primeiroNaoFeito(cs: Cenario[], feitos: Record<string, unknown>): Posicao {
+export function primeiroNaoFeito(
+  cs: Cenario[],
+  feitos: Record<string, unknown>,
+): Posicao {
   const s = sequencia(cs);
   return s.find((x) => !feitos[passo(cs, x).take.k]) ?? s[s.length - 1];
 }

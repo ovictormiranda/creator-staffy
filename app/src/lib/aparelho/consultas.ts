@@ -4,7 +4,9 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { maisRecentes, type TesteListado } from "./lista";
 
 /** Testes da creator (o RLS só devolve todos para o operador), com o e-mail de cada pessoa. */
-export async function testesDaCreator(creatorId: string): Promise<TesteListado[]> {
+export async function testesDaCreator(
+  creatorId: string,
+): Promise<TesteListado[]> {
   const supabase = await criarClienteServidor();
   const { data } = await supabase
     .from("testes_aparelho")
@@ -16,7 +18,16 @@ export async function testesDaCreator(creatorId: string): Promise<TesteListado[]
   const admin = criarClienteAdmin();
   const ids = [...new Set(data.map((l) => l.user_id))];
   const emails = new Map(
-    await Promise.all(ids.map(async (id) => [id, (await admin.auth.admin.getUserById(id)).data.user?.email ?? "alguém"] as const)),
+    await Promise.all(
+      ids.map(
+        async (id) =>
+          [
+            id,
+            (await admin.auth.admin.getUserById(id)).data.user?.email ??
+              "alguém",
+          ] as const,
+      ),
+    ),
   );
   return maisRecentes(data, (id) => emails.get(id) ?? "alguém");
 }

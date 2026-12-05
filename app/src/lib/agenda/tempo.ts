@@ -11,11 +11,29 @@ const fmt = new Intl.DateTimeFormat("en-CA", {
   weekday: "short",
   hourCycle: "h23",
 });
-const SEMANA: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+const SEMANA: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
 
-export function partesLocais(d: Date): { dia: string; hora: string; diaSemana: number } {
-  const p = Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, x.value]));
-  return { dia: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}`, diaSemana: SEMANA[p.weekday] };
+export function partesLocais(d: Date): {
+  dia: string;
+  hora: string;
+  diaSemana: number;
+} {
+  const p = Object.fromEntries(
+    fmt.formatToParts(d).map((x) => [x.type, x.value]),
+  );
+  return {
+    dia: `${p.year}-${p.month}-${p.day}`,
+    hora: `${p.hour}:${p.minute}`,
+    diaSemana: SEMANA[p.weekday],
+  };
 }
 
 export function hojeLocal(agora: Date = new Date()): string {

@@ -32,16 +32,19 @@ export interface DepsIa {
   temIa(): boolean;
   /** Registra o pedido no limite por pessoa; false = passou do limite. */
   registrar(creatorId: string, tipo: TipoIa): Promise<boolean>;
-  sessao(
-    id: string,
-  ): Promise<{
+  sessao(id: string): Promise<{
     creatorId: string;
     sessao: Sessao;
     roteiro: RoteiroProduto | null;
   } | null>;
   produto(
     id: string,
-  ): Promise<{ id: string; nome: string; nicho: string } | null>;
+  ): Promise<{
+    id: string;
+    nome: string;
+    nicho: string;
+    montandoIa?: boolean;
+  } | null>;
   roteiroAtual(produtoId: string): Promise<RoteiroProduto | null>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
   /** Últimas edições de texto feitas por quem é dona da creator (o "jeito dela"). */
@@ -100,6 +103,8 @@ export async function tratarIa(
       const produto = await deps.produto(lido.dados.produtoId);
       if (!produto) return json(404, { erro: "nao_encontrado" });
       if (await deps.roteiroAtual(produto.id)) return json(200, { ok: true });
+      // 09: a curadoria da IA já está sendo montada em segundo plano; não gera outra
+      if (produto.montandoIa) return json(409, { erro: "montando" });
       if (!(await deps.registrar(creator.id, "roteiro")))
         return json(429, { erro: "limite" });
       const cur = await deps.curadoria(creator.id, produto.nicho);

@@ -94,14 +94,12 @@ export function depsCuradoriaReais(): DepsCuradoriaIa {
     async gravarRoteiro(creatorId, produtoId, origem, conteudo) {
       if (origem === "banco")
         return montagem.gravarRoteiro(creatorId, produtoId, origem, conteudo);
-      const { error } = await admin
-        .from("roteiros")
-        .insert({
-          creator_id: creatorId,
-          produto_id: produtoId,
-          origem,
-          conteudo: conteudo as unknown as Json,
-        });
+      const { error } = await admin.from("roteiros").insert({
+        creator_id: creatorId,
+        produto_id: produtoId,
+        origem,
+        conteudo: conteudo as unknown as Json,
+      });
       if (error) throw new Error("não deu para gravar o roteiro");
     },
     async destinatarios(creatorId, pedidoPor) {

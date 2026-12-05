@@ -57,11 +57,20 @@ export function montarCabecalhos(supabaseUrl: string): Regra[] {
       ],
     },
     // Áreas privadas: fora do índice (o robots.txt não as bloqueia, para o buscador ver este cabeçalho).
-    ...["/design-system", "/design-system/:path*"].map((source) => ({ source, headers: NOINDEX })),
+    ...["/design-system", "/design-system/:path*"].map((source) => ({
+      source,
+      headers: NOINDEX,
+    })),
     // Dentro do app a câmera e o microfone ficam liberados para o próprio site (teste do aparelho, gravação).
     ...["/app", "/app/:path*"].map((source) => ({
       source,
-      headers: [...NOINDEX, { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" }],
+      headers: [
+        ...NOINDEX,
+        {
+          key: "Permissions-Policy",
+          value: "camera=(self), microphone=(self), geolocation=()",
+        },
+      ],
     })),
     // Login: fora do índice e com CSP.
     ...["/entrar", "/entrar/:path*"].map((source) => ({

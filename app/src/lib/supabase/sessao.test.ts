@@ -2,14 +2,21 @@
 import { NextRequest } from "next/server";
 import { atualizarSessao, type FabricaDeCliente } from "@/lib/supabase/sessao";
 
-const pedido = (caminho: string) => new NextRequest(new URL(caminho, "https://app.exemplo.com"));
+const pedido = (caminho: string) =>
+  new NextRequest(new URL(caminho, "https://app.exemplo.com"));
 
-function fabrica(usuario: object | null, opcoes: { renovar?: boolean; erro?: boolean } = {}): FabricaDeCliente {
+function fabrica(
+  usuario: object | null,
+  opcoes: { renovar?: boolean; erro?: boolean } = {},
+): FabricaDeCliente {
   return (_req, cookies) => ({
     auth: {
       getUser: async () => {
         if (opcoes.erro) throw new Error("Supabase fora do ar");
-        if (opcoes.renovar) cookies.setAll([{ name: "sb-token", value: "novo", options: { path: "/" } }]);
+        if (opcoes.renovar)
+          cookies.setAll([
+            { name: "sb-token", value: "novo", options: { path: "/" } },
+          ]);
         return { data: { user: usuario } };
       },
     },
@@ -18,15 +25,24 @@ function fabrica(usuario: object | null, opcoes: { renovar?: boolean; erro?: boo
 
 describe("atualizarSessao", () => {
   it("logado em /entrar vai direto para a volta (só caminho interno)", async () => {
-    const r = await atualizarSessao(pedido("/entrar?volta=/app/x"), fabrica({ id: "u1" }));
+    const r = await atualizarSessao(
+      pedido("/entrar?volta=/app/x"),
+      fabrica({ id: "u1" }),
+    );
     expect(r.status).toBe(307);
     expect(r.headers.get("location")).toBe("https://app.exemplo.com/app/x");
-    const r2 = await atualizarSessao(pedido("/entrar?volta=//evil.com"), fabrica({ id: "u1" }));
+    const r2 = await atualizarSessao(
+      pedido("/entrar?volta=//evil.com"),
+      fabrica({ id: "u1" }),
+    );
     expect(r2.headers.get("location")).toBe("https://app.exemplo.com/app");
   });
 
   it("o redirecionamento de quem está logado leva junto os cookies renovados", async () => {
-    const r = await atualizarSessao(pedido("/entrar"), fabrica({ id: "u1" }, { renovar: true }));
+    const r = await atualizarSessao(
+      pedido("/entrar"),
+      fabrica({ id: "u1" }, { renovar: true }),
+    );
     expect(r.status).toBe(307);
     expect(r.cookies.get("sb-token")?.value).toBe("novo");
   });
@@ -37,9 +53,14 @@ describe("atualizarSessao", () => {
   });
 
   it("sem usuário em /app manda para /entrar guardando a volta", async () => {
-    const r = await atualizarSessao(pedido("/app/estudio?dia=hoje"), fabrica(null));
+    const r = await atualizarSessao(
+      pedido("/app/estudio?dia=hoje"),
+      fabrica(null),
+    );
     expect(r.status).toBe(307);
-    expect(r.headers.get("location")).toBe("https://app.exemplo.com/entrar?volta=%2Fapp%2Festudio%3Fdia%3Dhoje");
+    expect(r.headers.get("location")).toBe(
+      "https://app.exemplo.com/entrar?volta=%2Fapp%2Festudio%3Fdia%3Dhoje",
+    );
   });
 
   it("sem usuário fora de /app deixa passar", async () => {
@@ -54,13 +75,19 @@ describe("atualizarSessao", () => {
   });
 
   it("com usuário em /app deixa passar e repassa os cookies renovados", async () => {
-    const r = await atualizarSessao(pedido("/app"), fabrica({ id: "u1" }, { renovar: true }));
+    const r = await atualizarSessao(
+      pedido("/app"),
+      fabrica({ id: "u1" }, { renovar: true }),
+    );
     expect(r.headers.get("location")).toBeNull();
     expect(r.cookies.get("sb-token")?.value).toBe("novo");
   });
 
   it("erro do Supabase em /app é tratado como sem usuário", async () => {
-    const r = await atualizarSessao(pedido("/app"), fabrica({ id: "u1" }, { erro: true }));
+    const r = await atualizarSessao(
+      pedido("/app"),
+      fabrica({ id: "u1" }, { erro: true }),
+    );
     expect(r.status).toBe(307);
   });
 

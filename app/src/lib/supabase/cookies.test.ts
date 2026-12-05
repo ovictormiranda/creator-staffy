@@ -1,15 +1,25 @@
 const chamadas: { fn: string; opcoes: Record<string, unknown> }[] = [];
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: (_u: string, _k: string, opcoes: Record<string, unknown>) => {
+  createServerClient: (
+    _u: string,
+    _k: string,
+    opcoes: Record<string, unknown>,
+  ) => {
     chamadas.push({ fn: "server", opcoes });
     return { auth: { getUser: async () => ({ data: { user: null } }) } };
   },
-  createBrowserClient: (_u: string, _k: string, opcoes: Record<string, unknown>) => {
+  createBrowserClient: (
+    _u: string,
+    _k: string,
+    opcoes: Record<string, unknown>,
+  ) => {
     chamadas.push({ fn: "browser", opcoes });
     return { auth: {} };
   },
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [], set: () => {} }) }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ getAll: () => [], set: () => {} }),
+}));
 
 describe("opções dos cookies da sessão", () => {
   beforeEach(() => {
@@ -30,15 +40,27 @@ describe("opções dos cookies da sessão", () => {
     await criarClienteServidor();
     criarClienteNavegador();
     await atualizarSessao(new NextRequest("https://exemplo.com/"));
-    expect(chamadas.map((c) => c.fn).sort()).toEqual(["browser", "server", "server"]);
+    expect(chamadas.map((c) => c.fn).sort()).toEqual([
+      "browser",
+      "server",
+      "server",
+    ]);
     for (const c of chamadas) {
-      expect(c.opcoes.cookieOptions).toEqual({ sameSite: "lax", secure: true, path: "/" });
+      expect(c.opcoes.cookieOptions).toEqual({
+        sameSite: "lax",
+        secure: true,
+        path: "/",
+      });
     }
   });
 
   it("fora de produção não exige HTTPS (localhost)", async () => {
     vi.stubEnv("NODE_ENV", "development");
     const { opcoesCookie } = await import("./cookies");
-    expect(opcoesCookie()).toEqual({ sameSite: "lax", secure: false, path: "/" });
+    expect(opcoesCookie()).toEqual({
+      sameSite: "lax",
+      secure: false,
+      path: "/",
+    });
   });
 });

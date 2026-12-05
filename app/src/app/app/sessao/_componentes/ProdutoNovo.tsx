@@ -1,34 +1,95 @@
 "use client";
 
-import { useState } from "react";
-import { Button, SegmentedControl, TextField } from "@/design-system";
+import { useRef, useState } from "react";
+import { Button, SegmentedControl, TextArea, TextField } from "@/design-system";
 import { NICHOS, parecidos } from "@/lib/preparacao/produtos";
+import { reduzirImagem } from "@/lib/produtos/reduzir";
 
 interface Props {
   produtos: { id: string; nome: string }[];
   aoCriar(p: { id: string; nome: string }): void;
   aoCancelar(): void;
 }
+type Modo = "parecido" | "ia" | "eu";
+const MAX_FOTOS = 3;
+const EXEMPLO =
+  "Ex.: calça pantalona de alfaiataria, cintura alta com elástico atrás, tecido que não amassa, cores preta, bege e marrom, veste do 36 ao 46, R$ 89 no TikTok Shop.";
+const postar = (url: string, corpo: unknown) =>
+  fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(corpo),
+  });
 
-/** Produto que não está na lista: nome, nicho e (se houver) um parecido para copiar o roteiro. */
+/**
+ * Produto novo (aba Produtos e agenda): nome, nicho e um parecido para copiar a curadoria; sem parecido, a descrição
+ * e até 3 fotos vão para a IA (em segundo plano) ou ela mesma faz a curadoria a partir do banco do nicho.
+ */
 export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
   const [nome, setNome] = useState("");
   const [nicho, setNicho] = useState<(typeof NICHOS)[number]>("Moda");
   const [parecido, setParecido] = useState<string | null>(null);
+  const [descricao, setDescricao] = useState("");
+  const [fotos, setFotos] = useState<File[]>([]);
+  const [avisoFotos, setAvisoFotos] = useState("");
   const [erro, setErro] = useState("");
   const [criando, setCriando] = useState(false);
+  const criado = useRef<{ id: string; nome: string } | null>(null);
   const lista = parecidos(nome, produtos).slice(0, 5);
 
-  async function criar() {
+  function escolherFotos(novas: FileList | null) {
+    const todas = [...fotos, ...Array.from(novas ?? [])];
+    setAvisoFotos(todas.length > MAX_FOTOS ? "Até 3 fotos." : "");
+    setFotos(todas.slice(0, MAX_FOTOS));
+  }
+
+  async function criar(modo: Modo) {
+    if (criando) return;
     const limpo = nome.trim().replace(/\s+/g, " ");
     if (limpo.length < 3) return setErro("Digite o nome do produto.");
     setCriando(true);
     setErro("");
     try {
-      const r = await fetch("/api/produtos/novo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nome: limpo, nicho, parecidoId: parecido }) });
-      if (!r.ok) throw new Error();
-      const { id } = (await r.json()) as { id: string };
-      aoCriar({ id, nome: limpo });
+      // o produto é criado uma vez só, mesmo que ela tente de novo depois de um passo seguinte falhar
+      if (!criado.current) {
+        const corpo = {
+          nome: limpo,
+          nicho,
+          parecidoId: modo === "parecido" ? parecido : null,
+          ...(modo !== "parecido" && descricao.trim()
+            ? { descricao: descricao.trim() }
+            : {}),
+        };
+        const r = await postar("/api/produtos/novo", corpo);
+        if (!r.ok) throw new Error();
+        criado.current = {
+          id: ((await r.json()) as { id: string }).id,
+          nome: limpo,
+        };
+      }
+      const { id } = criado.current;
+      if (modo === "parecido") {
+        await postar("/api/roteiro/montar", {
+          produtoId: id,
+          de: "parecido",
+        }).catch(() => undefined);
+      } else {
+        for (const f of fotos) {
+          try {
+            const fd = new FormData();
+            fd.set("produtoId", id);
+            fd.set("foto", await reduzirImagem(f), "foto.jpg");
+            await fetch("/api/produtos/fotos", { method: "POST", body: fd });
+          } catch {
+            // foto que não subiu não impede o produto: ela pode tentar de novo na página dele
+          }
+        }
+        await postar("/api/produtos/curadoria", {
+          produtoId: id,
+          de: modo,
+        }).catch(() => undefined);
+      }
+      aoCriar(criado.current);
     } catch {
       setErro("Não consegui criar o produto agora.");
     } finally {
@@ -38,26 +99,108 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
 
   return (
     <div className="prod-novo" role="group" aria-label="Produto novo">
-      <TextField label="Nome do produto" placeholder="Ex.: Vestido midi canelado" value={nome} maxLength={120} onChange={(e) => setNome(e.target.value)} error={erro || undefined} />
-      <SegmentedControl label="Nicho" options={[...NICHOS]} value={nicho} onChange={(v) => setNicho(v as (typeof NICHOS)[number])} />
+      <TextField
+        label="Nome do produto"
+        placeholder="Ex.: Vestido midi canelado"
+        value={nome}
+        maxLength={120}
+        onChange={(e) => setNome(e.target.value)}
+        error={erro || undefined}
+      />
+      <SegmentedControl
+        label="Nicho"
+        className="prod-novo-nichos"
+        options={[...NICHOS]}
+        value={nicho}
+        onChange={(v) => setNicho(v as (typeof NICHOS)[number])}
+      />
       {produtos.length ? (
         <div className="prod-novo-parecidos">
           <span className="label">Parecido com algum que você já gravou?</span>
-          <button type="button" aria-pressed={parecido === null} onClick={() => setParecido(null)}>
+          <button
+            type="button"
+            aria-pressed={parecido === null}
+            onClick={() => setParecido(null)}
+          >
             Nenhum parecido
           </button>
           {lista.map((p) => (
-            <button key={p.id} type="button" aria-pressed={parecido === p.id} onClick={() => setParecido(p.id)}>
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={parecido === p.id}
+              onClick={() => setParecido(p.id)}
+            >
               {p.nome}
               {p.parecido ? <small> · parecido pelo nome</small> : null}
             </button>
           ))}
         </div>
       ) : null}
-      <div className="ficha-linha">
-        <Button size="auto" variant="primary" disabled={criando} onClick={criar}>
-          Criar produto
-        </Button>
+      {parecido ? null : (
+        <>
+          <TextArea
+            label="Descreva o produto"
+            placeholder={EXEMPLO}
+            rows={4}
+            maxLength={1000}
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value)}
+          />
+          <div className="prod-novo-fotos">
+            <label className="label" htmlFor="prod-novo-fotos">
+              Fotos (opcional)
+            </label>
+            <input
+              id="prod-novo-fotos"
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={fotos.length >= MAX_FOTOS}
+              onChange={(e) => (
+                escolherFotos(e.target.files),
+                (e.target.value = "")
+              )}
+            />
+            {fotos.map((f, i) => (
+              <button
+                key={`${f.name}-${i}`}
+                type="button"
+                onClick={() => setFotos(fotos.filter((_, k) => k !== i))}
+                aria-label={`Tirar ${f.name}`}
+              >
+                {f.name} ✕
+              </button>
+            ))}
+            {avisoFotos ? <span className="caption">{avisoFotos}</span> : null}
+          </div>
+        </>
+      )}
+      <div className="ficha-linha prod-novo-botoes">
+        {parecido ? (
+          <Button
+            size="auto"
+            variant="primary"
+            disabled={criando}
+            onClick={() => criar("parecido")}
+          >
+            Criar e copiar a curadoria
+          </Button>
+        ) : (
+          <>
+            <Button
+              size="auto"
+              variant="primary"
+              disabled={criando}
+              onClick={() => criar("ia")}
+            >
+              Criar e montar a curadoria com a IA
+            </Button>
+            <Button size="auto" disabled={criando} onClick={() => criar("eu")}>
+              Criar e fazer a curadoria eu mesma
+            </Button>
+          </>
+        )}
         <Button size="auto" variant="ghost" onClick={aoCancelar}>
           Cancelar
         </Button>

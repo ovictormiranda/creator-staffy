@@ -14,13 +14,13 @@ export interface DepsMontagem {
     papel: "dona" | "mentora" | "operador";
   } | null>;
   /** Produto lido com o RLS. */
-  produto(
-    id: string,
-  ): Promise<{
+  produto(id: string): Promise<{
     id: string;
     nome: string;
     nicho: string;
     parecidoId: string | null;
+    /** 09: curadoria da IA sendo montada em segundo plano agora */
+    montandoIa?: boolean;
   } | null>;
   roteiroAtual(produtoId: string): Promise<RoteiroProduto | null>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
@@ -33,7 +33,13 @@ export interface DepsMontagem {
   slugs(creatorId: string): Promise<Set<string>>;
   criarProduto(
     creatorId: string,
-    p: { slug: string; nome: string; nicho: string; parecidoId: string | null },
+    p: {
+      slug: string;
+      nome: string;
+      nicho: string;
+      parecidoId: string | null;
+      descricao: string | null;
+    },
   ): Promise<string>;
   /** 09: nome e nicho (o slug não muda). */
   editarProduto(
@@ -111,6 +117,8 @@ const novo = z.object({
   nome: nomeProduto,
   nicho: z.enum(NICHOS),
   parecidoId: z.uuid().nullable().optional(),
+  /** 09: o que ela escreve sobre o produto (vai para a IA). */
+  descricao: z.string().max(1000).nullable().optional(),
 });
 
 /** POST /api/produtos/novo: produto que não está na lista (marcado como "tenho"). */
@@ -129,6 +137,7 @@ export async function tratarProdutoNovo(
       nome: lido.dados.nome,
       nicho: lido.dados.nicho,
       parecidoId: lido.dados.parecidoId ?? null,
+      descricao: lido.dados.descricao?.trim() || null,
     });
     deps.log.info({ evento: "produto_criado" });
     return json(200, { id });

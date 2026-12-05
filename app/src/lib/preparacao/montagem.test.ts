@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { curadoriaExemplo, roteiroExemplo } from "./__dourado__/fixtures";
-import { parecidos, slugUnico, tratarMontar, tratarProdutoNovo, type DepsMontagem } from "./montagem";
+import { parecidos, slugUnico, tratarEditarProduto, tratarMontar, tratarProdutoNovo, type DepsMontagem } from "./montagem";
 
 const ORIGEM = "https://creatorstaffy.com.br";
 const C = "11111111-1111-4111-8111-111111111111";
@@ -26,6 +26,7 @@ function montar(o: { papel?: string; temRoteiro?: boolean; parecido?: string | n
     gravarRoteiro: vi.fn(async () => {}),
     slugs: vi.fn(async () => new Set(["blusa-canelada"])),
     criarProduto: vi.fn(async () => "novo-id"),
+    editarProduto: vi.fn(async () => {}),
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
   return deps;
@@ -74,6 +75,20 @@ describe("produto novo", () => {
     expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "ab", nicho: "Moda" }), montar())).status).toBe(400);
     expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Pets" }), montar())).status).toBe(400);
     expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Moda" }), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+});
+
+describe("editar produto (09)", () => {
+  it("troca nome e nicho do produto que ela vê", async () => {
+    const d = montar();
+    const r = await tratarEditarProduto(pedido("produtos/editar", { produtoId: P, nome: " Regata  nova ", nicho: "Fitness" }), d);
+    expect(r.status).toBe(200);
+    expect(d.editarProduto).toHaveBeenCalledWith(C, P, { nome: "Regata nova", nicho: "Fitness" });
+  });
+  it("produto de fora → 404; mentora → 403; nicho fora da lista → 400", async () => {
+    expect((await tratarEditarProduto(pedido("produtos/editar", { produtoId: Q, nome: "Regata", nicho: "Moda" }), montar())).status).toBe(404);
+    expect((await tratarEditarProduto(pedido("produtos/editar", { produtoId: P, nome: "Regata", nicho: "Moda" }), montar({ papel: "mentora" }))).status).toBe(403);
+    expect((await tratarEditarProduto(pedido("produtos/editar", { produtoId: P, nome: "Regata", nicho: "Pets" }), montar())).status).toBe(400);
   });
 });
 

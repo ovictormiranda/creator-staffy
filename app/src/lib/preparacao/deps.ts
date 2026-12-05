@@ -195,6 +195,11 @@ export function depsMontagemReais(): DepsMontagem {
       if (e2) throw new Error("não deu para marcar o produto");
       return data.id;
     },
+    async editarProduto(creatorId, produtoId, p) {
+      const supabase = await criarClienteServidor();
+      const { error } = await supabase.from("produtos").update({ nome: p.nome, nicho: p.nicho }).eq("creator_id", creatorId).eq("id", produtoId);
+      if (error) throw new Error("não deu para editar o produto");
+    },
     log: childLogger({ rota: "api/roteiro" }),
   };
 }

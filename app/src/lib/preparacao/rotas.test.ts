@@ -47,7 +47,7 @@ describe("criar", () => {
     expect(await r.json()).toEqual({ id: S });
     expect(d.roteiroAtual).toHaveBeenCalledWith(P2);
     expect(d.preparar).toHaveBeenCalledWith(
-      expect.objectContaining({ compromissoId: G, inicioOriginal: "2026-12-05T12:00:00.000Z", produtoId: P2, tipo: "normal", roteiro: expect.objectContaining({ mod_sel: expect.any(Array) }), config: expect.objectContaining({ nvid: 30, corpo: "12", cen: null }) }),
+      expect.objectContaining({ compromissoId: G, inicioOriginal: "2026-12-05T12:00:00.000Z", produtoId: P2, tipo: "normal", roteiro: expect.objectContaining({ mod_sel: expect.any(Array) }), config: expect.objectContaining({ nvid: 30, corpo: "12", cen: 1, modo: "mesmo" }) }),
     );
   });
   it("produto sem roteiro → 409 sem_roteiro", async () => {

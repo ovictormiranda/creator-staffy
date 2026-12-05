@@ -11,7 +11,14 @@ const SO_PROTOTIPO = ["id", "edicoes", "criado_em", "agenda", "produto_id"];
 describe("sessão nova (igual ao protótipo)", () => {
   it("normal", () => {
     const p = prototipo(mundoProtipo());
-    expect(sem(novaSessao(roteiroExemplo(), 1_000_000), ["produto_id"])).toEqual(sem(p.novaSessao("p1"), SO_PROTOTIPO));
+    // 11: cenário e modo já vêm escolhidos (1, "mesmo"); o resto igual ao protótipo
+    expect(sem(novaSessao(roteiroExemplo(), 1_000_000), ["produto_id", "cen", "modo"])).toEqual(sem(p.novaSessao("p1"), [...SO_PROTOTIPO, "cen", "modo"]));
+  });
+  it("11: normal já vem com 1 cenário e tudo no mesmo canto (ela pode mudar)", () => {
+    const s = novaSessao(roteiroExemplo(), 1_000_000);
+    expect(s.cen).toBe(1);
+    expect(s.modo).toBe("mesmo");
+    expect(s.cen_req).toBe(true);
   });
   it("vídeo único", () => {
     const p = prototipo(mundoProtipo());

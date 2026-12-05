@@ -78,7 +78,7 @@ export function SecaoBrutosEdicoes({
             <li key={e.chave}>
               <span className="produto-linha-txt">
                 <b>{e.titulo}</b>
-                <span className="caption">{`${diaCurto(e.enviadaEm)} · ${e.videos} vídeos · ${e.revisados} revisados`}</span>
+                <span className="caption">{`${diaCurto(e.enviadaEm)} · ${e.situacao ?? `${e.videos} vídeos · ${e.revisados} revisados`}`}</span>
               </span>
               <Link
                 className={`cs-btn cs-btn-auto ${podeEditar && e.botao === "Revisar" ? "cs-btn-primary" : "cs-btn-secondary"}`}

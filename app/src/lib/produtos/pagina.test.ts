@@ -228,6 +228,28 @@ describe("paginaDoProduto", () => {
     ]);
     expect(p.textosHref).toBe("/app/acervo?parte=editados&sessao=s1");
   });
+  it("12: edição nova sem vídeo (PRO MAX parado) aparece em linha própria, acima da PRO", () => {
+    const p = paginaDoProduto(
+      base({
+        resumos: [s({ status: "gravado", pendentes: 25, total: 25 })],
+        acervo: {
+          brutos: [],
+          jobs: [job({}), job({ id: "j2", nivel: "pro_max", status: "precisa_ajuda", criadoEm: "2026-12-05T10:00:00Z", terminadoEm: null })],
+          videos: [video({ id: "a" }), video({ id: "b", n: 2 })],
+        },
+      }),
+    );
+    expect(p.edicoes.map((e) => e.chave)).toEqual(["j2", "j1"]);
+    expect(p.edicoes[0]).toEqual({ chave: "j2", titulo: "Sessão 1 de Regata · edição 2 · PRO MAX", enviadaEm: "2026-12-05T10:00:00Z", videos: 0, revisados: 0, situacao: "precisou de ajuda", botao: "Ver", href: "/app/sessao/s1" });
+    expect(p.edicoes[1]).toMatchObject({ chave: "j1", titulo: "Sessão 1 de Regata · edição 1", botao: "Revisar", href: "/app/sessao/s1?edicao=j1" });
+  });
+  it("12: edição nova na fila ou editando também aparece; a que já tem vídeo não duplica", () => {
+    const fila = paginaDoProduto(base({ resumos: [s()], acervo: { brutos: [], jobs: [job({}), job({ id: "j2", status: "na_fila", criadoEm: "2026-12-05T10:00:00Z" })], videos: [video({ status: "aprovado" })] } }));
+    expect(fila.edicoes[0]).toMatchObject({ chave: "j2", situacao: "na fila" });
+    const pronta = paginaDoProduto(base({ resumos: [s()], acervo: { brutos: [], jobs: [job({}), job({ id: "j2", status: "pronto", criadoEm: "2026-12-05T10:00:00Z" })], videos: [video({ status: "aprovado" }), video({ id: "c", jobId: "j2" })] } }));
+    expect(pronta.edicoes.map((e) => e.chave)).toEqual(["j2", "j1"]);
+    expect(pronta.edicoes[0].situacao).toBeUndefined();
+  });
   it("edição toda revisada vira Ver no Acervo", () => {
     const p = paginaDoProduto(
       base({

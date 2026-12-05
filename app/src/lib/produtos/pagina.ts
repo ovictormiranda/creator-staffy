@@ -59,7 +59,11 @@ export interface EdicaoDoProduto {
   revisados: number;
   botao: "Revisar" | "Ver";
   href: string;
+  /** 12: edição ainda sem vídeo — "na fila", "editando", "precisou de ajuda", "deu erro" */
+  situacao?: string;
 }
+
+const SITUACAO: Record<string, string> = { na_fila: "na fila", processando: "editando", precisa_ajuda: "precisou de ajuda", erro: "deu erro" };
 export interface PaginaProduto {
   cabecalho: {
     nome: string;
@@ -110,14 +114,22 @@ export function paginaDoProduto(e: EntradaPagina): PaginaProduto {
 
   const eds = emOrdem.flatMap((r, i) => {
     const lista = edicoes(r.id, e.acervo.jobs, e.acervo.videos);
-    return lista.map((ed, k): EdicaoDoProduto => {
-      const pend = ed.videos.filter((v) => v.status === "pendente").length;
+    // 12: a edição mais nova ainda sem vídeo (na fila, editando, parada) ganha linha própria — não some nem esconde a anterior
+    const ultimo = e.acervo.jobs.filter((j) => j.sessaoId === r.id).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)).at(-1);
+    const nova =
+      ultimo && SITUACAO[ultimo.status] && !e.acervo.videos.some((v) => v.jobId === ultimo.id && v.status !== "barrado") ? ultimo : null;
+    const total = lista.length + (nova ? 1 : 0);
+    const titulo = (k: number, nivel: string | undefined) => {
       const partes = [`Sessão ${i + 1} de ${nome}`];
-      if (lista.length > 1) partes.push(`edição ${k + 1}`);
-      if (ed.nivel === "pro_max") partes.push(rotuloNivel("pro_max"));
+      if (total > 1) partes.push(`edição ${k + 1}`);
+      if (nivel === "pro_max") partes.push(rotuloNivel("pro_max"));
+      return partes.join(" · ");
+    };
+    const linhas = lista.map((ed, k): EdicaoDoProduto => {
+      const pend = ed.videos.filter((v) => v.status === "pendente").length;
       return {
         chave: ed.chave,
-        titulo: partes.join(" · "),
+        titulo: titulo(k, ed.nivel),
         enviadaEm: ed.data,
         videos: ed.videos.length,
         revisados: ed.videos.length - pend,
@@ -128,6 +140,19 @@ export function paginaDoProduto(e: EntradaPagina): PaginaProduto {
             : `/app/acervo?parte=editados&sessao=${r.id}`,
       };
     });
+    if (nova) {
+      linhas.push({
+        chave: nova.id,
+        titulo: titulo(lista.length, nova.nivel),
+        enviadaEm: nova.criadoEm,
+        videos: 0,
+        revisados: 0,
+        situacao: SITUACAO[nova.status],
+        botao: "Ver",
+        href: `/app/sessao/${r.id}`,
+      });
+    }
+    return linhas;
   });
   const comEdicao = recentes.find((r) =>
     e.acervo.videos.some((v) => v.sessaoId === r.id),

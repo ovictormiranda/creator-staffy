@@ -160,6 +160,19 @@ describe("produto novo (09)", () => {
     expect(screen.getAllByRole("button", { name: /^Tirar / })).toHaveLength(3);
     expect(screen.getByText("Até 3 fotos.")).toBeInTheDocument();
   });
+  it("11: foto que não subiu é contada e vai junto em aoCriar", async () => {
+    let n = 0;
+    const f = vi.fn(async (url: string, _init?: RequestInit) =>
+      url === "/api/produtos/novo" ? resp(200, { id: "novo" }) : url === "/api/produtos/fotos" ? (++n === 1 ? resp(500, {}) : resp(200, { id: "f" })) : resp(202, { estado: "ok" }),
+    );
+    vi.stubGlobal("fetch", f);
+    const aoCriar = vi.fn();
+    render(<ProdutoNovo produtos={[]} aoCriar={aoCriar} aoCancelar={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Nome do produto"), "Calça pantalona");
+    await userEvent.upload(screen.getByLabelText("Fotos (opcional)"), [new File(["a"], "a.jpg", { type: "image/jpeg" }), new File(["b"], "b.jpg", { type: "image/jpeg" })]);
+    await userEvent.click(screen.getByRole("button", { name: "Criar e fazer a curadoria eu mesma" }));
+    await vi.waitFor(() => expect(aoCriar).toHaveBeenCalledWith({ id: "novo", nome: "Calça pantalona", fotosFalharam: 1 }));
+  });
   it("dois toques criam um produto só; se a criação deu certo e o resto falhou, tentar de novo não cria outro", async () => {
     let soltar!: () => void;
     const espera = new Promise<void>((r) => (soltar = r));

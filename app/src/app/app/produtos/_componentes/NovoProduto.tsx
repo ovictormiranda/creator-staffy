@@ -13,7 +13,7 @@ export function NovoProduto({
   return (
     <ProdutoNovo
       produtos={produtos}
-      aoCriar={(p) => ir(`/app/produtos/${p.id}`)}
+      aoCriar={(p) => ir(`/app/produtos/${p.id}${p.fotosFalharam ? `?fotos_falharam=${p.fotosFalharam}` : ""}`)}
       aoCancelar={() => ir("/app/produtos")}
     />
   );

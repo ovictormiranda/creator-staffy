@@ -5,6 +5,7 @@ import { Button, Chip } from "@/design-system";
 import type { PaginaProduto as Dados } from "@/lib/produtos/pagina";
 import { EditarProduto } from "./EditarProduto";
 import { FaixaEtapa } from "./FaixaEtapa";
+import { FotosProduto } from "./FotosProduto";
 import { SecaoBrutosEdicoes } from "./SecaoBrutosEdicoes";
 import { SecaoCuradoria } from "./SecaoCuradoria";
 import "./produto.css";
@@ -13,10 +14,12 @@ interface Props {
   produto: { id: string; nome: string; nicho: string };
   pagina: Dados;
   podeEditar: boolean;
+  /** 11: fotos que não subiram no cadastro (vem do endereço) */
+  fotosFalharam: number;
 }
 
 /** Tudo de um produto num lugar só: marcas, etapa, placar, curadoria, brutos, edições e textos. */
-export function PaginaProduto({ produto, pagina, podeEditar }: Props) {
+export function PaginaProduto({ produto, pagina, podeEditar, fotosFalharam }: Props) {
   const [editando, setEditando] = useState(false);
   const { cabecalho: c, placar: p } = pagina;
   return (
@@ -55,6 +58,7 @@ export function PaginaProduto({ produto, pagina, podeEditar }: Props) {
       {p.produzidos > 0 ? (
         <p className="body produto-placar">{`${p.produzidos} produzidos · ${p.aprovados} aprovados · ${p.postados} postados · faltam postar ${p.faltam}`}</p>
       ) : null}
+      <FotosProduto produtoId={produto.id} fotos={pagina.fotos} podeEditar={podeEditar} falharam={fotosFalharam} />
       <FaixaEtapa etapa={pagina.etapa} />
       <SecaoCuradoria
         produtoId={produto.id}

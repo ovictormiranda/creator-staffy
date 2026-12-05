@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
+async function Conteudo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fotos_falharam?: string | string[] }> }) {
   await connection();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -49,6 +49,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         produto={{ id, nome: produto.nome, nicho: produto.nicho ?? "" }}
         pagina={pagina}
         podeEditar={creator.papel !== "mentora"}
+        fotosFalharam={Math.min(3, Math.max(0, Number((await searchParams).fotos_falharam) || 0))}
       />
     </main>
   );
@@ -56,6 +57,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
 
 export default function ProdutoPage(props: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ fotos_falharam?: string | string[] }>;
 }) {
   return (
     <Suspense>

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PaginaProduto as Dados } from "@/lib/produtos/pagina";
 
 const refresh = vi.fn();
+vi.mock("@/lib/produtos/reduzir", () => ({ reduzirImagem: vi.fn(async () => new Blob(["j"], { type: "image/jpeg" })) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh }),
   usePathname: () => "/app/produtos/p1",
@@ -12,6 +13,7 @@ import { PaginaProduto } from "./PaginaProduto";
 
 const P = "66666666-6666-4666-8666-666666666666";
 const dados = (x: Partial<Dados> = {}): Dados => ({
+  fotos: 0,
   cabecalho: { nome: "Regata", nicho: "Moda", desde: "20/11", fotoUrl: null },
   marcas: { tenho: true, gravado: true },
   placar: { produzidos: 30, aprovados: 28, postados: 25, faltam: 3 },
@@ -54,6 +56,33 @@ const props = (x: Partial<Dados> = {}, podeEditar = true) => ({
   produto: { id: P, nome: "Regata", nicho: "Moda" },
   pagina: dados(x),
   podeEditar,
+  fotosFalharam: 0,
+});
+
+describe("11: fotos do produto", () => {
+  beforeEach(() => (refresh.mockClear(), vi.unstubAllGlobals()));
+  it("avisa as fotos que não subiram", () => {
+    render(<PaginaProduto {...props()} fotosFalharam={2} />);
+    expect(screen.getByText("2 fotos não subiram. Você pode mandar de novo aqui.")).toBeInTheDocument();
+  });
+  it("uma só: frase no singular", () => {
+    render(<PaginaProduto {...props()} fotosFalharam={1} />);
+    expect(screen.getByText("1 foto não subiu. Você pode mandar de novo aqui.")).toBeInTheDocument();
+  });
+  it("Adicionar foto sobe e atualiza; com 3 fotos ou mentora não aparece", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ id: "f" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    const { unmount } = render(<PaginaProduto {...props({ fotos: 1 })} />);
+    await userEvent.upload(screen.getByLabelText("Adicionar foto"), new File(["a"], "a.jpg", { type: "image/jpeg" }));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/produtos/fotos", expect.objectContaining({ method: "POST" })));
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    unmount();
+    const r = render(<PaginaProduto {...props({ fotos: 3 })} />);
+    expect(screen.queryByLabelText("Adicionar foto")).toBeNull();
+    r.unmount();
+    render(<PaginaProduto {...props({ fotos: 0 }, false)} />);
+    expect(screen.queryByLabelText("Adicionar foto")).toBeNull();
+  });
 });
 
 describe("página do produto", () => {

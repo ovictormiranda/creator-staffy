@@ -4,7 +4,7 @@ import type { BrutoA, JobA, VideoA } from "@/lib/acervo/tipos";
 import { rotuloNivel } from "@/lib/edicao/niveis";
 import type { RoteiroProduto } from "@/lib/preparacao/tipos";
 import { etapaDaSessao, placar, type Etapa, type ResumoSessao } from "./etapas";
-import { diaCurto, fotoDoProduto, nomeDoProduto } from "./lista";
+import { diaCurto, fotoDoProduto, fotosDoProduto, nomeDoProduto } from "./lista";
 
 export type EstadoIa = "montando" | "pronta" | "falhou";
 /** Geração que passou disso sem terminar caiu (a função da Vercel morreu). */
@@ -90,6 +90,8 @@ export interface PaginaProduto {
   }[];
   edicoes: EdicaoDoProduto[];
   textosHref: string;
+  /** 11: quantas fotos ela já mandou (até 3) */
+  fotos: number;
 }
 
 const DEPOIS_DA_GRAVACAO = new Set<Etapa>(["edicao", "revisao", "finalizado"]);
@@ -179,5 +181,6 @@ export function paginaDoProduto(e: EntradaPagina): PaginaProduto {
     textosHref: comEdicao
       ? `/app/acervo?parte=editados&sessao=${comEdicao.id}`
       : "/app/acervo?parte=editados",
+    fotos: fotosDoProduto(produto.dados).length,
   };
 }

@@ -69,8 +69,19 @@ def _sessao(banco, ref: str) -> dict:
 
 
 def publicar_pasta(
-    banco, r2, work_dir: Path, pasta: Path, sessao_ref: str, descartar_anterior: bool = False, sinal_s: float = 60
+    banco,
+    r2,
+    work_dir: Path,
+    pasta: Path,
+    sessao_ref: str,
+    descartar_anterior: bool = False,
+    sinal_s: float = 60,
+    nivel: str = "pro",
+    obs: str | None = None,
 ) -> dict:
+    """13: `nivel` e `obs` vão no pedido (obs no campo motivo de um pedido manual: o app mostra no nome da edição)."""
+    if nivel not in ("pro", "pro_max"):
+        raise ErroManual(f"nível inválido: {nivel} (use pro ou pro_max)")
     pasta = Path(pasta)
     posts = _posts(pasta)
     videos = []
@@ -102,7 +113,9 @@ def publicar_pasta(
         agora = datetime.now(UTC).isoformat()
         linha = {"creator_id": sessao["creator_id"], "sessao_id": sessao["id"], "status": "processando",
                  "worker": MANUAL, "etapa": "publicar", "iniciado_em": agora, "tentativas": 1,
-                 "log": [{"etapa": "manual", "origem": "protótipo", "em": agora}]}  # fmt: skip
+                 "log": [{"etapa": "manual", "origem": "protótipo", "em": agora}], "nivel": nivel}  # fmt: skip
+        if obs:
+            linha["motivo"] = obs.strip()[:200]
         job_id = banco.inserir("jobs", linha)["id"]
         trabalho.marcar("job", job_id)
     job = {"id": job_id, "creator_id": sessao["creator_id"], "sessao_id": sessao["id"]}

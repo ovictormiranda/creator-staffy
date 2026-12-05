@@ -62,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument(
         "--descartar-anterior", action="store_true", help="manda os vídeos das outras edições para a lixeira"
     )
+    m.add_argument("--nivel", choices=["pro", "pro_max"], default="pro", help="nível da edição (o app mostra PRO MAX)")
+    m.add_argument("--obs", help='observação que aparece no nome da edição no app (ex.: "PRO MAX pelo Mac")')
     f = sub.add_parser("ferramenta", help="ferramentas do agente PRO MAX (presas à pasta do pedido)")
     f.add_argument("resto", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)

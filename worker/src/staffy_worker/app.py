@@ -80,7 +80,16 @@ def comando(args, cfg: WorkerConfig) -> int:
 
         r2 = R2(cfg.r2_account_id, cfg.r2_access_key_id, cfg.r2_secret_access_key, cfg.r2_bucket)
         try:
-            r = publicar_pasta(banco, r2, cfg.work_dir, Path(args.pasta), args.sessao, args.descartar_anterior)
+            r = publicar_pasta(
+                banco,
+                r2,
+                cfg.work_dir,
+                Path(args.pasta),
+                args.sessao,
+                args.descartar_anterior,
+                nivel=args.nivel,
+                obs=args.obs,
+            )
         except ErroManual as e:
             print(f"não publiquei: {e}")
             return 1

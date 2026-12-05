@@ -29,4 +29,4 @@ def test_publicar_pasta_esta_no_menu(capsys):
     with pytest.raises(SystemExit):
         main(["publicar-pasta", "--help"])
     out = capsys.readouterr().out
-    assert "--sessao" in out and "--descartar-anterior" in out
+    assert "--sessao" in out and "--descartar-anterior" in out and "--nivel" in out and "--obs" in out

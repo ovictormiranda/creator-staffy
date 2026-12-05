@@ -6,8 +6,8 @@ export const NICHOS = ["Moda", "Beleza", "Fitness", "Casa", "Livros", "Outro"] a
 export const temTamanhos = (nicho: string) => nicho === "Moda" || nicho === "Fitness";
 
 const LETRA: Record<string, string> = { Moda: "M", Beleza: "B", Fitness: "F" };
-/** Letra do nicho no banco de ganchos; "" (nicho sem banco próprio) aceita todos os ganchos. */
-export const letraDoNicho = (nicho: string) => LETRA[nicho] ?? "";
+/** Letra do nicho no banco de ganchos; nicho sem banco próprio usa os de Moda como estrutura (spec 09). */
+export const letraDoNicho = (nicho: string) => LETRA[nicho] ?? "M";
 
 const semAcento = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const PARAR = new Set(["com", "sem", "para", "pra", "dos", "das", "que", "kit", "feminina", "feminino"]);

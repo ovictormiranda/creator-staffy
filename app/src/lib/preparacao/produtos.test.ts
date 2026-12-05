@@ -6,6 +6,6 @@ describe("nichos (09)", () => {
     expect([...NICHOS]).toEqual(["Moda", "Beleza", "Fitness", "Casa", "Livros", "Outro"]);
     expect(NICHOS.filter(temTamanhos)).toEqual(["Moda", "Fitness"]);
     expect(letraDoNicho("Beleza")).toBe("B");
-    expect(letraDoNicho("Livros")).toBe("");
+    expect(letraDoNicho("Livros")).toBe("M");
   });
 });

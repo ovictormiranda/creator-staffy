@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creator Staffy — Produtos, Estúdio e Curadoria (rascunho)</title>
+<style>
+  :root { --ink:#0c0a26; --paper:#f7f6f2; --card:#fff; --acid:#d8ff3d; --muted:#6b6980; --line:#e4e2ea; --roxo:#5b3df5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.4 -apple-system, "SF Pro Text", Inter, system-ui, sans-serif; color: var(--ink); background: #ecebe6; }
+  header.topo { padding: 24px 24px 8px; max-width: 1300px; margin: auto; }
+  header.topo h1 { margin: 0 0 4px; font-size: 22px; }
+  header.topo p { margin: 0; color: var(--muted); }
+  .telas { display: flex; flex-wrap: wrap; gap: 28px; padding: 20px 24px 60px; max-width: 1300px; margin: auto; }
+  .bloco { width: 360px; }
+  .bloco h2 { font-size: 15px; margin: 0 0 4px; }
+  .bloco .nota { font-size: 13px; color: var(--muted); margin: 0 0 10px; min-height: 36px; }
+  .fone { width: 360px; height: 720px; background: var(--paper); border-radius: 36px; border: 10px solid #1b1a24; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .conteudo { flex: 1; overflow: auto; padding: 14px 14px 10px; }
+  .barra { display: flex; justify-content: space-around; border-top: 1px solid var(--line); background: #fff; padding: 8px 4px 14px; font-size: 10.5px; }
+  .barra span { display: grid; justify-items: center; gap: 2px; color: var(--muted); }
+  .barra span b { font-size: 18px; font-weight: 400; }
+  .barra span.on { color: var(--ink); font-weight: 700; }
+  h3.t { font-size: 24px; margin: 6px 0 10px; letter-spacing: -.02em; }
+  .linha { display: flex; align-items: center; gap: 8px; }
+  .entre { justify-content: space-between; }
+  .btn { border: 1px solid var(--ink); background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 13px; }
+  .btn.pri { background: var(--ink); color: #fff; }
+  .btn.acid { background: var(--acid); border-color: var(--acid); }
+  .btn.peq { padding: 5px 10px; font-size: 12px; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #efeef4; color: var(--ink); }
+  .chip.acid { background: var(--acid); }
+  .chip.roxo { background: #e9e4ff; color: var(--roxo); }
+  .chip.cinza { color: var(--muted); }
+  .card { background: var(--card); border-radius: 18px; padding: 12px; border: 1px solid var(--line); }
+  .busca { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; background: #fff; color: var(--muted); font-size: 14px; }
+  .alterna { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background:#fff; }
+  .alterna span { padding: 5px 9px; font-size: 13px; color: var(--muted); }
+  .alterna span.on { background: var(--ink); color: #fff; }
+  .filtros { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0; }
+  .filtros span { white-space: nowrap; font-size: 12.5px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
+  .filtros span.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .foto { aspect-ratio: 4/5; border-radius: 12px; background: linear-gradient(135deg, #d9d4f7, #f3e8d8); display: grid; place-items: center; font-size: 30px; }
+  .gp b { display: block; font-size: 13.5px; margin-top: 6px; line-height: 1.2; }
+  .gp .sub { font-size: 11.5px; color: var(--muted); }
+  .lista .item { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .lista .mini { width: 46px; height: 56px; border-radius: 10px; background: linear-gradient(135deg, #d9d4f7, #f3e8d8); display: grid; place-items: center; font-size: 20px; flex: none; }
+  .lista .meio { flex: 1; min-width: 0; }
+  .lista .meio b { display: block; font-size: 14px; }
+  .lista .meio .sub { font-size: 12px; color: var(--muted); }
+  .sec { margin-top: 14px; }
+  .sec h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .marcas { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .fluxo { display: flex; gap: 4px; margin: 10px 0; }
+  .fluxo span { flex: 1; text-align: center; font-size: 10.5px; padding: 6px 2px; border-radius: 8px; background: #efeef4; color: var(--muted); font-weight: 600; }
+  .fluxo span.feito { background: #dff5d0; color: #22661a; }
+  .fluxo span.agora { background: var(--ink); color: #fff; }
+  .campo { display: grid; gap: 4px; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+  .campo .in { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; font-weight: 400; color: var(--ink); }
+  .campo .in.ph { color: #a9a7b8; }
+  .campo .in.area { min-height: 92px; }
+  .ou { text-align: center; font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+  .upload { border: 1.5px dashed #bdbacb; border-radius: 12px; padding: 16px; text-align: center; color: var(--muted); font-size: 13px; background: #fff; }
+  .aviso { background: var(--ink); color: #fff; border-radius: 14px; padding: 12px; font-size: 13px; margin-top: 10px; }
+  .aviso b { color: var(--acid); }
+  .caixa { border: 1px solid var(--line); border-radius: 14px; background: #fff; max-height: 330px; overflow: auto; padding: 0 12px; }
+  .caixa .item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); gap: 8px; }
+  .caixa .item:last-child { border-bottom: 0; }
+  .caixa .item b { font-size: 14px; display: block; }
+  .caixa .item .sub { font-size: 11.5px; color: var(--muted); }
+  .carregando { text-align:center; font-size: 12px; color: var(--muted); padding: 8px 0 10px; }
+  .folha { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px #0003; padding: 16px 16px 24px; display: grid; gap: 8px; }
+  .folha .puxa { width: 40px; height: 4px; border-radius: 4px; background: #d6d4de; margin: 0 auto 4px; }
+  .sombra { position: absolute; inset: 0; background: #0c0a2640; }
+  .ed { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .ed:last-child { border-bottom: 0; }
+  .ed .sub { font-size: 11.5px; color: var(--muted); display: block; }
+  .rotulo { font-size: 12px; color: var(--muted); }
+  .legenda { max-width: 1300px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Produtos, Estúdio e Curadoria: rascunho das telas</h1>
+  <p>Rascunho para conversar (não é o visual final; usa as cores do app). Me diga no chat o que muda em cada tela.</p>
+</header>
+
+<div class="telas">
+
+  <!-- 1. Estúdio -->
+  <section class="bloco">
+    <h2>1 · Estúdio (topo) e barra de baixo</h2>
+    <p class="nota">"Programar" sai (fazia o mesmo que "+ Compromisso") e entra "Produtos". A barra ganha a aba Produtos.</p>
+    <div class="fone">
+      <div class="conteudo">
+        <div class="linha entre"><span class="rotulo">Sex, 5 de dezembro</span><span class="chip">🔥 6 dias</span></div>
+        <h3 class="t">Bom dia, Vanessa</h3>
+        <div class="linha" style="gap:8px">
+          <span class="btn pri">Produtos</span>
+          <span class="btn">+ Compromisso</span>
+        </div>
+        <div class="sec card">
+          <div class="linha entre"><b>Hoje</b><span class="rotulo">2 compromissos</span></div>
+          <p class="rotulo" style="margin:8px 0 0">10:00 · Gravar Regata Alivenn · curadoria pronta</p>
+          <p class="rotulo" style="margin:4px 0 0">15:00 · Postar Kit pijama · 6 vídeos</p>
+        </div>
+        <div class="sec grade" style="grid-template-columns:1fr 1fr">
+          <div class="card"><b style="font-size:22px">2</b><div class="rotulo">falta enviar</div></div>
+          <div class="card"><b style="font-size:22px">1</b><div class="rotulo">em edição</div></div>
+          <div class="card"><b style="font-size:22px">32</b><div class="rotulo">para revisar</div></div>
+          <div class="card"><b style="font-size:22px">18</b><div class="rotulo">falta postar</div></div>
+        </div>
+        <div class="sec card"><b>Curadoria</b><p class="rotulo" style="margin:4px 0 0">(o antigo Histórico, ver tela 6)</p></div>
+      </div>
+      <nav class="barra"><span class="on"><b>⌂</b>Estúdio</span><span><b>▦</b>Produtos</span><span><b>▤</b>Agenda</span><span><b>▶</b>Acervo</span><span><b>⋯</b>Mais</span></nav>
+    </div>
+  </section>
+
+  <!-- 2. Produtos em grade -->
+  <section class="bloco">
+    <h2>2 · Produtos em grade</h2>
+    <p class="nota">2 colunas no celular, mais na tela grande. Botão no canto troca para lista. Filtros pela etapa do produto.</p>
+    <div class="fone">
+      <div class="conteudo">
+        <div class="linha entre"><h3 class="t" style="margin:6px 0">Produtos</h3><span class="alterna"><span>☰</span><span class="on">▦</span></span></div>
+        <div class="linha" style="gap:8px"><div class="busca">Buscar produto…</div><span class="btn acid peq">+ Novo</span></div>
+        <div class="filtros"><span class="on">Todos · 14</span><span>Sem curadoria</span><span>Para gravar</span><span>Em edição</span><span>Para revisar</span><span>Postados</span></div>
+        <div class="grade">
+          <div class="gp"><div class="foto">👚</div><b>Regata Poliamida Alivenn</b><div class="sub">Moda</div><span class="chip roxo">Para revisar · 30</span></div>
+          <div class="gp"><div class="foto">🛏️</div><b>Kit 3 pijamas de suede</b><div class="sub">Moda</div><span class="chip acid">12 de 30 postados</span></div>
+          <div class="gp"><div class="foto">👗</div><b>Blusa assimétrica renda</b><div class="sub">Moda</div><span class="chip roxo">Para revisar · 32</span></div>
+          <div class="gp"><div class="foto">📖</div><b>Devocional Mulheres</b><div class="sub">Livros</div><span class="chip">Em edição</span></div>
+          <div class="gp"><div class="foto">🧴</div><b>Sérum vitamina C</b><div class="sub">Beleza</div><span class="chip cinza">Sem curadoria</span></div>
+          <div class="gp"><div class="foto">👖</div><b>Calça pantalona</b><div class="sub">Moda</div><span class="chip">Para gravar</span></div>
+        </div>
+      </div>
+      <nav class="barra"><span><b>⌂</b>Estúdio</span><span class="on"><b>▦</b>Produtos</span><span><b>▤</b>Agenda</span><span><b>▶</b>Acervo</span><span><b>⋯</b>Mais</span></nav>
+    </div>
+  </section>
+
+  <!-- 3. Produtos em lista -->
+  <section class="bloco">
+    <h2>3 · Produtos em lista</h2>
+    <p class="nota">Mesmo conteúdo, mais compacto: etapa, contagem e marcas de cada produto numa linha.</p>
+    <div class="fone">
+      <div class="conteudo">
+        <div class="linha entre"><h3 class="t" style="margin:6px 0">Produtos</h3><span class="alterna"><span class="on">☰</span><span>▦</span></span></div>
+        <div class="linha" style="gap:8px"><div class="busca">Buscar produto…</div><span class="btn acid peq">+ Novo</span></div>
+        <div class="filtros"><span class="on">Todos · 14</span><span>Sem curadoria</span><span>Para gravar</span><span>Em edição</span><span>Para revisar</span><span>Postados</span></div>
+        <div class="lista">
+          <div class="item"><div class="mini">👚</div><div class="meio"><b>Regata Poliamida Alivenn</b><div class="sub">Moda · gravada 03/12 · 1 edição</div></div><span class="chip roxo">Revisar</span></div>
+          <div class="item"><div class="mini">🛏️</div><div class="meio"><b>Kit 3 pijamas de suede</b><div class="sub">Moda · 12 de 30 postados</div></div><span class="chip acid">Postando</span></div>
+          <div class="item"><div class="mini">👗</div><div class="meio"><b>Blusa assimétrica renda</b><div class="sub">Moda · gravada 03/12 · 1 edição</div></div><span class="chip roxo">Revisar</span></div>
+          <div class="item"><div class="mini">📖</div><div class="meio"><b>Devocional Mulheres</b><div class="sub">Livros · bruto enviado hoje</div></div><span class="chip">Edição</span></div>
+          <div class="item"><div class="mini">🧴</div><div class="meio"><b>Sérum vitamina C</b><div class="sub">Beleza · tenho o produto</div></div><span class="chip cinza">Curadoria</span></div>
+          <div class="item"><div class="mini">👖</div><div class="meio"><b>Calça pantalona</b><div class="sub">Moda · curadoria pronta</div></div><span class="chip">Gravar</span></div>
+          <div class="item"><div class="mini">👙</div><div class="meio"><b>Biquíni cortininha</b><div class="sub">Moda · 30 de 30 postados</div></div><span class="chip acid">Postado</span></div>
+        </div>
+      </div>
+      <nav class="barra"><span><b>⌂</b>Estúdio</span><span class="on"><b>▦</b>Produtos</span><span><b>▤</b>Agenda</span><span><b>▶</b>Acervo</span><span><b>⋯</b>Mais</span></nav>
+    </div>
+  </section>
+
+  <!-- 4. Página do produto -->
+  <section class="bloco">
+    <h2>4 · Página do produto</h2>
+    <p class="nota">Tudo do produto num lugar: marcas, onde ele está no fluxo, a curadoria e as ideias da IA, brutos, edições e textos.</p>
+    <div class="fone">
+      <div class="conteudo">
+        <span class="rotulo">‹ Produtos</span>
+        <div class="linha" style="gap:12px;margin-top:8px">
+          <div class="mini" style="width:74px;height:92px;border-radius:14px;background:linear-gradient(135deg,#d9d4f7,#f3e8d8);display:grid;place-items:center;font-size:32px">👚</div>
+          <div><h3 class="t" style="font-size:20px;margin:0 0 2px">Regata Poliamida Alivenn</h3><div class="rotulo">Moda · desde 02/12</div></div>
+        </div>
+        <div class="marcas"><span class="chip acid">✓ Tenho</span><span class="chip acid">✓ Gravado</span><span class="chip">0 de 30 postados</span><span class="chip">✎ editar</span></div>
+        <div class="fluxo"><span class="feito">Curadoria</span><span class="feito">Gravação</span><span class="feito">Edição</span><span class="agora">Revisão</span></div>
+        <div class="sec card">
+          <div class="linha entre"><b>Curadoria</b><span class="btn peq">Abrir</span></div>
+          <p class="rotulo" style="margin:6px 0 0">16 ganchos · 15 módulos · 6 CTAs · montada pela IA</p>
+          <details open style="margin-top:8px"><summary style="font-size:13px;font-weight:600">Ideias da IA para este produto</summary>
+            <ul style="margin:6px 0 0 16px;padding:0;font-size:12.5px;color:#3d3b52">
+              <li>Mostre o tecido esticando e voltando, sem marcar.</li>
+              <li>Grave 2 looks (jeans e legging): rende pro dia a dia e pra academia.</li>
+              <li>Frente, lado e costas: tira a dúvida de quem compra online.</li>
+            </ul></details>
+        </div>
+        <div class="sec card">
+          <b>Brutos</b>
+          <div class="ed"><span>regata_0312.MOV<span class="sub">7 min 37 s · enviado 03/12</span></span><span class="btn peq">▶ Ver</span></div>
+          <span class="btn peq" style="display:inline-block;margin-top:8px">Mandar para edição</span>
+        </div>
+        <div class="sec card">
+          <b>Edições</b>
+          <div class="ed"><span>Sessão 1 da Regata · PRO MAX<span class="sub">enviada 04/12 · 30 vídeos · 0 revisados</span></span><span class="btn pri peq">Revisar</span></div>
+          <div class="ed"><span>Sessão 1 da Regata · edição anterior<span class="sub">04/12 · 30 vídeos · na lixeira</span></span><span class="rotulo">›</span></div>
+        </div>
+        <div class="sec card">
+          <div class="linha entre"><b>Textos</b><span class="rotulo">headline · legenda · hashtags</span></div>
+          <p class="rotulo" style="margin:6px 0 0">Abre a lista dos vídeos da edição para editar os textos (como na revisão).</p>
+        </div>
+      </div>
+      <nav class="barra"><span><b>⌂</b>Estúdio</span><span class="on"><b>▦</b>Produtos</span><span><b>▤</b>Agenda</span><span><b>▶</b>Acervo</span><span><b>⋯</b>Mais</span></nav>
+    </div>
+  </section>
+
+  <!-- 5. Novo produto -->
+  <section class="bloco">
+    <h2>5 · Produto novo</h2>
+    <p class="nota">Com produto parecido, copia a curadoria dele. Sem parecido, ela descreve (exemplo em cinza) e pode pôr fotos. A IA monta em segundo plano.</p>
+    <div class="fone">
+      <div class="conteudo">
+        <span class="rotulo">‹ Produtos</span>
+        <h3 class="t">Produto novo</h3>
+        <div class="campo">Nome<div class="in">Calça pantalona alfaiataria</div></div>
+        <div class="campo">Nicho<div class="in">Moda ▾</div></div>
+        <div class="campo">Produto parecido (opcional)<div class="in ph">Nenhum ▾</div></div>
+        <div class="ou">sem produto parecido, conte sobre ele:</div>
+        <div class="campo">Descreva o produto<div class="in area ph">Ex.: calça pantalona de alfaiataria, cintura alta com elástico atrás, tecido que não amassa, cores preta, bege e marrom, veste do 36 ao 46, R$ 89 no TikTok Shop.</div></div>
+        <div class="campo">Fotos (opcional)<div class="upload">＋ Escolher fotos do produto<br><span style="font-size:11.5px">ajudam a IA a ver tecido, cor e caimento</span></div></div>
+        <span class="btn pri" style="display:block;text-align:center;padding:12px">Criar e montar a curadoria com a IA</span>
+        <span class="btn" style="display:block;text-align:center;padding:10px;margin-top:8px">Criar e fazer a curadoria eu mesma</span>
+      </div>
+      <nav class="barra"><span><b>⌂</b>Estúdio</span><span class="on"><b>▦</b>Produtos</span><span><b>▤</b>Agenda</span><span><b>▶</b>Acervo</span><span><b>⋯</b>Mais</span></nav>
+    </div>
+  </section>
+
+  <!-- 5b. Depois de criar -->
+  <section class="bloco">
+    <h2>5b · Logo depois de criar</h2>
+    <p class="nota">Ela não fica presa esperando: pode sair e usar o app. Quando a IA termina, chega aviso no iPhone.</p>
+    <div class="fone">
+      <div class="conteudo">
+        <span class="rotulo">‹ Produtos</span>
+        <div class="linha" style="gap:12px;margin-top:8px">
+          <div class="mini" style="width:74px;height:92px;border-radius:14px;background:linear-gradient(135deg,#d9d4f7,#f3e8d8);display:grid;place-items:center;font-size:32px">👖</div>
+          <div><h3 class="t" style="font-size:20px;margin:0 0 2px">Calça pantalona alfaiataria</h3><div class="rotulo">Moda · criado agora</div></div>
+        </div>
+        <div class="fluxo"><span class="agora">Curadoria</span><span>Gravação</span><span>Edição</span><span>Revisão</span></div>
+        <div class="aviso"><b>Seu Staffy está montando a curadoria do zero pra você.</b><br>Leva uns minutos. Pode sair e fazer outra coisa no app: você recebe um aviso no iPhone quando ficar pronta.</div>
+        <div class="sec card" style="opacity:.55">
+          <b>Curadoria</b><p class="rotulo" style="margin:6px 0 0">ganchos, módulos e CTAs aparecem aqui</p>
+        </div>
+        <div class="sec card" style="border-style:dashed">
+          <b style="font-size:13px">No iPhone, quando terminar:</b>
+          <div class="card" style="margin-top:8px;background:#f2f2f6"><b style="font-size:13px">Creator Staffy</b><div style="font-size:13px">A curadoria da Calça pantalona está pronta ✨ Toque para conferir.</div></div>
+        </div>
+      </div>
+      <nav class="barra"><span><b>⌂</b>Estúdio</span><span class="on"><b>▦</b>Produtos</span><span><b>▤</b>Agenda</span><span><b>▶</b>Acervo</span><span><b>⋯</b>Mais</span></nav>
+    </div>
+  </section>
+
+  <!-- 6. Curadoria (antigo Histórico) -->
+  <section class="bloco">
+    <h2>6 · Curadoria (antigo Histórico)</h2>
+    <p class="nota">Caixa com ~7 linhas e rolagem dentro dela (carrega mais ao chegar no fim). Filtros pela etapa: o fluxo fica claro.</p>
+    <div class="fone">
+      <div class="conteudo">
+        <h3 class="t" style="font-size:20px">Curadoria</h3>
+        <div class="fluxo"><span>Curadoria · 2</span><span>Gravação · 1</span><span>Edição · 1</span><span>Revisão · 2</span></div>
+        <div class="filtros"><span class="on">Andando</span><span>Curadoria</span><span>Gravação</span><span>Edição</span><span>Revisão</span><span>Postados</span><span>Todos</span></div>
+        <div class="caixa">
+          <div class="item"><span><b>Regata Poliamida Alivenn</b><span class="sub">03/12 · 30 vídeos · 0 revisados</span></span><span class="chip roxo">Revisão</span></div>
+          <div class="item"><span><b>Blusa assimétrica renda</b><span class="sub">03/12 · 32 vídeos · 0 revisados</span></span><span class="chip roxo">Revisão</span></div>
+          <div class="item"><span><b>Devocional Mulheres</b><span class="sub">04/12 · bruto enviado</span></span><span class="chip">Edição</span></div>
+          <div class="item"><span><b>Calça pantalona</b><span class="sub">05/12 · curadoria pronta</span></span><span class="chip">Gravação</span></div>
+          <div class="item"><span><b>Sérum vitamina C</b><span class="sub">05/12 · 4 de 16 ganchos</span></span><span class="chip cinza">Curadoria</span></div>
+          <div class="item"><span><b>Vestido midi canelado</b><span class="sub">04/12 · IA montando…</span></span><span class="chip cinza">Curadoria</span></div>
+          <div class="item"><span><b>Kit 3 pijamas de suede</b><span class="sub">03/12 · 12 de 30 postados</span></span><span class="chip acid">Postando</span></div>
+          <div class="item"><span><b>Vestido longo azul</b><span class="sub">01/12 · 30 de 30 postados</span></span><span class="chip acid">Postado</span></div>
+          <div class="carregando">carregando mais…</div>
+        </div>
+      </div>
+      <nav class="barra"><span class="on"><b>⌂</b>Estúdio</span><span><b>▦</b>Produtos</span><span><b>▤</b>Agenda</span><span><b>▶</b>Acervo</span><span><b>⋯</b>Mais</span></nav>
+    </div>
+  </section>
+
+  <!-- 7. Toque num item -->
+  <section class="bloco">
+    <h2>7 · Tocar num item da Curadoria</h2>
+    <p class="nota">Mostra onde a gravação está e leva direto para o próximo passo dela, ou para o produto.</p>
+    <div class="fone">
+      <div class="conteudo">
+        <h3 class="t" style="font-size:20px">Curadoria</h3>
+        <div class="caixa" style="max-height:220px">
+          <div class="item"><span><b>Regata Poliamida Alivenn</b><span class="sub">03/12 · 30 vídeos</span></span><span class="chip roxo">Revisão</span></div>
+          <div class="item"><span><b>Sérum vitamina C</b><span class="sub">05/12 · 4 de 16 ganchos</span></span><span class="chip cinza">Curadoria</span></div>
+        </div>
+      </div>
+      <div class="sombra"></div>
+      <div class="folha">
+        <div class="puxa"></div>
+        <b style="font-size:17px">Sérum vitamina C</b>
+        <span class="rotulo">Gravação de 05/12</span>
+        <div class="fluxo"><span class="agora">Curadoria</span><span>Gravação</span><span>Edição</span><span>Revisão</span></div>
+        <span class="btn pri" style="text-align:center;padding:12px">Continuar curadoria</span>
+        <span class="btn" style="text-align:center;padding:10px">Ver produto</span>
+        <span class="rotulo" style="text-align:center">Em outras etapas o botão principal muda: "Gravar", "Enviar o bruto", "Ver andamento da edição", "Revisar" ou "Postar".</span>
+      </div>
+      <nav class="barra"><span class="on"><b>⌂</b>Estúdio</span><span><b>▦</b>Produtos</span><span><b>▤</b>Agenda</span><span><b>▶</b>Acervo</span><span><b>⋯</b>Mais</span></nav>
+    </div>
+  </section>
+
+</div>
+<p class="legenda">Rascunho de conversa: os nomes, os filtros e o que vai em cada seção são propostas para ela corrigir.</p>
+</body>
+</html>

@@ -33,8 +33,8 @@ function montar(
   const deps: DepsFotos = {
     usuario: async () => ({ id: "u" }),
     creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
-    produto: vi.fn(async (id: string) =>
-      id === P && o.produto !== false
+    produto: vi.fn(async (creatorId: string, id: string) =>
+      id === P && creatorId === C && o.produto !== false
         ? { id: P, dados: { apelido: "x", fotos: o.fotos ?? [] } }
         : null,
     ),
@@ -60,10 +60,13 @@ describe("fotos do produto", () => {
       expect.any(Uint8Array),
       "image/jpeg",
     );
-    expect(d.salvarFotos).toHaveBeenCalledWith(C, P, [
-      { id: "a", chave: "k" },
-      { id: F, chave: `c/${C}/produtos/${P}/${F}.jpg` },
-    ]);
+    expect(d.salvarFotos).toHaveBeenCalledWith(C, P, {
+      apelido: "x",
+      fotos: [
+        { id: "a", chave: "k" },
+        { id: F, chave: `c/${C}/produtos/${P}/${F}.jpg` },
+      ],
+    });
   });
   it("4ª foto → 409 limite, sem subir nada", async () => {
     const d = montar({

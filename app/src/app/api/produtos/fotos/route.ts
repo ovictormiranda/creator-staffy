@@ -16,12 +16,13 @@ export async function POST(req: Request): Promise<Response> {
       const c = await creatorAtual();
       return c ? { id: c.id, papel: c.papel } : null;
     },
-    async produto(id) {
+    async produto(creatorId, id) {
       const { data } = await (
         await criarClienteServidor()
       )
         .from("produtos")
         .select("id, dados")
+        .eq("creator_id", creatorId)
         .eq("id", id)
         .is("deleted_at", null)
         .maybeSingle();
@@ -32,18 +33,8 @@ export async function POST(req: Request): Promise<Response> {
           }
         : null;
     },
-    async salvarFotos(creatorId, produtoId, fotos) {
+    async salvarFotos(creatorId, produtoId, dados) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase
-        .from("produtos")
-        .select("dados")
-        .eq("creator_id", creatorId)
-        .eq("id", produtoId)
-        .single();
-      const dados = {
-        ...((data?.dados as Record<string, unknown>) ?? {}),
-        fotos,
-      };
       const { error } = await supabase
         .from("produtos")
         .update({ dados: dados as unknown as Json })

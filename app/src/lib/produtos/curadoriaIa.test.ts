@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { curadoriaExemplo } from "@/lib/preparacao/__dourado__/fixtures";
-import { tratarCuradoria, type DepsCuradoriaIa } from "./curadoriaIa";
+import { destinatariosDe, LIMITE_CURADORIA_MS, LIMITE_FOTO_MS, tratarCuradoria, type DepsCuradoriaIa } from "./curadoriaIa";
 
 const ORIGEM = "https://creatorstaffy.com.br";
 const C = "11111111-1111-4111-8111-111111111111";
@@ -47,9 +47,9 @@ function montar(
   if (o.fotos) dados.fotos = [{ id: "f1", chave: "c/x/produtos/p/f1.jpg" }];
   const deps: DepsCuradoriaIa = {
     usuario: async () => ({ id: "u1" }),
-    creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
-    produto: vi.fn(async (id: string) =>
-      id === P ? { id: P, nome: "Regata", nicho: "Moda", dados } : null,
+    creatorAtual: vi.fn(async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" | "mentora" | "operador" })),
+    produto: vi.fn(async (creatorId: string, id: string) =>
+      id === P && creatorId === C ? { id: P, nome: "Regata", nicho: "Moda", dados } : null,
     ),
     temRoteiro: vi.fn(async () => roteiro),
     temIa: () => true,
@@ -63,7 +63,7 @@ function montar(
     gravarRoteiro: vi.fn(async () => {
       roteiro = true;
     }),
-    destinatarios: vi.fn(async () => ["dona1", "u1"]),
+    membros: vi.fn(async () => [{ user_id: "dona1", papel: "dona" }, { user_id: "u1", papel: "dona" }]),
     inscricoes: vi.fn(async (u: string) => [
       { endpoint: `e-${u}`, p256dh: "k", auth: "a" },
     ]),
@@ -204,6 +204,21 @@ describe("curadoria da IA em segundo plano", () => {
       "banco",
       expect.objectContaining({ origem: "banco" }),
     );
+  });
+  it("revisão: produto de outra creator dela (onde é mentora) → 404, nada gravado", async () => {
+    const { deps, tarefas } = montar();
+    vi.mocked(deps.creatorAtual).mockResolvedValue({ id: "22222222-2222-4222-8222-222222222222", papel: "dona" });
+    const r = await tratarCuradoria(pedido({ produtoId: P, de: "ia" }), deps);
+    expect(r.status).toBe(404);
+    expect(deps.marcar).not.toHaveBeenCalled();
+    expect(tarefas).toHaveLength(0);
+  });
+  it("revisão: o tempo da geração cabe nos 120 s da rota com folga", () => {
+    expect(LIMITE_CURADORIA_MS + LIMITE_FOTO_MS + 20_000).toBeLessThanOrEqual(120_000);
+  });
+  it("revisão: aviso vai para donas e operadores da creator e para quem pediu, sem repetir", () => {
+    expect(destinatariosDe([{ user_id: "d", papel: "dona" }, { user_id: "o", papel: "operador" }, { user_id: "m", papel: "mentora" }], "d")).toEqual(["d", "o"]);
+    expect(destinatariosDe([{ user_id: "d", papel: "dona" }], "o2")).toEqual(["d", "o2"]);
   });
   it("mentora → 403; produto de fora → 404", async () => {
     expect(

@@ -33,6 +33,8 @@ const GRAVACAO = new Set(["gravando", "bruto"]);
 export function etapaDaSessao(s: ResumoSessao): Etapa {
   if (CURADORIA.has(s.status)) return "curadoria";
   if (GRAVACAO.has(s.status)) return "gravacao";
+  // validada sem nenhum vídeo visível (todos barrados ou na lixeira) não espera edição nenhuma
+  if (s.status === "validado" && s.total === 0 && !s.andando) return "finalizado";
   if (s.andando || s.total === 0) return "edicao";
   if (s.pendentes > 0) return "revisao";
   return "finalizado";

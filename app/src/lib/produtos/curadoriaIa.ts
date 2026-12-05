@@ -15,7 +15,9 @@ import type { Curadoria, RoteiroProduto } from "@/lib/preparacao/tipos";
 import { fotosDoProduto, nomeDoProduto } from "./lista";
 import { estadoIa } from "./pagina";
 
-export const LIMITE_CURADORIA_MS = 100_000;
+/** Claude + fotos + o resto cabem nos 120 s da rota (maxDuration), com folga para marcar e avisar. */
+export const LIMITE_CURADORIA_MS = 75_000;
+export const LIMITE_FOTO_MS = 8_000;
 export interface CuradoriaIa {
   estado: "montando" | "pronta" | "falhou";
   desde: string;
@@ -34,7 +36,8 @@ export interface DepsCuradoriaIa {
     papel: "dona" | "mentora" | "operador";
   } | null>;
   /** Lido com o RLS. */
-  produto(id: string): Promise<Produto | null>;
+  /** Lido com o RLS e só da creator em uso (quem é mentora de outra creator não escreve nela). */
+  produto(creatorId: string, id: string): Promise<Produto | null>;
   temRoteiro(produtoId: string): Promise<boolean>;
   temIa(): boolean;
   /** Limite por pessoa (o mesmo do roteiro de hoje); false = passou. */
@@ -62,7 +65,8 @@ export interface DepsCuradoriaIa {
     conteudo: RoteiroProduto,
   ): Promise<void>;
   /** Donas da creator e quem pediu, sem repetir. */
-  destinatarios(creatorId: string, pedidoPor: string): Promise<string[]>;
+  /** Membros da creator (para destinatariosDe). */
+  membros(creatorId: string): Promise<{ user_id: string; papel: string }[]>;
   inscricoes(userId: string): Promise<Inscricao[]>;
   enviar(i: Inscricao, m: Mensagem): Promise<number>;
   desativar(endpoint: string): Promise<void>;
@@ -95,13 +99,18 @@ export function avisoDaCuradoria(
       };
 }
 
+/** Quem recebe o aviso: donas e operadores da creator (como a edição pronta) e quem pediu, sem repetir. */
+export function destinatariosDe(membros: { user_id: string; papel: string }[], pedidoPor: string): string[] {
+  return [...new Set([...membros.filter((m) => m.papel === "dona" || m.papel === "operador").map((m) => m.user_id), pedidoPor])];
+}
+
 async function avisar(
   deps: DepsCuradoriaIa,
   creatorId: string,
   userId: string,
   m: Mensagem,
 ) {
-  for (const u of await deps.destinatarios(creatorId, userId)) {
+  for (const u of destinatariosDe(await deps.membros(creatorId), userId)) {
     for (const i of await deps.inscricoes(u)) {
       try {
         const r = await deps.enviar(i, m);
@@ -193,7 +202,7 @@ export async function tratarCuradoria(
     if (!creator) return json(404, { erro: "nao_encontrado" });
     if (creator.papel === "mentora")
       return json(403, { erro: "sem_permissao" });
-    const produto = await deps.produto(lido.dados.produtoId);
+    const produto = await deps.produto(creator.id, lido.dados.produtoId);
     if (!produto) return json(404, { erro: "nao_encontrado" });
     if (await deps.temRoteiro(produto.id))
       return json(200, { estado: "ja_tem" });

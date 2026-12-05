@@ -31,6 +31,7 @@ describe("etapaDaSessao", () => {
     [{ status: "validado", total: 30, pendentes: 0, aprovados: 28, postados: 0 }, "finalizado"],
     [{ status: "validado", total: 5, pendentes: 0, aprovados: 0 }, "finalizado"],
     [{ status: "validando", total: 30, pendentes: 30, andando: true }, "edicao"],
+    [{ status: "validado", total: 0 }, "finalizado"],
   ] as const)("%o → %s", (x, etapa) => {
     expect(etapaDaSessao(s(x))).toBe(etapa);
   });

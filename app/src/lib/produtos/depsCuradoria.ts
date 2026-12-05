@@ -11,7 +11,7 @@ import { r2DoAmbiente } from "@/lib/r2/servidor";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import type { DepsCuradoriaIa } from "./curadoriaIa";
+import { LIMITE_FOTO_MS, type DepsCuradoriaIa } from "./curadoriaIa";
 import { estadoIa } from "./pagina";
 
 export function depsCuradoriaReais(): DepsCuradoriaIa {
@@ -24,12 +24,13 @@ export function depsCuradoriaReais(): DepsCuradoriaIa {
   return {
     usuario: ia.usuario,
     creatorAtual: ia.creatorAtual,
-    async produto(id) {
+    async produto(creatorId, id) {
       const { data } = await (
         await criarClienteServidor()
       )
         .from("produtos")
         .select("id, nome, nicho, dados")
+        .eq("creator_id", creatorId)
         .eq("id", id)
         .is("deleted_at", null)
         .maybeSingle();
@@ -80,7 +81,7 @@ export function depsCuradoriaReais(): DepsCuradoriaIa {
       return Promise.all(
         chaves.map(async (c) => {
           const resp = await fetch(await r2.assinarLeitura(c), {
-            signal: AbortSignal.timeout(15_000),
+            signal: AbortSignal.timeout(LIMITE_FOTO_MS),
           });
           if (!resp.ok) throw new Error("foto");
           return {
@@ -102,13 +103,9 @@ export function depsCuradoriaReais(): DepsCuradoriaIa {
       });
       if (error) throw new Error("não deu para gravar o roteiro");
     },
-    async destinatarios(creatorId, pedidoPor) {
-      const { data } = await admin
-        .from("membros")
-        .select("user_id")
-        .eq("creator_id", creatorId)
-        .eq("papel", "dona");
-      return [...new Set([...(data ?? []).map((d) => d.user_id), pedidoPor])];
+    async membros(creatorId) {
+      const { data } = await admin.from("membros").select("user_id, papel").eq("creator_id", creatorId);
+      return data ?? [];
     },
     ...pushReal({ ttl: 3600, urgency: "normal" }),
     depois: (tarefa) => after(tarefa),

@@ -77,6 +77,20 @@ describe("Preparando (produto sem roteiro)", () => {
     render(<Preparando compromissoId={G} inicio={ini} produtoId={P} produtoNome="Vestido" />);
     expect(await screen.findByText("Aguarde um momento enquanto o seu Staffy monta um roteiro do zero pra você.")).toBeInTheDocument();
   });
+  it("revisão: a IA já está montando em segundo plano (409) → avisa que vai chegar, sem mostrar falha", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url === "/api/sessao/criar") return resp(409, { erro: "sem_roteiro" });
+        if (url === "/api/roteiro/montar") return resp(409, { erro: String(init.body).includes("parecido") ? "sem_parecido" : "x" });
+        if (url === "/api/ia/roteiro") return resp(409, { erro: "montando" });
+        return resp(500, {});
+      }),
+    );
+    render(<Preparando compromissoId={G} inicio={ini} produtoId={P} produtoNome="Vestido" />);
+    expect(await screen.findByText("Seu Staffy já está montando a curadoria de Vestido. Você recebe um aviso quando ficar pronta.")).toBeInTheDocument();
+    expect(screen.queryByText("Não consegui criar com a IA agora.")).toBeNull();
+  });
   it("sem roteiro e a IA falha: oferece o banco e tentar de novo; o banco monta e abre", async () => {
     const chamadas: string[] = [];
     let criar = 0;

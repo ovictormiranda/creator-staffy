@@ -16,13 +16,16 @@ export interface DepsFotos {
     papel: "dona" | "mentora" | "operador";
   } | null>;
   /** Lido com o RLS. */
+  /** Só da creator em uso. */
   produto(
+    creatorId: string,
     id: string,
   ): Promise<{ id: string; dados: Record<string, unknown> | null } | null>;
+  /** Grava os dados já lidos com a lista nova de fotos (não relê: um erro de leitura não apaga o resto). */
   salvarFotos(
     creatorId: string,
     produtoId: string,
-    fotos: FotoProduto[],
+    dados: Record<string, unknown> & { fotos: FotoProduto[] },
   ): Promise<void>;
   novoId(): string;
   r2: Pick<R2, "guardar">;
@@ -61,7 +64,7 @@ export async function tratarFotoProduto(
     if (!creator) return json(404, { erro: "nao_encontrado" });
     if (creator.papel === "mentora")
       return json(403, { erro: "sem_permissao" });
-    const produto = await deps.produto(produtoId);
+    const produto = await deps.produto(creator.id, produtoId);
     if (!produto) return json(404, { erro: "nao_encontrado" });
     const fotos = fotosDoProduto(produto.dados);
     if (fotos.length >= MAX_FOTOS) return json(409, { erro: "limite" });
@@ -72,7 +75,7 @@ export async function tratarFotoProduto(
       new Uint8Array(await foto.arrayBuffer()),
       "image/jpeg",
     );
-    await deps.salvarFotos(creator.id, produto.id, [...fotos, { id, chave }]);
+    await deps.salvarFotos(creator.id, produto.id, { ...(produto.dados ?? {}), fotos: [...fotos, { id, chave }] });
     deps.log.info({ evento: "foto_produto", n: fotos.length + 1 });
     return json(200, { id });
   } catch (e) {

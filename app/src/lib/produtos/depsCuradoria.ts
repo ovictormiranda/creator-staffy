@@ -8,6 +8,7 @@ import { childLogger } from "@/lib/logger";
 import { curadoria } from "@/lib/preparacao/consultas";
 import { depsMontagemReais } from "@/lib/preparacao/deps";
 import { r2DoAmbiente } from "@/lib/r2/servidor";
+import { edicoesDaDona, historicoDaCreator } from "@/lib/curadoria/servidor";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -98,6 +99,9 @@ export function depsCuradoriaReais(): DepsCuradoriaIa {
       });
       if (error) throw new Error("não deu para gravar o roteiro");
     },
+    // depois da resposta não há mais a sessão de quem pediu: lê com a chave do servidor, filtrando pela creator
+    historico: (creatorId, exceto) => historicoDaCreator(admin, creatorId, exceto),
+    edicoesDaDona: (creatorId) => edicoesDaDona(admin, creatorId),
     async membros(creatorId) {
       const { data } = await admin.from("membros").select("user_id, papel").eq("creator_id", creatorId);
       return data ?? [];

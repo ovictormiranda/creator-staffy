@@ -10,9 +10,16 @@ import { tipoDoPlaybook } from "./playbook";
 import { promptCritico, promptRedator, respostaCritico, respostaRedator } from "./prompts";
 import { selecionar, type Candidato } from "./variedade";
 
-export const LIMITE_REDATOR_MS = 75_000;
+export const LIMITE_REDATOR_MS = 65_000;
 export const TOKENS_REDATOR = 12_000;
-export const LIMITE_CRITICO_MS = 30_000;
+export const LIMITE_CRITICO_MS = 25_000;
+
+/** A IA respondeu algo que não vira roteiro (o tamanho do texto vai para o log). */
+export class IaInutil extends Error {
+  constructor(readonly tamanho: number) {
+    super(`ia_inutil (${tamanho})`);
+  }
+}
 export const TOKENS_CRITICO = 4_000;
 
 export interface DepsGerar {
@@ -56,7 +63,7 @@ export async function gerarCuradoria(
   );
   const lido = respostaRedator.safeParse(lerJson(bruto));
   if (!lido.success || (!lido.data.ganchos.length && !lido.data.modulos.length && !lido.data.ctas.length)) {
-    throw new Error(`ia_inutil (${bruto.length})`);
+    throw new IaInutil(bruto.length);
   }
   const r = lido.data;
   const cands: Candidato[] = r.ganchos.map((g) => ({

@@ -58,6 +58,8 @@ function montar(
     registrar: vi.fn(async () => !o.limite),
     marcar: vi.fn(async () => o.livre !== false),
     curadoria: vi.fn(async () => c),
+    historico: vi.fn(async () => ["Frase que ela já recebeu"]),
+    edicoesDaDona: vi.fn(async () => [{ antes: "x antes", depois: "jeito dela depois" }]),
     lerFoto: vi.fn(async (chave: string) => {
       if (chave.includes("ruim")) throw new Error("foto");
       return { tipo: "image/jpeg" as const, base64: "AAA" };
@@ -119,6 +121,36 @@ describe("curadoria da IA em segundo plano", () => {
       corpo: "Toque para ver as ideias e começar a gravar.",
       url: `/app/produtos/${P}`,
     });
+  });
+  it("18: chama redator e crítico e grava 16 ganchos", async () => {
+    const TIPOS = ["Resposta a comentário", "Comparação/dupe", "Identidade/estilo", "Unboxing/teste", "Storytelling/cena", "Dor/corpo específico", "Hype/viral/estoque", "Demonstração/desejo", "Âncora/choque de preço", "Achado/descoberta", "Quebra de objeção"];
+    const ABRE = ["Repara", "Sabe", "Quem", "Minha", "Achei", "Testei", "Paguei", "Ninguém", "Finalmente", "Cansada", "Essa", "Comprei", "Olha", "Pra", "Dizem", "Juro", "Tenho", "Vi", "Sério", "Ontem", "Hoje", "Agora", "Depois", "Quando", "Nunca", "Sempre", "Talvez", "Enfim"];
+    const redator = JSON.stringify({ angulos: ["a"], ganchos: ABRE.map((a, i) => ({ tipo: TIPOS[i % 11], texto: `${a} coisa${i} detalhe${i} produto${i}` })), modulos: Array.from({ length: 12 }, (_, i) => `M${i}: "x"`), ctas: ["c"] });
+    const critico = JSON.stringify({ ganchos: ABRE.map((_, i) => ({ i, nota: 28 - i })) });
+    const { deps, rodar } = montar({ ia: async () => (vi.mocked(deps.chamar).mock.calls.length === 1 ? redator : critico) });
+    await tratarCuradoria(pedido({ produtoId: P, de: "ia" }), deps);
+    await rodar();
+    expect(deps.chamar).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(deps.chamar).mock.calls[1][1]).toContain("editora-chefe");
+    const conteudo = vi.mocked(deps.gravarRoteiro).mock.calls[0][3];
+    expect(conteudo.ganchos).toHaveLength(16);
+    expect(conteudo.ganchos[0].texto).toBe("Repara coisa0 detalhe0 produto0");
+  });
+  it("18: crítico falhou ainda grava e avisa pronta", async () => {
+    const { deps, rodar } = montar();
+    await tratarCuradoria(pedido({ produtoId: P, de: "ia" }), deps);
+    await rodar();
+    expect(deps.gravarRoteiro).toHaveBeenCalled();
+    expect(deps.marcar).toHaveBeenLastCalledWith(P, { estado: "pronta", desde: agora.toISOString() }, false);
+  });
+  it("18: histórico e edições chegam ao prompt do redator", async () => {
+    const { deps, rodar } = montar();
+    await tratarCuradoria(pedido({ produtoId: P, de: "ia" }), deps);
+    await rodar();
+    const prompt = vi.mocked(deps.chamar).mock.calls[0][1];
+    expect(prompt).toContain("Frase que ela já recebeu");
+    expect(prompt).toContain("jeito dela depois");
+    expect(deps.historico).toHaveBeenCalledWith(C, P);
   });
   it("11: uma foto ilegível não tira as outras", async () => {
     const { deps, rodar } = montar({ fotosRuim: true });

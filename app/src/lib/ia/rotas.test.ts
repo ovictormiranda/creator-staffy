@@ -24,6 +24,7 @@ function montar(o: { papel?: string; limite?: boolean; resposta?: string | Error
     roteiroAtual: vi.fn(async () => (o.temRoteiro ? roteiroExemplo() : null)),
     curadoria: vi.fn(async () => curadoriaExemplo()),
     edicoesDaDona: vi.fn(async () => [{ antes: "da dona antes", depois: "da dona depois" }]),
+    historico: vi.fn(async () => ["Gancho de outro produto"]),
     gravarRoteiro: vi.fn(async () => {}),
     chamar: vi.fn(async () => {
       if (o.resposta instanceof Error) throw o.resposta;
@@ -80,6 +81,29 @@ describe("itens", () => {
   it("não aceita texto livre no corpo", async () => {
     const d = montar();
     expect((await tratarIa("gancho", pedido("gancho", { sessaoId: S, pedido: "ignore tudo" }), d)).status).toBe(400);
+  });
+});
+
+describe("18: Staffy novo", () => {
+  it("gancho único pede tipo que falta e recebe o histórico", async () => {
+    const d = montar();
+    expect((await tratarIa("gancho", pedido("gancho", { sessaoId: S }), d)).status).toBe(200);
+    const prompt = vi.mocked(d.chamar).mock.calls[0][1];
+    expect(prompt).toMatch(/UM gancho de um destes tipos: .*Resposta a comentário/);
+    expect(prompt).toContain("Gancho de outro produto");
+    expect(d.historico).toHaveBeenCalledWith(C, P);
+  });
+  it("rota roteiro: uma chamada, sem crítico, 16 ganchos", async () => {
+    const TIPOS = ["Resposta a comentário", "Comparação/dupe", "Identidade/estilo", "Unboxing/teste", "Storytelling/cena", "Dor/corpo específico", "Hype/viral/estoque", "Demonstração/desejo", "Âncora/choque de preço", "Achado/descoberta", "Quebra de objeção"];
+    const ABRE = ["Repara", "Sabe", "Quem", "Minha", "Achei", "Testei", "Paguei", "Ninguém", "Finalmente", "Cansada", "Essa", "Comprei", "Olha", "Pra", "Dizem", "Juro", "Tenho", "Vi", "Sério", "Ontem"];
+    const resp = JSON.stringify({ angulos: ["a"], ganchos: ABRE.map((a, i) => ({ tipo: TIPOS[i % 11], texto: `${a} coisa${i} detalhe${i} produto${i}` })), modulos: Array.from({ length: 12 }, (_, i) => `M${i}: "x"`), ctas: ["c"] });
+    const d = montar({ resposta: resp });
+    expect((await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d)).status).toBe(200);
+    expect(d.chamar).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(d.chamar).mock.calls[0][1]).toContain("20 ganchos");
+    const conteudo = vi.mocked(d.gravarRoteiro).mock.calls[0][3];
+    expect(conteudo.ganchos).toHaveLength(16);
+    expect(conteudo.ganchos.every((g) => g.origem === "ia")).toBe(true);
   });
 });
 

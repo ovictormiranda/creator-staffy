@@ -5,9 +5,8 @@ import { z } from "zod";
 import type { Inscricao, Mensagem } from "@/lib/avisos/disparo";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
 import type { ImagemIa } from "@/lib/ia/claude";
-import { lerJson, promptRoteiro } from "@/lib/ia/prompts";
+import { gerarCuradoria, LIMITE_CRITICO_MS, LIMITE_REDATOR_MS } from "@/lib/curadoria/gerar";
 import {
-  juntarRoteiroIa,
   normalizarRoteiro,
   roteiroDoBanco,
 } from "@/lib/preparacao/roteiro";
@@ -15,8 +14,8 @@ import type { Curadoria, RoteiroProduto } from "@/lib/preparacao/tipos";
 import { fotosDoProduto, nomeDoProduto } from "./lista";
 import { estadoIa } from "./pagina";
 
-/** Claude + fotos + o resto cabem nos 120 s da rota (maxDuration), com folga para marcar e avisar. */
-export const LIMITE_CURADORIA_MS = 75_000;
+/** 18: redator + crítico + fotos + o resto cabem nos 120 s da rota (maxDuration), com folga para marcar e avisar. */
+export const LIMITE_CURADORIA_MS = LIMITE_REDATOR_MS + LIMITE_CRITICO_MS;
 export const LIMITE_FOTO_MS = 8_000;
 export interface CuradoriaIa {
   estado: "montando" | "pronta" | "falhou";
@@ -49,6 +48,10 @@ export interface DepsCuradoriaIa {
     exigirLivre: boolean,
   ): Promise<boolean>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
+  /** 18: frases dos roteiros recentes dela em outros produtos (para não repetir). */
+  historico(creatorId: string, excetoProdutoId: string): Promise<string[]>;
+  /** 18: o jeito dela de editar as sugestões. */
+  edicoesDaDona(creatorId: string): Promise<{ antes: string; depois: string }[]>;
   /** Uma foto do R2; a que falhar fica de fora sem tirar as outras. */
   lerFoto(chave: string): Promise<ImagemIa>;
   chamar(
@@ -139,26 +142,27 @@ export async function gerarCuradoriaIa(
     const fotos = fotosDoProduto(p.dados);
     const lidas = await Promise.allSettled(fotos.map((f) => deps.lerFoto(f.chave)));
     const imagens = lidas.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-    const cur = await deps.curadoria(creatorId, p.nicho);
+    const [cur, historico, edicoes] = await Promise.all([
+      deps.curadoria(creatorId, p.nicho),
+      deps.historico(creatorId, p.id),
+      deps.edicoesDaDona(creatorId),
+    ]);
     const descricao =
       typeof p.dados?.descricao === "string" ? p.dados.descricao : undefined;
-    const texto = await deps.chamar(
-      deps.modelo,
-      promptRoteiro({
-        nome: p.nome,
-        nicho: p.nicho,
-        refs: [],
-        exemplos: cur.exemplos,
+    const { conteudo, critico } = await gerarCuradoria(
+      {
+        produto: { id: p.id, nome: p.nome, nicho: p.nicho },
         descricao,
-        fotos: imagens.length,
-      }),
-      LIMITE_CURADORIA_MS,
-      8000,
-      imagens,
+        imagens,
+        curadoria: cur,
+        historico,
+        edicoes,
+        comCritico: true,
+        ganchos: 28,
+        limiteRedatorMs: LIMITE_REDATOR_MS,
+      },
+      { chamar: deps.chamar, modelo: deps.modelo, log: deps.log },
     );
-    const conteudo = juntarRoteiroIa(lerJson(texto), p, cur);
-    if (conteudo.origem !== "ia")
-      throw new Error(`ia_inutil (${texto.length})`);
     if (await deps.temRoteiro(p.id)) return void (await marca("pronta"));
     await deps.gravarRoteiro(creatorId, p.id, "ia", conteudo);
     await marca("pronta");
@@ -166,6 +170,7 @@ export async function gerarCuradoriaIa(
       evento: "curadoria_ia",
       ms: Date.now() - t0,
       fotos: imagens.length,
+      critico,
     });
     await avisar(
       deps,

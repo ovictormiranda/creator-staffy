@@ -5,14 +5,10 @@ import { curadoria, roteiroAtual } from "@/lib/preparacao/consultas";
 import { depsMontagemReais, depsSessaoReais } from "@/lib/preparacao/deps";
 import { juntar } from "@/lib/preparacao/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { edicoesDaDona, historicoDaCreator } from "@/lib/curadoria/servidor";
 import { chamarClaude } from "./claude";
 import type { DepsIa } from "./rotas";
 
-const texto = (v: unknown): string | null => {
-  if (typeof v === "string") return v;
-  if (v && typeof v === "object" && typeof (v as { valor?: unknown }).valor === "string") return (v as { valor: string }).valor;
-  return null;
-};
 
 export function depsIaReais(): DepsIa {
   const sessao = depsSessaoReais();
@@ -40,22 +36,10 @@ export function depsIaReais(): DepsIa {
     },
     curadoria,
     async edicoesDaDona(creatorId) {
-      const supabase = await criarClienteServidor();
-      const { data: donas } = await supabase.from("membros").select("user_id").eq("creator_id", creatorId).eq("papel", "dona");
-      const ids = (donas ?? []).map((d) => d.user_id);
-      if (!ids.length) return [];
-      const { data } = await supabase
-        .from("eventos")
-        .select("antes, depois")
-        .eq("creator_id", creatorId)
-        .eq("tipo", "editar")
-        .in("user_id", ids)
-        .order("criado_em", { ascending: false })
-        .limit(8);
-      return (data ?? [])
-        .map((e) => ({ antes: texto(e.antes), depois: texto(e.depois) }))
-        .filter((e): e is { antes: string; depois: string } => !!e.antes && !!e.depois)
-        .reverse();
+      return edicoesDaDona(await criarClienteServidor(), creatorId);
+    },
+    async historico(creatorId, exceto) {
+      return historicoDaCreator(await criarClienteServidor(), creatorId, exceto);
     },
     gravarRoteiro: montagem.gravarRoteiro,
     chamar: chamarClaude,

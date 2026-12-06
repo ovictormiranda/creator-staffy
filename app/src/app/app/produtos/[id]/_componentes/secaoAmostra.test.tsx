@@ -61,6 +61,24 @@ describe("seção Amostra (16)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ acao: "definir", produtoId: P, controle: "prazo", recebidoEm: HOJE });
   });
+  it("voltar para Recebi traz a data que já tinha", async () => {
+    render(<SecaoAmostra dados={dados({ controle: "aguardando", recebidoEm: "2026-12-06" })} podeEditar />);
+    await userEvent.click(screen.getByRole("button", { name: "Recebi" }));
+    expect(screen.getByLabelText("Recebi em")).toHaveValue("2026-12-06");
+  });
+  it("data do vídeo não pode ser antes do recebimento", async () => {
+    render(<SecaoAmostra dados={dados({})} podeEditar />);
+    await userEvent.click(screen.getByRole("button", { name: "Postei vídeo" }));
+    expect(screen.getByLabelText("Quando")).toHaveAttribute("min", "2026-12-06");
+    const f = vi.fn(async () => ok());
+    vi.stubGlobal("fetch", f);
+    const campo = screen.getByLabelText("Quando");
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "2026-12-01");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(screen.getByText("A data não pode ser antes do recebimento.")).toBeInTheDocument();
+    expect(f).not.toHaveBeenCalled();
+  });
   it("erro do servidor aparece e não recarrega", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ erro: "data_invalida" }), { status: 400 })));
     render(<SecaoAmostra dados={dados({})} podeEditar />);

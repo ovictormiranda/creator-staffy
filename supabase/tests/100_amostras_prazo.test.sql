@@ -30,6 +30,7 @@ BEGIN
   ASSERT (SELECT controle || status || recebido_em::text FROM amostras WHERE produto_id = p[1]) = 'prazotenho' || (current_date - 3)::text, 'cria a linha que não existe';
   PERFORM definir_amostra(p[1], 'aguardando');
   ASSERT (SELECT controle || status FROM amostras WHERE produto_id = p[1]) = 'aguardandopedi', 'aguardando grava pedi';
+  ASSERT (SELECT recebido_em FROM amostras WHERE produto_id = p[1]) = current_date - 3, 'sair do prazo guarda a data (toque errado não apaga)';
   ASSERT (SELECT count(*) FROM amostras WHERE produto_id = p[1] AND deleted_at IS NULL) = 1, 'continua uma linha';
   erro := testes.falha(format('SELECT definir_amostra(%L, ''prazo'', current_date + 1)', p[1]));
   ASSERT erro LIKE '%data inválida%', 'data futura: ' || coalesce(erro, '');

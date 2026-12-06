@@ -52,7 +52,8 @@ const nomeDe = (p: ProdutoHoje) => (typeof p.dados?.apelido === "string" && p.da
 
 export function montarProdutos(produtos: ProdutoHoje[], amostras: { produtoId: string; status: string }[], sessoes: SessaoHoje[], videos: VideoHoje[]): CardProduto[] {
   const ses = contaveis(sessoes);
-  const tenho = new Set(amostras.filter((a) => a.status === "tenho").map((a) => a.produtoId));
+  // 16: "pedi" = ainda não recebi a amostra (o produto já existe para ela)
+  const tenho = new Set(amostras.filter((a) => a.status === "tenho" || a.status === "pedi").map((a) => a.produtoId));
   const vids = videos.filter((v) => !v.naLixeira);
   const cards = produtos
     .map((p) => {

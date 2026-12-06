@@ -11,14 +11,14 @@ const vid = (id: string, sessaoId: string, extra: Partial<VideoHoje> = {}): Vide
 });
 
 describe("montarProdutos", () => {
-  it("entra quem tem amostra 'tenho' ou alguma sessão; ordem pela sessão mais recente", () => {
+  it("entra quem tem amostra 'tenho' ou 'pedi' (16: ainda não recebi) ou alguma sessão; ordem pela sessão mais recente", () => {
     const cards = montarProdutos(
-      [prod("a"), prod("b"), prod("c"), prod("d")],
-      [{ produtoId: "c", status: "tenho" }, { produtoId: "d", status: "pedi" }],
+      [prod("a"), prod("b"), prod("c"), prod("d"), prod("e")],
+      [{ produtoId: "c", status: "tenho" }, { produtoId: "d", status: "pedi" }, { produtoId: "e", status: "quero" }],
       [ses("s1", "a", "2026-11-24T10:00:00Z"), ses("s2", "b", "2026-11-30T10:00:00Z")],
       [],
     );
-    expect(cards.map((c) => c.id)).toEqual(["b", "a", "c"]);
+    expect(cards.map((c) => c.id)).toEqual(["b", "a", "c", "d"]);
   });
   it("números sem testes e sem lixeira; foto escolhida apagada cai no aprovado mais recente", () => {
     const videos = [

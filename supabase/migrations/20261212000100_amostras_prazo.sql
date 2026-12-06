@@ -65,7 +65,7 @@ BEGIN
   END IF;
   UPDATE public.amostras
   SET controle = p_controle,
-      recebido_em = CASE WHEN p_controle = 'prazo' THEN p_recebido END,
+      recebido_em = CASE WHEN p_controle = 'prazo' THEN p_recebido ELSE recebido_em END, -- toque errado não apaga a data
       status = CASE WHEN p_controle = 'aguardando' THEN 'pedi' ELSE 'tenho' END,
       updated_at = now()
   WHERE creator_id = c AND produto_id = p_produto AND deleted_at IS NULL;

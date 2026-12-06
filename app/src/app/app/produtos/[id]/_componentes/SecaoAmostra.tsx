@@ -52,9 +52,12 @@ export function SecaoAmostra({ dados, podeEditar }: { dados: DadosAmostra; podeE
       setEnviando(false);
     }
   }
-  const abrir = (a: Aberto) => (setData(dados.hoje), setErro(""), setAberto(a));
+  const abrir = (a: Aberto) => (
+    setData(a?.tipo === "situacao" && dados.recebidoEm ? dados.recebidoEm : dados.hoje), setErro(""), setAberto(a)
+  );
   function salvar() {
     if (!aberto) return;
+    if (aberto.tipo === "entrega" && dados.recebidoEm && data < dados.recebidoEm) return setErro("A data não pode ser antes do recebimento.");
     if (aberto.tipo === "entrega") return enviar({ acao: "entregar", produtoId: dados.produtoId, tipo: aberto.entrega, feitoEm: data });
     return enviar({ acao: "definir", produtoId: dados.produtoId, controle: aberto.controle, ...(aberto.controle === "prazo" ? { recebidoEm: data } : {}) });
   }
@@ -116,6 +119,7 @@ export function SecaoAmostra({ dados, podeEditar }: { dados: DadosAmostra; podeE
                 label={aberto.tipo === "entrega" ? "Quando" : "Recebi em"}
                 value={data}
                 max={dados.hoje}
+                min={aberto.tipo === "entrega" && dados.recebidoEm ? dados.recebidoEm : undefined}
                 onChange={(e) => setData(e.target.value)}
                 help={aberto.tipo === "situacao" ? "O TikTok dá 14 dias a partir daqui para o vídeo ou a live." : undefined}
               />

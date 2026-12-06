@@ -57,7 +57,11 @@ def ler_entrega(pa: Path) -> tuple[list[dict], list[dict], str | None]:
     import.json ilegível = cada mp4 entregue vai barrado (não se perde) e o pedido precisa de ajuda."""
     e = pa / "entrega"
     if not (e / "import.json").exists():
-        return [], [], None
+        # o agente caiu antes de escrever a lista (Devocional, 05/12): os mp4 prontos seguem para as conferências e
+        # o worker escreve os textos — não se perde o que ele já editou
+        soltos = [{"n": k, "final": str(f), "capa": str(e / "capas" / f"{f.stem}.jpg"), "nome": f.stem, "fala": "",
+                   "textos": {}} for k, f in enumerate(sorted(e.glob("*.mp4")), 1)]  # fmt: skip
+        return soltos, [], None
     try:
         posts = json.loads((e / "import.json").read_text())
         if not isinstance(posts, list):

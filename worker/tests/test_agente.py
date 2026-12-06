@@ -78,6 +78,8 @@ def test_ambiente_do_agente_sem_segredos(tmp_path, monkeypatch):
     ):
         assert o.env[k] == ""
     assert o.env["ANTHROPIC_API_KEY"] == "k" and "Bash" not in o.allowed_tools and "staffy" in o.mcp_servers
+    # Devocional (05/12): duas folhas de ~500 KB num passo passaram do 1 MB padrão e derrubaram o agente
+    assert o.max_buffer_size >= 10 * 1024 * 1024
 
 
 def test_teto_e_por_edicao_somando_as_rodadas(tmp_path):

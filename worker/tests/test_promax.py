@@ -36,7 +36,7 @@ class Deps:
         self.ia = type("IA", (), {"custo_usd": 0.3})()
 
 
-def entrega(pasta, prontos, arquivos, quebrado=False):
+def entrega(pasta, prontos, arquivos, quebrado=False, sem_lista=False):
     import shutil
 
     e = pasta / "entrega"
@@ -56,7 +56,8 @@ def entrega(pasta, prontos, arquivos, quebrado=False):
                 "hashtags": "#a #b #c #d #e",
             }
         )
-    (e / "import.json").write_text("{quebrado" if quebrado else json.dumps(posts))
+    if not sem_lista:
+        (e / "import.json").write_text("{quebrado" if quebrado else json.dumps(posts))
 
 
 @pytest.fixture
@@ -201,3 +202,20 @@ def test_brutos_ligados_ficam_so_leitura(tmp_path):
     o.write_bytes(b"v")
     fx._montar_pasta(tmp_path / "ag", [{"id": "b1"}], {"b1": []}, {"b1": o})
     assert not os.access(tmp_path / "ag" / "brutos" / "b1.mov", os.W_OK)
+
+
+def test_caiu_sem_lista_de_entrega_publica_os_mp4_para_conferir(tmp_path, monkeypatch, prontos, comum):
+    """Devocional (05/12): o agente caiu com 22 vídeos prontos e sem o import.json — não pode perder os vídeos."""
+
+    def agente(pasta, ctx, cfg, ao_status, query_fn=None):
+        entrega(pasta, prontos, [("v01", "bom"), ("v02", "bom")], sem_lista=True)
+        return ResultadoAgente(5.0, "erro: CLIJSONDecodeError", 2)
+
+    monkeypatch.setattr(fx, "rodar_agente", agente)
+    prog = type("P", (), {"etapa": lambda self, n: None, "avanco": lambda self, a, b: None})()
+    status, videos, resumo = fx.fluxo_promax(
+        {"id": "j9", "creator_id": "c1", "sessao_id": "s1"}, {}, {"nvid": 30}, [], {}, {}, Deps(tmp_path), prog
+    )
+    assert status == "precisa_ajuda" and [v["status"] for v in videos] == ["pendente", "pendente"]
+    assert videos[0]["textos"]["headline"] == {"hist": ["x"], "i": 0, "alts": []}
+    assert "com 2 de 30 vídeos" in resumo["motivo"]

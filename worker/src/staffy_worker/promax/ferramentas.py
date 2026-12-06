@@ -122,7 +122,7 @@ def trecho(a, pasta: Path) -> dict:
     wav = da / f"{a.fonte}.wav"
     if not wav.exists():
         midia.extrair_wav(origem, wav, sr=48000)
-    destino = saida_em(pasta, f"trechos/{a.nome}.mp4", ("trechos",))
+    destino = saida_em(pasta, f"trechos/{_nome_trecho(a.nome)}.mp4", ("trechos",))
     if destino.exists():
         destino.unlink()  # o agente pode refazer o trecho com outra borda
     item = Item(0, "M", "A", a.fonte, a.s, a.e, "")
@@ -130,10 +130,16 @@ def trecho(a, pasta: Path) -> dict:
     return {"arquivo": _rel(pasta, destino)}
 
 
+def _nome_trecho(n: str) -> str:
+    """Aceita "a1", "a1.mp4", "trechos/a1.mp4" ou "trechos/v/a1.mp4": o nome que o agente usar vira o mesmo arquivo."""
+    n = n.strip().removesuffix(".mp4")
+    return n.removeprefix("trechos/")
+
+
 def montar_cmd(a, pasta: Path) -> dict:
     from staffy_worker.render import montar
 
-    trechos = [dentro(pasta, f"trechos/{n.strip()}.mp4") for n in a.trechos.split(",") if n.strip()]
+    trechos = [dentro(pasta, f"trechos/{_nome_trecho(n)}.mp4") for n in a.trechos.split(",") if n.strip()]
     saida = saida_em(pasta, a.saida, ("entrega",))
     saida.parent.mkdir(parents=True, exist_ok=True)
     if saida.exists():
@@ -149,7 +155,8 @@ def conferir_cmd(a, pasta: Path) -> dict:
     dc = dentro(pasta, "conferir")
     dc.mkdir(exist_ok=True)
     w, h, dur = _dims(v)
-    folha = cf.folha_de_contato(v, dc / f"{v.stem}.folha.jpg")
+    # leve: o agente abre a folha com Read e ela vai inteira na mensagem (limite do SDK e custo de imagem)
+    folha = cf.folha_de_contato(v, dc / f"{v.stem}.folha.jpg", quadro_px=180, qualidade=7)
     return {"sync": cf.checar_sync(v), "amostras": cf.checar_amostras(v), "largura": w, "altura": h,
             "duracao_s": round(dur, 2), "folha": _rel(pasta, folha)}  # fmt: skip
 

@@ -164,14 +164,28 @@ def checar_palavras(trecho: Path, esperado: str, modelo, pasta: Path) -> str | N
     return f"primeira ou última palavra cortada (esperado “{esp}”, ouvido “{ouv}”)"
 
 
-def folha_de_contato(final: Path, destino: Path) -> Path:
+def folha_de_contato(final: Path, destino: Path, quadro_px: int = 320, qualidade: int = 4) -> Path:
     """Até 2 quadros por segundo e no máximo 24 (6 por linha, 320 px): cabe no limite de imagem da API e cada
     quadro continua grande o bastante para o Claude ver quadro preto, mão no celular…"""
     dur = max(0.5, midia.sonda(final).duracao_v)
     fps = min(2.0, MAX_QUADROS / dur)
     linhas = max(1, int(np.ceil(min(MAX_QUADROS, dur * fps) / 6)))
-    vf = f"fps={fps:.4f},scale=320:-2,tile=6x{linhas}"
-    cmd = [midia.FFMPEG, "-v", "error", "-y", "-i", str(final), "-vf", vf, "-frames:v", "1", "-q:v", "4", str(destino)]
+    vf = f"fps={fps:.4f},scale={quadro_px}:-2,tile=6x{linhas}"
+    cmd = [
+        midia.FFMPEG,
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        str(final),
+        "-vf",
+        vf,
+        "-frames:v",
+        "1",
+        "-q:v",
+        str(qualidade),
+        str(destino),
+    ]
     subprocess.run(cmd, check=True, timeout=300)
     return destino
 

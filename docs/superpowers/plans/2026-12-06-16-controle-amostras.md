@@ -81,9 +81,8 @@ testes SQL em `supabase/tests` (Postgres embutido), web-push, Taste Skill.
   - `definir_amostra cria a linha que não existe` (produto sem amostra → linha `prazo` com a data);
   - `definir_amostra recusa data futura e vazia` (`testes.falha` não nulo para `prazo` + amanhã e `prazo` + NULL);
   - `definir_amostra sem permissão falha` (usuário de outra creator);
-  - pendentes: recebido 10 dias atrás às 13h UTC (10h local) → marco 3? não: vence em 4 → nada; recebido 9 dias
-    atrás → marco 5; recebido 11 dias atrás → marco 3; recebido 14 dias atrás → marco 0; às 12h UTC (9h local) →
-    nada; `avisos_amostra_pendentes às 02h UTC` usa o dia de Brasília (dia anterior);
+  - pendentes às 13h UTC (10h local): recebido há 9 dias (faltam 5) → marco 5; há 10 (faltam 4) → nada; há 11
+    (faltam 3) → marco 3; há 14 (faltam 0) → marco 0; há 15 (vencido) → nada; às 12h UTC (9h local) → nada; `avisos_amostra_pendentes às 02h UTC` usa o dia de Brasília (dia anterior);
   - cumprida por entrega `video` com `feito_em = recebido_em` → nada; entrega com data anterior → ainda devida;
     vídeo `postado_em` de sessão do produto → nada; entrega com `deleted_at` → devida;
   - `marcar_aviso_amostra` → true, depois false; o marco some dos pendentes;

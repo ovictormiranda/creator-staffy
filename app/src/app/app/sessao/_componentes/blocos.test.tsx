@@ -32,10 +32,10 @@ describe("bloco Ganchos", () => {
   it("Trocar puxa o próximo do banco; Voltar volta", async () => {
     montar();
     const u = await abrir(/^Ganchos/);
-    await u.click(within(item("G1")).getByRole("button", { name: "Trocar" }));
+    await u.click(within(item("G1")).getByRole("button", { name: "Outra versão" }));
     expect(within(item("G1")).getByText("Gancho 16")).toBeInTheDocument();
     expect(within(item("G1")).getByText("versão 2 de 2")).toBeInTheDocument();
-    await u.click(within(item("G1")).getByRole("button", { name: "Voltar versão" }));
+    await u.click(within(item("G1")).getByRole("button", { name: "Anterior" }));
     expect(within(item("G1")).getByText("Gancho 1")).toBeInTheDocument();
   });
 
@@ -51,14 +51,14 @@ describe("bloco Ganchos", () => {
     expect(within(item("G2")).getByText("Editado")).toBeInTheDocument();
   });
 
-  it("✨ IA aplica o gancho; com o limite mostra a mensagem e não muda", async () => {
+  it("Reescrever com o Staffy aplica o gancho; com o limite mostra a mensagem e não muda", async () => {
     montar();
     const u = await abrir(/^Ganchos/);
-    await u.click(within(item("G3")).getByRole("button", { name: "✨ IA" }));
+    await u.click(within(item("G3")).getByRole("button", { name: "Reescrever com o Staffy" }));
     expect(await within(item("G3")).findByText("Gancho da IA")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/ia/gancho", expect.objectContaining({ body: JSON.stringify({ sessaoId: S }) }));
     iaResposta = resp(429, { erro: "limite" });
-    await u.click(within(item("G4")).getByRole("button", { name: "✨ IA" }));
+    await u.click(within(item("G4")).getByRole("button", { name: "Reescrever com o Staffy" }));
     expect(await screen.findByText("Você usou as 30 sugestões desta hora. Tente de novo em alguns minutos.")).toBeInTheDocument();
     expect(within(item("G4")).getByText("Gancho 4")).toBeInTheDocument();
   });
@@ -90,30 +90,30 @@ describe("bloco Ganchos", () => {
   it("mentora vê os ganchos sem botões", async () => {
     montar(false);
     await abrir(/^Ganchos/);
-    expect(within(item("G1")).queryByRole("button", { name: "Trocar" })).toBeNull();
+    expect(within(item("G1")).queryByRole("button", { name: "Outra versão" })).toBeNull();
   });
 });
 
-describe("bloco Corpo", () => {
+describe("bloco Módulos", () => {
   it("desmarcar mostra a contagem; tamanhos não desmarca", async () => {
     montar();
-    const u = await abrir(/^Corpo/);
-    expect(screen.getByText(/7 de no mínimo 4 módulos/)).toBeInTheDocument();
+    const u = await abrir(/^Módulos/);
+    expect(screen.getByText(/7 prontos · mínimo 4/)).toBeInTheDocument();
     for (const n of ["Módulo 1", "Módulo 2", "Módulo 3", "Módulo 4"]) await u.click(screen.getByRole("button", { name: `Usar ${n}` }));
-    expect(screen.getByText(/3 de no mínimo 4 módulos/)).toBeInTheDocument();
+    expect(screen.getByText(/3 prontos · mínimo 4/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Usar Tamanhos/ })).toBeDisabled();
   });
   it("escrever um módulo e adicionar com IA", async () => {
     montar();
-    const u = await abrir(/^Corpo/);
+    const u = await abrir(/^Módulos/);
     await u.click(screen.getByRole("button", { name: "Escrever um módulo" }));
     await u.type(screen.getByLabelText("Novo módulo"), 'Bolso: "tem bolso fundo"');
     await u.click(screen.getByRole("button", { name: "Adicionar" }));
     expect(screen.getByText('Bolso: "tem bolso fundo"')).toBeInTheDocument();
     iaResposta = resp(200, { item: { texto: 'Gola: "a gola não deforma"', origem: "ia" } });
-    await u.click(screen.getByRole("button", { name: "✨ Adicionar com IA" }));
+    await u.click(screen.getByRole("button", { name: "Adicionar com o Staffy" }));
     expect(await screen.findByText('Gola: "a gola não deforma"')).toBeInTheDocument();
-    expect(screen.getByText(/9 de no mínimo 4 módulos/)).toBeInTheDocument();
+    expect(screen.getByText(/9 prontos · mínimo 4/)).toBeInTheDocument();
   });
 });
 

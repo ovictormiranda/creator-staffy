@@ -42,7 +42,7 @@ const produtos = [
     nicho: "Beleza",
     etapa: "sem_curadoria",
     selo: "Sem curadoria",
-    resumo: "tenho o produto",
+    resumo: "sem curadoria ainda",
   }),
 ];
 
@@ -119,7 +119,7 @@ describe("11: produto novo com foto que não subiu", () => {
     await userEvent.type(screen.getByLabelText("Nome do produto"), "Calça pantalona");
     await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
     await userEvent.upload(screen.getByLabelText("Fotos (opcional)"), new File(["a"], "a.jpg", { type: "image/jpeg" }));
-    await userEvent.click(screen.getByRole("button", { name: "Criar e fazer a curadoria eu mesma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Criar manualmente" }));
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/app/produtos/p9?fotos_falharam=1"));
     vi.unstubAllGlobals();
   });
@@ -144,7 +144,7 @@ describe("página de produto novo", () => {
     await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
     await userEvent.click(
       screen.getByRole("button", {
-        name: "Criar e fazer a curadoria eu mesma",
+        name: "Criar manualmente",
       }),
     );
     await vi.waitFor(() =>

@@ -25,7 +25,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
   const produtos = montarProdutos(dados.produtos, dados.amostras, dados.sessoes, dados.videos).map((x) => ({ id: x.id, nome: x.nome }));
   return (
     <main className="app-pagina ag-pagina">
-      <AgendaVista visao={visao} dia={dia} {...p} hoje={hoje} agoraIso={agora.toISOString()} itens={itens} produtos={produtos} podeEditar={creator.papel !== "mentora"} />
+      <AgendaVista visao={visao} visaoNoEndereco={sp.visao === "dia" || sp.visao === "semana" || sp.visao === "mes"} dia={dia} {...p} hoje={hoje} agoraIso={agora.toISOString()} itens={itens} produtos={produtos} podeEditar={creator.papel !== "mentora"} />
     </main>
   );
 }

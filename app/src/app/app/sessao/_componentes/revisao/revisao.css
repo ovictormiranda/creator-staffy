@@ -2,8 +2,9 @@
 .rev { display: grid; gap: 14px; }
 .rev-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
 .rev-topo .prep-cronometro { margin-left: auto; }
-.rev-bolinhas { display: flex; flex-wrap: wrap; gap: 6px; }
-.rev-bolinha { min-width: 40px; min-height: 40px; border-radius: 99px; border: 1px solid var(--line, #d9d7e6); background: var(--paper, #fff); font-weight: 600; font-size: 13px; line-height: 1; font-family: inherit; }
+.rev-bolinhas { display: flex; gap: 6px; overflow-x: auto; padding: 3px; scrollbar-width: none; scroll-padding-inline: 24px; }
+.rev-bolinhas::-webkit-scrollbar { display: none; }
+.rev-bolinha { flex: none; min-width: 44px; min-height: 44px; border-radius: 99px; border: 1px solid var(--line, #d9d7e6); background: var(--paper, #fff); font-weight: 600; font-size: 13px; line-height: 1; font-family: inherit; }
 .rev-bolinha[aria-current="true"] { outline: 2px solid var(--ink, #0c0a26); outline-offset: 1px; }
 .rev-bolinha.rev-aprovado { background: #d8ff3d; border-color: #b6db1f; }
 .rev-bolinha.rev-reprovado { background: #ffe1df; border-color: #ff8a80; }
@@ -20,7 +21,15 @@
 .rev-campo textarea { width: 100%; font: inherit; font-size: 16px; border-radius: 10px; border: 1px solid var(--line, #d9d7e6); padding: 8px; }
 .rev-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .rev-acoes .cs-btn { min-height: 44px; }
-.rev-decisao .cs-btn { flex: 1; }
+/* rodapé fixo: aviso + decisão (ou o motivo da reprovação) sempre à mão; no celular, acima das abas */
+.rev-rodape { position: sticky; bottom: 0; z-index: 6; display: grid; gap: var(--space-2); margin-inline: calc(-1 * var(--space-4)); }
+.rev-rodape .cs-actionbar { position: static; }
+.rev-rodape > .rev-motivo { background: var(--paper); border-top: 1px solid var(--line); border-radius: 0; padding: var(--space-3) var(--space-4); }
+@container cs (max-width: 719px) {
+  .rev-rodape { bottom: calc(76px + env(safe-area-inset-bottom)); margin-inline: 0; }
+  .rev-rodape .cs-actionbar, .rev-rodape > .rev-motivo { border-radius: var(--radius-lg); box-shadow: 0 -4px 16px rgb(12 10 38 / 0.06); }
+}
+.rev-postar > b { font-size: 14px; }
 .rev-ruim { color: #c62828; }
 .rev-reprovado { margin: 0; color: #c62828; font-size: 14px; }
 .rev-navegar { justify-content: space-between; }

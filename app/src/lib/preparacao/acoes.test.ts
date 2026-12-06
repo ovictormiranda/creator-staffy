@@ -48,7 +48,7 @@ describe("ações iguais ao protótipo", () => {
       meu = r.sessao;
       r = aplicar(meu, { t: "trocar", kind: "ctas", k: 0 }, ctx);
     }
-    expect(r.aviso).toBe("Acabaram as opções do banco. Use ✨ IA.");
+    expect(r.aviso).toBe("Acabaram as opções do banco. Use Reescrever com o Staffy.");
     expect(r.sessao).toEqual(meu);
     expect(r.eventos).toEqual([]);
   });
@@ -66,7 +66,7 @@ describe("ações iguais ao protótipo", () => {
     const r = aplicar(limpa(s) as Sessao, { t: "plano", nvid: 60 }, curto);
     expect(r.sessao.ganchos).toHaveLength(30);
     expect(r.sessao.ganchos.at(-1)?.hist[0].texto).toBe("[escreva o gancho]");
-    expect(r.aviso).toBe("Acabaram os ganchos prontos: escreva ou use ✨ IA nos que ficaram em branco.");
+    expect(r.aviso).toBe("Acabaram os ganchos prontos: escreva ou use Reescrever com o Staffy nos que ficaram em branco.");
   });
   it("mudar o tamanho limita a quantidade (igual ao protótipo)", () => {
     const { s, meu } = emParalelo([

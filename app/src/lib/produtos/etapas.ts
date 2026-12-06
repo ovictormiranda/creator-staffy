@@ -59,7 +59,7 @@ export function resumoDaEtapa(s: ResumoSessao): string {
       return `${s.total} vídeos · ${s.total - s.pendentes} revisados`;
     case "finalizado": {
       const p = placar([s]);
-      return `${p.produzidos} · ${p.aprovados} aprov. · ${p.postados} post. · faltam ${p.faltam}`;
+      return p.faltam > 0 ? `${p.produzidos} vídeos · faltam postar ${p.faltam}` : `${p.produzidos} vídeos · todos postados`;
     }
   }
 }

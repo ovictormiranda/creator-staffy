@@ -97,7 +97,7 @@ export function BlocoCorpo({ sessao, podeEditar, despachar, aoIa, aoAviso }: Pro
               Escrever um módulo
             </Button>
             <Button size="sm" variant="secondary" disabled={gerando} onClick={iaNovo}>
-              {gerando ? "Gerando…" : "✨ Adicionar com IA"}
+              {gerando ? "Gerando…" : "Adicionar com o Staffy"}
             </Button>
           </div>
         )

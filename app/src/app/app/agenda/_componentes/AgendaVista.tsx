@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, IconButton, SegmentedControl } from "@/design-system";
 import type { ItemJson } from "@/lib/agenda/json";
 import { FichaCompromisso, type NovoCompromisso } from "../../_componentes/FichaCompromisso";
@@ -14,6 +14,8 @@ import { VisaoSemana } from "./VisaoSemana";
 export type Visao = "dia" | "semana" | "mes";
 interface Props {
   visao: Visao;
+  /** o endereço já pediu uma visão (?visao=…) */
+  visaoNoEndereco: boolean;
   dia: string;
   inicio: string;
   fim: string;
@@ -31,6 +33,11 @@ export function AgendaVista(p: Props) {
   const agora = useAgora(p.agoraIso);
   const [ficha, setFicha] = useState<{ item?: ItemJson; novo?: NovoCompromisso } | null>(null);
   const ir = (visao: Visao, dia: string) => router.push(`/app/agenda?visao=${visao}&dia=${dia}`);
+  const { visaoNoEndereco, dia: diaAtual } = p;
+  useEffect(() => {
+    // no celular a Semana espreme 3 dias: sem visão pedida no endereço, abre no Dia
+    if (!visaoNoEndereco && window.matchMedia?.("(max-width: 719px)").matches) router.replace(`/app/agenda?visao=dia&dia=${diaAtual}`);
+  }, [visaoNoEndereco, diaAtual, router]);
   const [a, m, d] = p.dia.split("-").map(Number);
   const titulo = p.visao === "dia" ? `${d} de ${MESES[m - 1]}` : `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} de ${a}`;
   const abrir = (i: ItemJson) => (i.origem === "compromisso" ? setFicha({ item: i }) : undefined);
@@ -69,7 +76,7 @@ export function AgendaVista(p: Props) {
         <span><i className="ag-live" />live</span>
         <span><i className="ag-rotina" />rotina</span>
         <span><i className="ag-agora" />agora</span>
-        <span>riscado: adiado ou cancelado</span>
+        <span><s>adiado ou cancelado</s></span>
       </div>
       {p.visao === "semana" ? (
         <div className="ag-rolagem">

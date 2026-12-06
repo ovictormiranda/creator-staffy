@@ -70,9 +70,9 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
   async function salvar(v: VideoA) {
     try {
       const r = await salvarNoIphone({ id: v.id, nome: v.nome ?? `video-${v.n}` }, "video");
-      if (r === "tocar_de_novo") setAviso("Vídeo pronto. Toque em Salvar de novo.");
+      if (r === "tocar_de_novo") setAviso("Vídeo pronto. Toque em Baixar de novo.");
     } catch {
-      setAviso("Não consegui salvar o vídeo.");
+      setAviso("Não consegui baixar o vídeo.");
     }
   }
   async function copiar(texto: string) {
@@ -93,7 +93,9 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
 
   return (
     <section aria-label="Editados" className="acv-parte videos">
-      <SegmentedControl label="Mostrar" options={FILTROS} value={PASSA[filtro] ? filtro : ""} onChange={aoFiltrar} />
+      <div className="acv-fileira" data-rolavel>
+        <SegmentedControl label="Mostrar" options={FILTROS} value={PASSA[filtro] ? filtro : ""} onChange={aoFiltrar} />
+      </div>
       {soDe ? (
         <p className="videos-so body-sm">
           Só {soDe}
@@ -146,7 +148,7 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
                       <div className="videos-acoes">
                         {v.temArquivo ? (
                           <button type="button" className="cs-btn cs-btn-secondary" onClick={() => void salvar(v)}>
-                            Salvar
+                            Baixar
                           </button>
                         ) : null}
                         {v.postadoEm ? (

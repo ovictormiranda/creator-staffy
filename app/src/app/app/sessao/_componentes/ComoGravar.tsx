@@ -1,9 +1,7 @@
 "use client";
 
 import { Button } from "@/design-system";
-import { tempoPreparo } from "@/lib/preparacao/acoes";
 import type { Sessao } from "@/lib/preparacao/tipos";
-import { mmss } from "./formato";
 
 interface Props {
   sessao: Sessao;
@@ -17,7 +15,7 @@ interface Props {
 export function ComoGravar({ sessao, podeEditar, jeitos, aoGravar, aoAjustar }: Props) {
   return (
     <section className="prep-concluida">
-      <h2 className="h2">Curadoria concluída em {mmss(tempoPreparo(sessao, sessao.prep_fim ?? 0))}</h2>
+      <h2 className="h2">Curadoria pronta</h2>
       <h3 className="h3">Como você vai gravar?</h3>
       {podeEditar ? (
         <>
@@ -31,7 +29,7 @@ export function ComoGravar({ sessao, podeEditar, jeitos, aoGravar, aoAjustar }: 
             <b>Vendo o roteiro em outra tela</b>
             <span className="body-sm">Leia no iPad ou no computador e grave no app Câmera. No fim, você sobe o vídeo por aqui.</span>
           </button>
-          <Button size="auto" variant="ghost" onClick={aoAjustar}>
+          <Button size="auto" variant="secondary" onClick={aoAjustar}>
             Voltar e ajustar
           </Button>
         </>

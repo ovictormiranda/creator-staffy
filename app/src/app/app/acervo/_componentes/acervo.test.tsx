@@ -39,6 +39,16 @@ describe("Painel (07h)", () => {
     expect(rotulos).toEqual(["Brutos enviados", "Vídeos editados", "Postados", "Faltam postar", "Produtos", "Aprovação"]);
     expect(within(painel).getByText("50%")).toBeInTheDocument();
   });
+  it("aprovação diz a base", () => {
+    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
+    const painel = screen.getByRole("region", { name: "Painel" });
+    expect(within(painel).getByText("dos revisados")).toHaveClass("acv-base");
+  });
+  it("período: Escolher datas", () => {
+    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
+    expect(screen.getByRole("button", { name: "Escolher datas" })).toBeInTheDocument();
+    expect(screen.queryByText("De–Até")).not.toBeInTheDocument();
+  });
   it("◀ volta um mês", async () => {
     const u = userEvent.setup();
     render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
@@ -241,12 +251,12 @@ describe("Editados (07h)", () => {
     await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Desmarcar" }));
     expect(cliente.postar).toHaveBeenCalledWith(["a1"], null);
   });
-  it("Postei só em aprovado; mentora vê sem botões e pode salvar", async () => {
+  it("acervo: Baixar e Descartar — Postei só em aprovado; mentora vê sem botões e pode baixar", async () => {
     const u = userEvent.setup();
     editados(duasEdicoes(), {}, "mentora");
     expect(screen.queryByRole("button", { name: "Postei" })).not.toBeInTheDocument();
     expect(screen.getByText("Postado 02/12")).toBeInTheDocument();
-    await u.click(within(screen.getByText("Novo 1").closest("article")!).getByRole("button", { name: "Salvar" }));
+    await u.click(within(screen.getByText("Novo 1").closest("article")!).getByRole("button", { name: "Baixar" }));
     expect(salvarMock.salvarNoIphone).toHaveBeenCalledWith({ id: "b1", nome: "video-1" }, "video");
   });
   it("reprovado e pendente não têm Postei; selo de revisão aparece", () => {
@@ -270,6 +280,14 @@ describe("Editados (07h)", () => {
     unmount();
     editados(dados({ videos: [] }));
     expect(screen.getByText("Nenhum vídeo aqui")).toBeInTheDocument();
+  });
+});
+
+describe("filtros (17)", () => {
+  it("filtros numa fileira", () => {
+    render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={{ ...inicial(), parte: "editados" }} />);
+    expect(screen.getByRole("group", { name: "Parte do acervo" }).closest("[data-rolavel]")).not.toBeNull();
+    expect(screen.getByRole("group", { name: "Mostrar" }).closest("[data-rolavel]")).not.toBeNull();
   });
 });
 

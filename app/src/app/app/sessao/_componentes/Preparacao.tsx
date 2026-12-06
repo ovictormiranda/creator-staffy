@@ -66,6 +66,18 @@ const nada = () => () => {};
 export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job = null, edicoes = [], edicaoAtual = null, detalhes = null, paradas = [] }: Props) {
   const { sessao, despachar, estado, salvarAgora, recarregar } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar, atualizarCadaMs: ATUALIZAR_MS });
   const [mudando, setMudando] = useState(false);
+  // 17 (S4): "Salvo" aparece e some em 2 s; os outros estados ficam enquanto valem
+  const [salvoSumiu, setSalvoSumiu] = useState(false);
+  const [estadoAntes, setEstadoAntes] = useState(estado);
+  if (estado !== estadoAntes) {
+    setEstadoAntes(estado);
+    setSalvoSumiu(false);
+  }
+  useEffect(() => {
+    if (estado !== "salvo") return;
+    const t = setTimeout(() => setSalvoSumiu(true), 2000);
+    return () => clearTimeout(t);
+  }, [estado]);
   const [mensagemPlano, setMensagemPlano] = useState<string | null>(null);
   const [aberto, setAberto] = useState<BlocoId | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -119,7 +131,8 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
   // anterior, a revisão continua e essa edição aparece num bloco próprio; sem vídeo nenhum, a tela de "mandado".
   const andando = !!job && (job.status === "na_fila" || job.status === "processando" || ((job.status === "precisa_ajuda" || job.status === "erro") && !job.prontos));
   const temRevisao = st === "validando" || st === "validado" || (st === "gravado" && videos.length > 0);
-  const comCronometro = (st === "preparando" || st === "gravando") && !(podeEditar && jeitoDeste === 1);
+  // 17 (S2): o relógio só na gravação; na curadoria parecia horário e apressava
+  const comCronometro = st === "gravando" && !(podeEditar && jeitoDeste === 1);
 
   return (
     <main className="app-pagina prep-pagina">
@@ -219,7 +232,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
 
       {podeEditar ? (
         <p className={`prep-salvo prep-salvo-${estado}`} role="status">
-          {ESTADO[estado]}
+          {estado === "salvo" && salvoSumiu ? "" : ESTADO[estado]}
         </p>
       ) : null}
 

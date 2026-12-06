@@ -28,3 +28,11 @@
 .acv-barrados { display: grid; gap: var(--space-2); }
 .acv-barrado { display: grid; gap: var(--space-2); }
 .acv-barrado video { width: 100%; max-width: 240px; aspect-ratio: 9 / 16; background: #0c0a26; border-radius: var(--radius-md); }
+/* filtros numa fileira que rola para o lado, sem quebrar linha (A2) */
+.acv-fileira { overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); }
+.acv-fileira::-webkit-scrollbar { display: none; }
+.acv-fileira .cs-seg { flex-wrap: nowrap; }
+.acv-fileira .cs-seg-opt { flex: none; white-space: nowrap; }
+@media (min-width: 720px) { .acv-fileira { margin-inline: 0; padding-inline: 0; } }
+/* "100%" e, numa linha só embaixo, a base do número (A1) */
+.acv-base { display: block; white-space: nowrap; }

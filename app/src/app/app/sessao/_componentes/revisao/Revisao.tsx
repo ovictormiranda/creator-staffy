@@ -11,6 +11,7 @@ import { tempoRevisao } from "@/lib/preparacao/acoes";
 import { mmss } from "../formato";
 import { CampoTexto } from "./CampoTexto";
 import { Decisao } from "./Decisao";
+import { FileiraVideos } from "./FileiraVideos";
 import { useFila } from "./useFila";
 import "./revisao.css";
 
@@ -242,20 +243,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
         {st === "validando" ? <span className="prep-cronometro">Revisão {mmss(tempoRevisao(sessao, agora))}</span> : null}
       </div>
 
-      <nav className="rev-bolinhas" aria-label="Vídeos da sessão">
-        {videos.map((x, i) => (
-          <button
-            key={x.id}
-            type="button"
-            aria-current={i === idx ? "true" : undefined}
-            aria-label={`Vídeo ${i + 1}${x.status === "aprovado" ? ", aprovado" : x.status === "reprovado" ? ", reprovado" : ""}`}
-            className={`rev-bolinha rev-${x.status}`}
-            onClick={() => irPara(i)}
-          >
-            {i + 1}
-          </button>
-        ))}
-      </nav>
+      <FileiraVideos videos={videos} idx={idx} aoEscolher={irPara} />
 
       {v ? (
         <article className="rev-video">
@@ -274,12 +262,12 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
           <div className="rev-lado">
             <div className="rev-cabeca">
               <b>
-                Vídeo {idx + 1}/{videos.length}
+                Vídeo {idx + 1} de {videos.length}
               </b>
               {v.nome ? <span className="caption">{v.nome}</span> : null}
               <span className="caption">
                 {v.duracaoS ? `${Math.round(v.duracaoS)}s · ` : ""}
-                {v.status === "aprovado" ? "aprovado ✓" : v.status === "reprovado" ? "reprovado" : "pendente"}
+                {v.status === "aprovado" ? "aprovado" : v.status === "reprovado" ? "reprovado" : "pendente"}
               </span>
             </div>
             {v.fala ? (
@@ -303,7 +291,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
                   aoAnterior={() => campo(c, anterior(s))}
                   aoTrocar={() => {
                     const r = trocar(s, pool(c));
-                    if (r.semOpcao) setAviso("Sem mais opções prontas. Use ✨ IA ou edite.");
+                    if (r.semOpcao) setAviso("Sem mais opções prontas. Use Reescrever com o Staffy ou edite.");
                     else campo(c, r.slot, r.evento);
                   }}
                   aoEditar={(t) => {
@@ -316,7 +304,9 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
               );
             })}
 
-            <div className="rev-acoes">
+            <fieldset className="rev-campo rev-postar" aria-label="Postar">
+              <b>Postar</b>
+              <div className="rev-acoes">
               {v.temArquivo ? (
                 <button type="button" className="cs-btn cs-btn-secondary" onClick={() => void salvar()}>
                   Salvar no iPhone
@@ -325,11 +315,10 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
               <button type="button" className="cs-btn cs-btn-secondary" onClick={() => void copiar(copiarLegenda(v))}>
                 Copiar legenda + hashtags
               </button>
-            </div>
+              </div>
+            </fieldset>
 
             {v.status === "reprovado" ? <p className="rev-reprovado">Reprovado: {v.motivo}</p> : null}
-
-            {podeEditar ? <Decisao key={v.id} videoId={v.id} status={v.status} aoRevisar={revisar} aoAviso={setAviso} /> : null}
           </div>
         </article>
       ) : (
@@ -338,10 +327,10 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
 
       <div className="rev-acoes rev-navegar">
         <button type="button" className="cs-btn cs-btn-secondary" disabled={idx === 0} onClick={() => irPara(idx - 1)}>
-          ◀ Vídeo anterior
+          Vídeo anterior
         </button>
         <button type="button" className="cs-btn cs-btn-secondary" disabled={idx >= videos.length - 1} onClick={() => irPara(idx + 1)}>
-          Próximo vídeo ▶
+          Próximo vídeo
         </button>
       </div>
 
@@ -361,7 +350,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
       {revisando ? (
         <Button
           size="auto"
-          variant="primary"
+          variant="secondary"
           block
           disabled={ocupado}
           onClick={() =>
@@ -381,7 +370,10 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
       ) : null}
       {st === "validado" ? <p className="body">Revisão concluída. Os aprovados estão na aba Vídeos, prontos para postar.</p> : null}
 
-      {aviso ? <Toast tone="info" message={aviso} onClose={() => setAviso(null)} /> : null}
+      <div className="rev-rodape">
+        {aviso ? <Toast tone="info" message={aviso} onClose={() => setAviso(null)} /> : null}
+        {v && podeEditar ? <Decisao key={v.id} videoId={v.id} status={v.status} aoRevisar={revisar} aoAviso={setAviso} /> : null}
+      </div>
     </section>
   );
 }

@@ -20,6 +20,10 @@ beforeEach(() => {
 });
 
 describe("FormAvulso", () => {
+  it("avulso sem a opção de curtos", () => {
+    render(<FormAvulso produtos={[{ id: P, nome: "Blusa" }]} />);
+    expect(screen.queryByText(/curtos/)).not.toBeInTheDocument();
+  });
   it("sem produto exige o nome", async () => {
     render(<FormAvulso produtos={[{ id: P, nome: "Blusa" }]} />);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Produto" }), "");

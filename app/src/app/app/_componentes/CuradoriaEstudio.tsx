@@ -36,17 +36,12 @@ export function CuradoriaEstudio({ resumos, nomes, podeEditar }: { resumos: Resu
   return (
     <Card>
       <div className="hoje-sec">
-        <h2 className="h3">Curadoria</h2>
+        <h2 className="h3">Suas gravações</h2>
       </div>
-      <ul className="curadoria-faixa" aria-label="Por etapa">
-        {ETAPAS.filter((e) => e !== "finalizado").map((e) => (
-          <li key={e}>{`${ROTULO_ETAPA[e]} · ${contagem[e]}`}</li>
-        ))}
-      </ul>
       <div className="produtos-filtros curadoria-filtros" role="group" aria-label="Filtrar curadoria">
         {FILTROS_CURADORIA.map((f) => (
           <button key={f.id} type="button" className="produtos-filtro" aria-pressed={filtro === f.id} onClick={() => escolher(f.id)}>
-            {f.rotulo}
+            {(ETAPAS as readonly string[]).includes(f.id) ? `${f.rotulo} · ${contagem[f.id as keyof typeof contagem]}` : f.rotulo}
           </button>
         ))}
       </div>

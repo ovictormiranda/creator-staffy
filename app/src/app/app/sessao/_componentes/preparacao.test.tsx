@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { curadoriaExemplo, roteiroExemplo } from "@/lib/preparacao/__dourado__/fixtures";
@@ -18,6 +18,23 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ updated_at: "v1" }), { status: 200 })));
 });
 
+describe("17: Salvo some (S4)", () => {
+  it("salvo some depois de 2 s", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      montar(sessao());
+      const st = document.querySelector(".prep-salvo")!;
+      expect(st.textContent).toBe("Salvo");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2100);
+      });
+      expect(document.querySelector(".prep-salvo")!.textContent).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("Preparacao", () => {
   it("sessão nova mostra o plano pronto e Começar a gravar", () => {
     montar(sessao());
@@ -25,7 +42,7 @@ describe("Preparacao", () => {
     expect(screen.getByText("30 vídeos")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Começar a gravar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mudar o plano" })).toBeInTheDocument();
-    expect(screen.getByText(/Curadoria 1:0\d/)).toBeInTheDocument();
+    expect(screen.queryByText(/Curadoria \d+:\d\d/)).toBeNull(); // 17 (S2): sem relógio no roteiro
     expect(screen.getByText("★ curadoria profunda")).toBeInTheDocument();
   });
 
@@ -54,7 +71,7 @@ describe("Preparacao", () => {
     const u = userEvent.setup();
     montar(sessao({ cen: 2, modo: "mesmo" }));
     await u.click(screen.getByRole("button", { name: "Começar a gravar" }));
-    expect(screen.getByRole("heading", { name: /Curadoria concluída em \d+:\d\d/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Curadoria pronta" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Como você vai gravar?" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Voltar e ajustar" }));
     expect(screen.getByRole("button", { name: "Começar a gravar" })).toBeInTheDocument();
@@ -78,7 +95,7 @@ describe("Preparacao", () => {
 
   it("sessão já pronta abre em Curadoria concluída", () => {
     montar(sessao({ cen: 2, status: "pronto", prep_fim: Date.now() }));
-    expect(screen.getByRole("heading", { name: /Curadoria concluída/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Curadoria pronta" })).toBeInTheDocument();
   });
 });
 

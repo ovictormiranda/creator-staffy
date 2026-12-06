@@ -94,14 +94,23 @@ describe("11: fotos do produto", () => {
   });
 });
 
+describe("17: botões do produto com contorno (C1)", () => {
+  it("ações do produto não são ghost", () => {
+    render(<PaginaProduto {...props({ fotos: 1 })} />);
+    expect(screen.getByRole("button", { name: "Editar" })).toHaveClass("cs-btn-secondary");
+    expect(screen.getByText("Adicionar foto").closest("label")).toHaveClass("cs-btn-secondary");
+    expect(screen.getByRole("link", { name: "Textos" })).toHaveClass("cs-btn-secondary");
+  });
+});
+
 describe("página do produto", () => {
   beforeEach(() => (refresh.mockClear(), vi.unstubAllGlobals()));
   it("cabeçalho, marcas, placar e faixa da etapa", () => {
     render(<PaginaProduto {...props()} />);
     expect(screen.getByRole("heading", { name: "Regata" })).toBeInTheDocument();
     expect(screen.getByText("Moda · desde 20/11")).toBeInTheDocument();
-    expect(screen.getByText("✓ Tenho")).toBeInTheDocument();
-    expect(screen.getByText("✓ Gravado")).toBeInTheDocument();
+    expect(screen.queryByText("✓ Tenho")).toBeNull();
+    expect(screen.getByText("Gravado")).toBeInTheDocument();
     expect(
       screen.getByText(
         "30 produzidos · 28 aprovados · 25 postados · faltam postar 3",
@@ -150,7 +159,7 @@ describe("página do produto", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Abrir" })).toBeNull();
   });
-  it("falhou: Tentar de novo com a IA chama a rota e atualiza; Fazer eu mesma também", async () => {
+  it("falhou: o Staffy pede ajuda; Pedir para ele tentar de novo chama a rota; Ajudar agora cria manualmente", async () => {
     const fetch = vi.fn(
       async () => new Response(JSON.stringify({ ok: true }), { status: 202 }),
     );
@@ -170,8 +179,10 @@ describe("página do produto", () => {
         })}
       />,
     );
+    expect(screen.getByText("Seu Staffy não conseguiu criar a curadoria sozinho e pede sua ajuda.")).toBeInTheDocument();
+    expect(screen.getByText("Está ocupada? Ele tenta de novo sozinho. Pode agora? Crie com ele.")).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("button", { name: "Tentar de novo com a IA" }),
+      screen.getByRole("button", { name: "Pedir para ele tentar de novo" }),
     );
     expect(fetch).toHaveBeenCalledWith(
       "/api/produtos/curadoria",
@@ -182,7 +193,7 @@ describe("página do produto", () => {
     );
     expect(refresh).toHaveBeenCalled();
     await userEvent.click(
-      screen.getByRole("button", { name: "Fazer eu mesma" }),
+      screen.getByRole("button", { name: "Ajudar agora" }),
     );
     expect(fetch).toHaveBeenLastCalledWith(
       "/api/produtos/curadoria",
@@ -235,7 +246,7 @@ describe("página do produto", () => {
     );
     expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Tentar de novo com a IA" }),
+      screen.queryByRole("button", { name: "Pedir para ele tentar de novo" }),
     ).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Mandar para edição" }),

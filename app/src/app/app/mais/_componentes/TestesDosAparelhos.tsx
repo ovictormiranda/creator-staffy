@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Card, Chip } from "@/design-system";
 import { ESTADO_LEGIVEL } from "@/lib/aparelho/capacidades";
 import type { TesteListado } from "@/lib/aparelho/lista";
@@ -25,12 +26,22 @@ function Detalhe({ r }: { r: Resultado }) {
   );
 }
 
-/** Mais, só para o operador: o teste mais recente de cada pessoa em cada aparelho, da creator em uso. */
-export function TestesDosAparelhos({ testes }: { testes: TesteListado[] }) {
+/**
+ * Mais: um card só para o teste do aparelho. Todos veem o botão; o operador vê embaixo o teste mais recente de cada
+ * pessoa em cada aparelho, da creator em uso (testes = null para quem não é operador).
+ */
+export function TestesDosAparelhos({ testes }: { testes: TesteListado[] | null }) {
   return (
     <Card>
-      <h2 className="h3">Testes dos aparelhos</h2>
-      {testes.length === 0 ? (
+      <h2 className="h3">Testar meu aparelho</h2>
+      <p className="body-sm" style={{ color: "var(--text-2)", margin: "var(--space-2) 0 var(--space-3)" }}>
+        Veja como este celular grava pelo app: câmera, gravação e a janelinha flutuante.
+      </p>
+      <Link href="/app/mais/aparelho" className="cs-btn cs-btn-secondary">
+        Testar meu aparelho
+      </Link>
+      {testes === null ? null : <h3 className="body-sm" style={{ fontWeight: 600, marginTop: "var(--space-4)" }}>Últimos testes</h3>}
+      {testes === null ? null : testes.length === 0 ? (
         <p className="body-sm" style={{ color: "var(--muted)", marginTop: "var(--space-2)" }}>Ninguém testou o aparelho ainda.</p>
       ) : (
         <ul className="testes-aparelhos">

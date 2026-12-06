@@ -15,7 +15,7 @@
 .hoje-cabecalho .h1 b { font-weight: 700; }
 .hoje-frase {
   justify-self: start; max-width: 100%; border: 0; background: none; padding: 0; text-align: left; cursor: pointer;
-  font: 400 15px/22px var(--font-sans); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 400 15px/22px var(--font-sans); color: var(--text-2);
 }
 @media (hover: hover) { .hoje-frase:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
 .hoje-frase:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
@@ -72,7 +72,8 @@
 .ag-topo .h1 { margin: 0; }
 .ag-controles { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .ag-navegar { display: flex; gap: var(--space-2); align-items: center; flex-wrap: nowrap; }
-.ag-legenda { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.ag-legenda { display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: 12px; }
+.ag-legenda s { opacity: 0.7; }
 .ag-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 .ag-gravacao { background: var(--ink); color: var(--paper); }
 .ag-live { background: var(--violet-100); color: var(--ink); }
@@ -98,6 +99,7 @@
 .ag-horas span { transform: translateY(-6px); }
 .ag-coluna { position: relative; border-left: 1px solid var(--line); cursor: copy; background: repeating-linear-gradient(to bottom, transparent 0 47px, var(--line) 47px 48px); }
 .ag-coluna .ag-bloco { position: absolute; left: 3px; right: 3px; }
+@media (max-width: 1199px), (pointer: coarse) { .ag-coluna .ag-bloco { min-height: var(--touch-target); } }
 .ag-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
 .ag-mes-dia { display: grid; align-content: start; gap: 2px; min-height: 96px; padding: 4px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 .ag-mes-dia .ag-bloco { white-space: nowrap; text-overflow: ellipsis; }
@@ -164,12 +166,20 @@
 .prod-novo-botoes .cs-btn { height: auto; min-height: var(--touch-target); white-space: normal; padding-block: 10px; }
 
 /* 09: faixa da etapa, filtros em pílulas e a caixa da Curadoria do Estúdio */
-.faixa-etapa { list-style: none; display: flex; gap: 6px; padding: 0; margin: var(--space-2) 0 var(--space-3); flex-wrap: wrap; }
-.faixa-etapa li { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-.faixa-etapa li.feita { color: inherit; }
-.faixa-etapa li.atual { background: var(--ink); color: var(--paper, #fff); border-color: var(--ink); }
+/* 17 (P2): etapas como passos (ponto + nome + linha), sem cara de botão */
+.faixa-etapa { list-style: none; display: flex; align-items: center; gap: 0; padding: 0; margin: var(--space-2) 0 var(--space-3); flex-wrap: wrap; row-gap: 6px; }
+.faixa-etapa li { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.faixa-etapa li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fill-subtle); border: 1px solid var(--line); }
+.faixa-etapa li:not(:last-child) { margin-right: 6px; }
+.faixa-etapa li:not(:last-child)::after { content: ""; width: 14px; height: 1px; background: var(--line); margin-left: 6px; }
+.faixa-etapa li.feita { color: var(--text-2); }
+.faixa-etapa li.feita::before { background: var(--ink); border-color: var(--ink); }
+.faixa-etapa li.atual { color: var(--ink); font-weight: 700; }
+.faixa-etapa li.atual::before { background: var(--acid); border-color: var(--ink); }
 .produtos-filtros { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-2); scrollbar-width: none; }
 .produtos-filtro { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: inherit; }
+/* 17 (C2): alvo de toque de 44 px no celular e no iPad */
+@media (max-width: 1199px), (pointer: coarse) { .produtos-filtro { min-height: var(--touch-target); padding: 10px 14px; } }
 .produtos-filtro[aria-pressed="true"] { background: var(--ink); color: var(--paper, #fff); border-color: var(--ink); }
 .curadoria-faixa { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; padding: 0; margin: 0 0 var(--space-2); }
 .curadoria-faixa li { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--fill-subtle); }

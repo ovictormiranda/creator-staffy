@@ -43,7 +43,7 @@ export function FotosProduto({ produtoId, fotos, podeEditar, falharam }: { produ
         </p>
       ) : null}
       {podeEditar && fotos < MAX_FOTOS ? (
-        <label className="cs-btn cs-btn-ghost cs-btn-auto">
+        <label className="cs-btn cs-btn-secondary cs-btn-auto">
           {enviando ? "Enviando…" : "Adicionar foto"}
           <input type="file" accept="image/*" aria-label="Adicionar foto" disabled={enviando} hidden onChange={(e) => (void enviar(e.target.files?.[0]), (e.target.value = ""))} />
         </label>

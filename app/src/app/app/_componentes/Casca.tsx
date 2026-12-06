@@ -16,6 +16,7 @@ const SECOES: { valor: Secao; rotulo: string; icone: IconName; rota: string }[] 
 
 export function secaoAtiva(rota: string): Secao {
   if (rota === "/app/videos" || rota.startsWith("/app/videos/")) return "videos"; // endereço antigo do Acervo
+  if (rota === "/app/espaco" || rota.startsWith("/app/espaco/")) return "mais"; // Liberar espaço mora no Mais
   return SECOES.slice(1).find((s) => rota === s.rota || rota.startsWith(`${s.rota}/`))?.valor ?? "estudio";
 }
 

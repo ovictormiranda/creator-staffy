@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ActionBar } from "@/design-system";
 import type { VideoRev } from "@/lib/revisao/regras";
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   aoAviso(texto: string): void;
 }
 
-/** Aprovar ✓ / Reprovar ✗ (com motivo obrigatório) / Voltar para pendente. */
+/** Barra fixa embaixo: Reprovar · Aprovar (principal por último); motivo obrigatório; Voltar para pendente. */
 export function Decisao({ videoId, status, aoRevisar, aoAviso }: Props) {
   const [reprovando, setReprovando] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -52,14 +53,14 @@ export function Decisao({ videoId, status, aoRevisar, aoAviso }: Props) {
     );
   }
   return (
-    <div className="rev-acoes rev-decisao">
+    <ActionBar className="rev-barra">
       {status === "pendente" ? (
         <>
-          <button type="button" className="cs-btn cs-btn-primary" onClick={() => aoRevisar("aprovado")}>
-            Aprovar ✓
-          </button>
           <button type="button" className="cs-btn cs-btn-secondary rev-ruim" onClick={() => setReprovando(true)}>
-            Reprovar ✗
+            Reprovar
+          </button>
+          <button type="button" className="cs-btn cs-btn-primary" onClick={() => aoRevisar("aprovado")}>
+            Aprovar
           </button>
         </>
       ) : (
@@ -67,6 +68,6 @@ export function Decisao({ videoId, status, aoRevisar, aoAviso }: Props) {
           Voltar para pendente
         </button>
       )}
-    </div>
+    </ActionBar>
   );
 }

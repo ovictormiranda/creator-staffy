@@ -58,16 +58,16 @@ describe("Revisao", () => {
   it("aprovar salva e pula para o próximo pendente", async () => {
     const u = userEvent.setup();
     montar("validando", [video(1), video(2, { status: "aprovado" }), video(3)]);
-    expect(screen.getByText("Vídeo 1/3")).toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Aprovar ✓" }));
+    expect(screen.getByText("Vídeo 1 de 3")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Aprovar" }));
     expect(cliente.salvarRevisao).toHaveBeenCalledWith("v1", "aprovado", expect.any(Number), undefined);
-    expect(screen.getByText("Vídeo 3/3")).toBeInTheDocument();
+    expect(screen.getByText("Vídeo 3 de 3")).toBeInTheDocument();
   });
 
   it("reprovar sem motivo não salva; com motivo salva", async () => {
     const u = userEvent.setup();
     montar();
-    await u.click(screen.getByRole("button", { name: "Reprovar ✗" }));
+    await u.click(screen.getByRole("button", { name: "Reprovar" }));
     await u.click(screen.getByRole("button", { name: "Confirmar reprovação" }));
     expect(cliente.salvarRevisao).not.toHaveBeenCalled();
     expect(screen.getByText(/Escreve o motivo/)).toBeInTheDocument();
@@ -80,11 +80,11 @@ describe("Revisao", () => {
     const u = userEvent.setup();
     montar();
     const headline = screen.getByRole("group", { name: "Headline" });
-    await u.click(within(headline).getByRole("button", { name: "Trocar ▶" }));
+    await u.click(within(headline).getByRole("button", { name: "Outra versão" }));
     expect(within(headline).getByText("Gira demais")).toBeInTheDocument();
     expect(within(headline).getByText("versão 2/2")).toBeInTheDocument();
     expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "headline", { hist: ["Saia linda", "Gira demais"], i: 1, alts: ["Gira demais"] }, { acao: "trocar", antes: "Saia linda", depois: "Gira demais" });
-    await u.click(within(headline).getByRole("button", { name: "◀" }));
+    await u.click(within(headline).getByRole("button", { name: "Anterior" }));
     expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "headline", { hist: ["Saia linda", "Gira demais"], i: 0, alts: ["Gira demais"] }, undefined);
     await u.click(within(headline).getByRole("button", { name: "Editar" }));
     const campo = within(headline).getByRole("textbox");
@@ -94,23 +94,23 @@ describe("Revisao", () => {
     expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "headline", { hist: ["Saia linda", "Saia que gira"], i: 1, alts: ["Gira demais"] }, { acao: "editar", antes: "Saia linda", depois: "Saia que gira" });
   });
 
-  it("✨ IA adiciona uma versão", async () => {
+  it("Reescrever com o Staffy adiciona uma versão", async () => {
     const u = userEvent.setup();
     montar();
     const legenda = screen.getByRole("group", { name: "Legenda" });
-    await u.click(within(legenda).getByRole("button", { name: "✨ IA" }));
+    await u.click(within(legenda).getByRole("button", { name: "Reescrever com o Staffy" }));
     expect(cliente.pedirIA).toHaveBeenCalledWith("v1", "legenda");
     expect(await within(legenda).findByText("Gira e balança 💃")).toBeInTheDocument();
     expect(cliente.salvarTextos).toHaveBeenLastCalledWith("v1", "legenda", { hist: ["Vem ver", "Gira e balança 💃"], i: 1 }, { acao: "ia", antes: "Vem ver", depois: "Gira e balança 💃" });
   });
 
-  it("✨ IA que chega depois de uma edição não apaga a edição", async () => {
+  it("Reescrever com o Staffy que chega depois de uma edição não apaga a edição", async () => {
     const u = userEvent.setup();
     let soltar: (t: string) => void = () => {};
     cliente.pedirIA.mockImplementationOnce(() => new Promise<string>((r) => (soltar = r)));
     montar();
     const legenda = screen.getByRole("group", { name: "Legenda" });
-    await u.click(within(legenda).getByRole("button", { name: "✨ IA" }));
+    await u.click(within(legenda).getByRole("button", { name: "Reescrever com o Staffy" }));
     await u.click(within(legenda).getByRole("button", { name: "Editar" }));
     await u.clear(within(legenda).getByRole("textbox"));
     await u.type(within(legenda).getByRole("textbox"), "Minha");
@@ -123,9 +123,9 @@ describe("Revisao", () => {
     const u = userEvent.setup();
     cliente.salvarRevisao.mockRejectedValueOnce(Object.assign(new Error("x"), { status: 400 }));
     montar();
-    await u.click(screen.getByRole("button", { name: "Aprovar ✓" }));
+    await u.click(screen.getByRole("button", { name: "Aprovar" }));
     expect(await screen.findByText(/não foi aceita/)).toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Aprovar ✓" }));
+    await u.click(screen.getByRole("button", { name: "Aprovar" }));
     expect(cliente.salvarRevisao).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(/não salvo/)).not.toBeInTheDocument();
   });
@@ -143,7 +143,7 @@ describe("Revisao", () => {
     const u = userEvent.setup();
     cliente.salvarRevisao.mockRejectedValueOnce(new Error("rede"));
     montar();
-    await u.click(screen.getByRole("button", { name: "Aprovar ✓" }));
+    await u.click(screen.getByRole("button", { name: "Aprovar" }));
     expect(await screen.findByText(/não salvo/)).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(cliente.salvarRevisao).toHaveBeenCalledTimes(2);
@@ -179,9 +179,69 @@ describe("Revisao", () => {
 
   it("mentora só vê", () => {
     montar("validando", [video(1)], false);
-    expect(screen.queryByRole("button", { name: "Aprovar ✓" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Aprovar" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copiar legenda + hashtags" })).toBeInTheDocument();
+  });
+
+  it("revisão: barra fixa e conteúdo com respiro embaixo", () => {
+    const { container } = render(<Revisao sessao={sessao("validando")} videos={[video(1), video(2)]} podeEditar aoMudarEtapa={vi.fn()} />);
+    const barra = container.querySelector(".cs-actionbar.rev-barra")!;
+    expect(barra).not.toBeNull();
+    const botoes = within(barra as HTMLElement).getAllByRole("button").map((b) => b.textContent);
+    expect(botoes).toEqual(["Reprovar", "Aprovar"]);
+    const rodape = container.querySelector("section.rev > .rev-rodape")!;
+    expect(rodape.contains(barra)).toBe(true);
+    expect(container.querySelector("section.rev")!.lastElementChild).toBe(rodape);
+  });
+
+  it("reprovar abre o motivo dentro do rodapé fixo", async () => {
+    const u = userEvent.setup();
+    montar();
+    await u.click(screen.getByRole("button", { name: "Reprovar" }));
+    const motivo = screen.getByLabelText("Motivo da reprovação");
+    expect(motivo.closest(".rev-rodape")).not.toBeNull();
+    expect(motivo).toHaveFocus();
+  });
+
+  it("aviso aparece junto da barra fixa", async () => {
+    const u = userEvent.setup();
+    montar("validando", [video(1, { textos: { headline: { hist: ["Saia linda"], i: 0, alts: [] }, legenda: slot("Vem ver"), hashtags: slot("#saia") } })]);
+    await u.click(within(screen.getByRole("group", { name: "Headline" })).getByRole("button", { name: "Outra versão" }));
+    expect(screen.getByText(/Sem mais opções prontas/).closest(".rev-rodape")).not.toBeNull();
+  });
+
+  it("bolinhas: seletor Vídeo 3 de 22", async () => {
+    const u = userEvent.setup();
+    const muitos = Array.from({ length: 22 }, (_, i) => video(i + 1));
+    montar("validando", muitos);
+    const nav = screen.getByRole("navigation", { name: "Vídeos da sessão" });
+    expect(nav).toHaveClass("rev-bolinhas");
+    await u.click(within(nav).getByRole("button", { name: "Vídeo 3" }));
+    expect(screen.getByText("Vídeo 3 de 22")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Próximo vídeo" }));
+    expect(screen.getByText("Vídeo 4 de 22")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Vídeo anterior" }));
+    expect(screen.getByText("Vídeo 3 de 22")).toBeInTheDocument();
+  });
+
+  it("textos sem símbolo nem emoji", () => {
+    const { container } = render(<Revisao sessao={sessao("validando")} videos={[video(1, { status: "aprovado" }), video(2)]} podeEditar aoMudarEtapa={vi.fn()} />);
+    const textos = Array.from(container.querySelectorAll("button")).map((b) => b.textContent ?? "").join(" ") + " " + container.textContent;
+    expect(textos).not.toMatch(/[◀▶✓✗✨✎]/u);
+  });
+
+  it("Concluir revisão com contorno: o único botão escuro é Aprovar", () => {
+    montar();
+    expect(screen.getByRole("button", { name: "Concluir revisão" })).toHaveClass("cs-btn-secondary");
+    expect(screen.getByRole("button", { name: "Aprovar" })).toHaveClass("cs-btn-primary");
+  });
+
+  it("bloco Postar com salvar e copiar", () => {
+    montar();
+    const postar = screen.getByRole("group", { name: "Postar" });
+    expect(within(postar).getByRole("button", { name: "Salvar no iPhone" })).toBeInTheDocument();
+    expect(within(postar).getByRole("button", { name: "Copiar legenda + hashtags" })).toBeInTheDocument();
   });
 
   it("Salvar no iPhone chama o menu do aparelho", async () => {

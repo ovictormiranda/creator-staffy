@@ -42,7 +42,7 @@ describe("montarLista", () => {
     expect(x).toMatchObject({
       etapa: "sem_curadoria",
       selo: "Sem curadoria",
-      resumo: "tenho o produto",
+      resumo: "sem curadoria ainda",
       fotoUrl: null,
     });
   });
@@ -69,7 +69,7 @@ describe("montarLista", () => {
       { p1: "v9" },
     );
     expect(x.selo).toBe("Finalizado · faltam postar 3");
-    expect(x.resumo).toBe("03/12 · 30 · 28 aprov. · 25 post. · faltam 3");
+    expect(x.resumo).toBe("03/12 · 30 vídeos · faltam postar 3");
     expect(x.fotoUrl).toBe("/api/media/foto/f1");
   });
   it("para revisar mostra a contagem; sem foto usa a capa", () => {

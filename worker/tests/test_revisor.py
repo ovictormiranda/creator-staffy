@@ -152,7 +152,7 @@ def test_revisar_lista_sem_claude_segue_com_a_original():
             raise ErroIA("x")
 
     out, avisos = revisar_lista(lista(), {"b1": []}, DUR, lambda: [], IAErro(), lambda *a: "")
-    assert out == lista() and avisos == ["revisor indisponível: lista original"]
+    assert out == lista() and avisos == ["revisor indisponível (x): lista original"]
 
 
 def test_revisar_lista_aplica_a_revisao():
@@ -179,3 +179,28 @@ def test_incluir_que_sobrepoe_item_existente_e_ignorado():
     r = rev(incluir=[{"fonte": "b1", "s": 11, "e": 14, "tipo": "M", "canto": "A", "texto": "Tecido"}])
     novos, avisos = aplicar_revisao(lista(), r, DUR, lambda *a: "")
     assert len(novos) == 5 and avisos and "sobrepõe" in avisos[0]
+
+
+def test_revisor_indisponivel_diz_o_motivo():
+    from staffy_worker.revisor import revisar_lista
+
+    class IAErro:
+        def json(self, *a, **k):
+            raise ErroIA("resposta fora do formato Revisao: JSONDecodeError (resposta cortada: max_tokens)")
+
+    _, avisos = revisar_lista(lista(), {"b1": []}, DUR, lambda: [], IAErro(), lambda *a: "")
+    assert "max_tokens" in avisos[0]
+
+
+@pytest.mark.parametrize("n,esperado", [(10, 4000), (100, 6000), (400, 16000)])
+def test_revisor_pede_folga_de_tokens(n, esperado):
+    pedidos = []
+
+    class IAFalsa:
+        def json(self, p, esquema, imagens=None, max_tokens=800, validar=None):
+            pedidos.append(max_tokens)
+            return esquema()
+
+    fs = [{"fonte": "b1", "s": k, "e": k + 1, "texto": "x", "em_item": None} for k in range(n)]
+    revisar_itens(IAFalsa(), lista(), fs, [])
+    assert pedidos == [esperado]

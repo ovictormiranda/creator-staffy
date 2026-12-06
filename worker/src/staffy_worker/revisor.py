@@ -126,7 +126,10 @@ def revisar_itens(ia, itens: list[Item], frases: list[dict], folhas: list[Path])
     li = "\n".join(f"{x.i} {x.tipo} {x.canto} {x.fonte} {x.s:.2f}-{x.e:.2f} {x.texto}" for x in itens)
     fr = "\n".join(f"{f['fonte']} {f['s']:.2f}-{f['e']:.2f} em_item={f['em_item']} {f['texto']}" for f in frases)
     return ia.json(
-        PROMPT.format(itens=li, frases=fr), Revisao, imagens=folhas or None, max_tokens=max(2000, 30 * len(frases))
+        PROMPT.format(itens=li, frases=fr),
+        Revisao,
+        imagens=folhas or None,
+        max_tokens=min(16000, max(4000, 60 * len(frases))),  # 15: limite não é cobrado; resposta cortada derrubava
     )
 
 
@@ -226,6 +229,6 @@ def revisar_lista(
     fs = frases([w for ws in palavras.values() for w in ws], itens)
     try:
         rev = revisar_itens(ia, itens, fs, folhas())
-    except ErroIA:
-        return itens, ["revisor indisponível: lista original"]
+    except ErroIA as e:
+        return itens, [f"revisor indisponível ({e}): lista original"]
     return aplicar_revisao(itens, rev, duracoes, retranscrever_fn)

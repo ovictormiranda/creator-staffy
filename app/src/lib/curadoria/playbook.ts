@@ -27,13 +27,17 @@ export const CLICHES = [
 ] as const;
 
 const chave = (t: string) => normalizarFrase(t).replace(/\s*\/\s*/g, "/");
-const primeira = (t: string) => chave(t).split(/[^a-z0-9]+/).find((w) => w.length >= 3) ?? "";
+const VAZIAS = new Set(["de", "com", "pra", "para", "que"]);
+const palavrasDe = (t: string) => chave(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !VAZIAS.has(w));
 
-/** Tipo do playbook para a grafia que a IA (ou a planilha) usou; desconhecido volta aparado. */
+/** Tipo do playbook para a grafia que a IA (ou a planilha) usou ("Dupe", "Preço", "ancora de preço"…); desconhecido volta aparado. */
 export function tipoDoPlaybook(t: string): string {
   const k = chave(t);
-  const p = primeira(t);
-  const achado = TIPOS.find((x) => chave(x.nome) === k) ?? TIPOS.find((x) => p && primeira(x.nome) === p);
+  const p = palavrasDe(t)[0];
+  const achado =
+    TIPOS.find((x) => chave(x.nome) === k) ??
+    TIPOS.find((x) => p && palavrasDe(x.nome)[0] === p) ??
+    TIPOS.find((x) => p && palavrasDe(x.nome).includes(p));
   return achado ? achado.nome : t.trim();
 }
 

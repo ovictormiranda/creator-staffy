@@ -62,6 +62,20 @@ describe("prompts (18)", () => {
     const r = respostaRedator.parse({ angulos: ["a"], ganchos: [{ tipo: "X", texto: " Oi ", headline: "H", acao: "A", base: 0 }, { tipo: "Y", texto: "  " }], modulos: ["Tecido: \"x\""], ctas: ["c"] });
     expect(r.ganchos).toEqual([{ tipo: "X", texto: "Oi", headline: "H", acao: "A", base: 0 }]);
   });
+  it("C1: campos null não derrubam a resposta nem descartam o gancho", () => {
+    const r = respostaRedator.parse({ nome: null, substantivo: null, contexto: null, angulos: null, ganchos: [{ tipo: "X", texto: "Oi", headline: null, acao: null, base: null }], modulos: ["m"], ctas: ["c"] });
+    expect(r.ganchos).toEqual([{ tipo: "X", texto: "Oi", headline: "", acao: "" }]);
+    expect(r.angulos).toEqual([]);
+  });
+  it("C1/I1: os modelos de JSON não sugerem base em todo gancho nem texto (opcional)", () => {
+    expect(promptRedator(base)).not.toContain('"base":0');
+    const c = promptCritico({ nome: "R", angulos: [], ganchos: [], historico: [] });
+    expect(c).not.toContain("(opcional)");
+  });
+  it("I1: crítico com texto null, vazio ou '(opcional)' mantém a nota e não troca o texto", () => {
+    const r = respostaCritico.parse({ ganchos: [{ i: 0, nota: 9, texto: null, headline: "" }, { i: 1, nota: 8, texto: "(opcional)", headline: "(opcional)" }] });
+    expect(r.ganchos).toEqual([{ i: 0, nota: 9 }, { i: 1, nota: 8 }]);
+  });
   it("respostaCritico aceita i/nota e ignora campos extras", () => {
     const r = respostaCritico.parse({ ganchos: [{ i: 2, nota: 9, texto: "afiado", porque: "x" }], extra: 1 });
     expect(r.ganchos[0]).toEqual({ i: 2, nota: 9, texto: "afiado" });

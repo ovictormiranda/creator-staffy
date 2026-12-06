@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { curadoria, roteiroAtual } from "@/lib/preparacao/consultas";
+import { curadoriaParaCliente } from "@/lib/preparacao/cliente";
 import { juntar } from "@/lib/preparacao/sessao";
 import { detalhesDaSessao } from "@/lib/acervo/consultas";
 import { jobDaSessao } from "@/lib/jobs/consultas";
@@ -61,7 +62,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   return (
     <Preparacao
       inicial={{ sessao, updatedAt: linha.updated_at }}
-      ctx={{ roteiro, curadoria: cur }}
+      ctx={{ roteiro, curadoria: curadoriaParaCliente(cur) }}
       produto={{ nome: String(sessao.produto_nome || produto?.nome || roteiro.nome), fotoUrl: typeof foto === "string" ? `/api/media/capa/${foto}` : null, curadoria: !!produto?.curadoria_profunda }}
       podeEditar={creator.papel !== "mentora"}
       videos={rev.videos}

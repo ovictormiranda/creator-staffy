@@ -15,6 +15,11 @@ describe("playbook (18)", () => {
     expect(tipoDoPlaybook("Dor")).toBe("Dor/corpo específico");
     expect(tipoDoPlaybook("  comparação / DUPE ")).toBe("Comparação/dupe");
     expect(tipoDoPlaybook("xyz")).toBe("xyz");
+    expect(tipoDoPlaybook("Dupe")).toBe("Comparação/dupe");
+    expect(tipoDoPlaybook("Choque de preço")).toBe("Âncora/choque de preço");
+    expect(tipoDoPlaybook("Desejo")).toBe("Demonstração/desejo");
+    expect(tipoDoPlaybook("Objeção")).toBe("Quebra de objeção");
+    expect(tipoDoPlaybook("Preço")).toBe("Âncora/choque de preço");
   });
   it("textoPlaybook tem os 11 tipos e os clichês", () => {
     const t = textoPlaybook();

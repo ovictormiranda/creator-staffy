@@ -61,7 +61,8 @@ export function promptRedator(e: EntradaRedator): string {
     ...(temTamanhos(e.nicho) ? ["Os módulos são atributos do produto; NÃO inclua tamanhos (o app adiciona)."] : []),
     "",
     "Responda só com JSON, sem texto em volta:",
-    '{"nome":"nome curto do produto","substantivo":"como ela chama o produto na fala, ex: essa regata","angulos":["…"],"contexto":["3 a 4 dicas curtas do que funciona para este produto"],"ganchos":[{"tipo":"nome do tipo do playbook","texto":"fala","headline":"capa","acao":"ação no 1º segundo","base":0}],"modulos":["Atributo: \\"fala\\""],"ctas":["…"]}',
+    '{"nome":"nome curto do produto","substantivo":"como ela chama o produto na fala, ex: essa regata","angulos":["…"],"contexto":["3 a 4 dicas curtas do que funciona para este produto"],"ganchos":[{"tipo":"nome do tipo do playbook","texto":"fala","headline":"capa","acao":"ação no 1º segundo"}],"modulos":["Atributo: \\"fala\\""],"ctas":["…"]}',
+    'Só nos ganchos adaptados de um exemplo acrescente "base" com o número do exemplo; nos outros, não escreva "base".',
   ].join("\n");
 }
 
@@ -81,13 +82,13 @@ export function promptCritico(e: { nome: string; angulos: string[]; ganchos: Can
     "4. É verdadeiro: nada inventado (preço, desconto, resultado, estoque), sem citar marca, sem promessa de saúde ou corpo.",
     "5. Soa como ela falando com uma amiga, sem clichê.",
     "Gancho que repete ou parafraseia uma frase da lista abaixo leva nota 1.",
-    "Você pode afiar a fala ou a headline de um gancho (mais curta, mais concreta) sem mudar o tipo nem a ideia; só mande texto/headline quando mudar algo.",
+    'Você pode afiar a fala ou a headline de um gancho (mais curta, mais concreta) sem mudar o tipo nem a ideia: nesse caso inclua "texto" e/ou "headline" com a versão nova; se não mudar, não inclua.',
     ...(historico ? ["", "Frases que ela já recebeu em outros produtos:", historico] : []),
     "",
     "Ganchos (índice | tipo | fala | headline | ação):",
     lista,
     "",
-    'Responda só com JSON, com TODOS os ganchos, do mais forte para o mais fraco: {"ganchos":[{"i":0,"nota":9,"texto":"(opcional)","headline":"(opcional)"}]}',
+    'Responda só com JSON, com TODOS os ganchos, do mais forte para o mais fraco: {"ganchos":[{"i":0,"nota":9}]}',
   ].join("\n");
 }
 
@@ -123,37 +124,44 @@ export function promptGanchoUnico(e: {
 }
 
 const texto = z.string().trim();
+/** null e ausente valem o mesmo (modelos mandam null em campo vazio). */
+const semNulo = <T extends z.ZodTypeAny>(s: T) => z.preprocess((v) => (v === null ? undefined : v), s);
 const gancho = z.object({
-  tipo: texto.default(""),
+  tipo: semNulo(texto.default("")),
   texto: texto,
-  headline: texto.default(""),
-  acao: texto.default(""),
-  base: z.number().int().nonnegative().optional(),
+  headline: semNulo(texto.default("")),
+  acao: semNulo(texto.default("")),
+  base: semNulo(z.number().int().nonnegative().optional()).catch(undefined),
 });
-const ganchosValidos = z.array(z.unknown()).transform((l) =>
+const ganchosValidos = z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(z.unknown())).transform((l) =>
   l.flatMap((x) => {
     const r = gancho.safeParse(x);
     return r.success && r.data.texto ? [r.data] : [];
   }),
 );
-const frases = z.array(z.unknown()).transform((l) => l.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean));
+const frases = z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(z.unknown())).transform((l) => l.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean));
 
 export const respostaRedator = z.object({
-  nome: texto.optional(),
-  substantivo: texto.optional(),
-  angulos: frases.default([]),
-  contexto: frases.optional(),
+  nome: semNulo(texto.optional()).catch(undefined),
+  substantivo: semNulo(texto.optional()).catch(undefined),
+  angulos: frases,
+  contexto: semNulo(frases.optional()),
   ganchos: ganchosValidos,
-  modulos: frases.default([]),
-  ctas: frases.default([]),
+  modulos: frases,
+  ctas: frases,
 });
 export type RespostaRedator = z.infer<typeof respostaRedator>;
 
+/** Texto afiado pelo crítico; vazio, null ou o "(opcional)" do modelo de JSON contam como ausente. */
+const textoAfiado = z.preprocess((v) => {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t && t !== "(opcional)" ? t : undefined;
+}, z.string().optional());
 const nota = z.object({
   i: z.number().int().nonnegative(),
   nota: z.number(),
-  texto: texto.min(1).optional(),
-  headline: texto.min(1).optional(),
+  texto: textoAfiado,
+  headline: textoAfiado,
 });
 export const respostaCritico = z.object({
   ganchos: z.array(z.unknown()).transform((l) =>

@@ -91,6 +91,10 @@ describe("gerarCuradoria (18)", () => {
     const r = await gerarCuradoria(entrada({ comCritico: false }), deps(vi.fn(async () => JSON.stringify(json))));
     expect(r.conteudo.ganchos[0]).toMatchObject({ ref: "@laiz", link: "https://tiktok.com/v1", base: "Olha o que eu achei no TikTok Shop hoje cedo" });
   });
+  it("I4: gancho que repete o histórico não aparece nem nas alternativas", async () => {
+    const r = await gerarCuradoria(entrada({ comCritico: false, historico: [fala(0)] }), deps(vi.fn(async () => redator(28))));
+    expect([...r.conteudo.ganchos, ...r.conteudo.ganchos_alt].map((g) => g.texto)).not.toContain(fala(0));
+  });
   it("histórico dela chega ao redator e corta repetição", async () => {
     const chamar = vi.fn(async (_m: string, p: string) => {
       if (!ehCritico(p)) expect(p).toContain(fala(0));
@@ -113,7 +117,7 @@ describe("historicoDeRoteiros (18)", () => {
   const rot = (p: string) => ({ nome: p, nicho: "Moda", contexto: [], ganchos: [{ texto: `${p} g1` }, { texto: `${p} g2` }], ganchos_alt: [], modulos: [{ texto: `${p} m1` }], ctas: [`${p} c1`], ctas_alt: [] });
   it("vazio dá []", () => expect(historicoDeRoteiros([])).toEqual([]));
   it("mais recente primeiro, sem repetir, corta em 60", () => {
-    expect(historicoDeRoteiros([rot("A"), rot("B")])).toEqual(["A g1", "A g2", "A m1", "A c1", "B g1", "B g2", "B m1", "B c1"]);
+    expect(historicoDeRoteiros([rot("A"), rot("B")])).toEqual(["A g1", "A g2", "B g1", "B g2", "A m1", "B m1", "A c1", "B c1"]);
     const muitos = Array.from({ length: 30 }, (_, i) => rot(`P${i}`));
     expect(historicoDeRoteiros(muitos)).toHaveLength(60);
     expect(historicoDeRoteiros([rot("A"), rot("A")])).toHaveLength(4);

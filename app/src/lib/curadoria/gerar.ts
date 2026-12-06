@@ -61,7 +61,8 @@ export async function gerarCuradoria(
     TOKENS_REDATOR,
     e.imagens,
   );
-  const lido = respostaRedator.safeParse(lerJson(bruto));
+  const json = lerJson(bruto);
+  const lido = respostaRedator.safeParse(json);
   if (!lido.success || (!lido.data.ganchos.length && !lido.data.modulos.length && !lido.data.ctas.length)) {
     throw new IaInutil(bruto.length);
   }
@@ -109,7 +110,7 @@ export async function gerarCuradoria(
   }
 
   const banco = [...e.curadoria.exemplos, ...e.curadoria.exemplosDeTodos].map((x) => x.g);
-  const { escolhidos, resto } = selecionar(ordem, { historico: e.historico, banco });
+  const { escolhidos, resto, repetidos } = selecionar(ordem, { historico: e.historico, banco });
   const item = (c: Candidato): ItemGancho => {
     const ex = c.base !== undefined ? exemplos[c.base] : undefined;
     return {
@@ -129,6 +130,15 @@ export async function gerarCuradoria(
     e.curadoria,
     { ganchosAlt: resto.map(item), ctasAlt: e.curadoria.ctax },
   );
-  deps.log.info({ evento: "curadoria_gerada", critico, candidatos: cands.length, escolhidos: escolhidos.length });
+  const brutos = (json as { ganchos?: unknown })?.ganchos;
+  deps.log.info({
+    evento: "curadoria_gerada",
+    critico,
+    candidatos: cands.length,
+    descartados: Array.isArray(brutos) ? brutos.length - cands.length : 0,
+    repetidos: repetidos.length,
+    escolhidos: escolhidos.length,
+    completadosComBanco: Math.max(0, 16 - escolhidos.length),
+  });
   return { conteudo, critico };
 }

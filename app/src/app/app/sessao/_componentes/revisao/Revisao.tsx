@@ -370,9 +370,10 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
       ) : null}
       {st === "validado" ? <p className="body">Revisão concluída. Os aprovados estão na aba Vídeos, prontos para postar.</p> : null}
 
-      {aviso ? <Toast tone="info" message={aviso} onClose={() => setAviso(null)} /> : null}
-
-      {v && podeEditar ? <Decisao key={v.id} videoId={v.id} status={v.status} aoRevisar={revisar} aoAviso={setAviso} /> : null}
+      <div className="rev-rodape">
+        {aviso ? <Toast tone="info" message={aviso} onClose={() => setAviso(null)} /> : null}
+        {v && podeEditar ? <Decisao key={v.id} videoId={v.id} status={v.status} aoRevisar={revisar} aoAviso={setAviso} /> : null}
+      </div>
     </section>
   );
 }

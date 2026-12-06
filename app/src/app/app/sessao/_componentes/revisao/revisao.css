@@ -21,8 +21,14 @@
 .rev-campo textarea { width: 100%; font: inherit; font-size: 16px; border-radius: 10px; border: 1px solid var(--line, #d9d7e6); padding: 8px; }
 .rev-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .rev-acoes .cs-btn { min-height: 44px; }
-.rev-barra { margin-inline: calc(-1 * var(--space-4)); }
-@container cs (max-width: 719px) { .rev-barra { bottom: calc(76px + env(safe-area-inset-bottom)); border-radius: var(--radius-lg); margin-inline: 0; box-shadow: 0 -4px 16px rgb(12 10 38 / 0.06); } }
+/* rodapé fixo: aviso + decisão (ou o motivo da reprovação) sempre à mão; no celular, acima das abas */
+.rev-rodape { position: sticky; bottom: 0; z-index: 6; display: grid; gap: var(--space-2); margin-inline: calc(-1 * var(--space-4)); }
+.rev-rodape .cs-actionbar { position: static; }
+.rev-rodape > .rev-motivo { background: var(--paper); border-top: 1px solid var(--line); border-radius: 0; padding: var(--space-3) var(--space-4); }
+@container cs (max-width: 719px) {
+  .rev-rodape { bottom: calc(76px + env(safe-area-inset-bottom)); margin-inline: 0; }
+  .rev-rodape .cs-actionbar, .rev-rodape > .rev-motivo { border-radius: var(--radius-lg); box-shadow: 0 -4px 16px rgb(12 10 38 / 0.06); }
+}
 .rev-postar > b { font-size: 14px; }
 .rev-ruim { color: #c62828; }
 .rev-reprovado { margin: 0; color: #c62828; font-size: 14px; }

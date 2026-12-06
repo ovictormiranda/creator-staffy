@@ -17,7 +17,7 @@ export function posicao(i: ItemJson): { top: string; height: string } {
   const ini = Math.max(minutos(i.inicio!), HORA_INICIO * 60);
   const fimDia = partesLocais(new Date(i.fim!)).dia !== i.dia ? HORA_FIM * 60 : minutos(i.fim!);
   const fim = Math.max(fimDia, ini + 20);
-  return { top: `calc(${((ini / 60 - HORA_INICIO) * PX_HORA)}px)`, height: `calc(${Math.max(44, ((fim - ini) / 60) * PX_HORA)}px)` };
+  return { top: `calc(${((ini / 60 - HORA_INICIO) * PX_HORA)}px)`, height: `calc(${((fim - ini) / 60) * PX_HORA}px)` };
 }
 
 export const classesItem = (i: ItemJson, agora: Date) => {

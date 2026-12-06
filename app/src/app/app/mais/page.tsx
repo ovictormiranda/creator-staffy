@@ -7,6 +7,7 @@ import { BotaoSair } from "../_componentes/BotaoSair";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { testesDaCreator } from "@/lib/aparelho/consultas";
 import { depsEspacoReais } from "@/lib/espaco/deps";
+import { resumoEspaco } from "@/lib/espaco/resumo";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { Avisos } from "./_componentes/Avisos";
 import { CardEspaco } from "./_componentes/CardEspaco";
@@ -24,8 +25,7 @@ async function Conteudo() {
   const testes = operador ? await testesDaCreator(atual.id) : null;
   const gasto = operador ? Number((await (await criarClienteServidor()).rpc("custo_ia_do_mes", { p_creator: atual.id })).data ?? 0) : null;
   const limite = Number(process.env.LIMITE_IA_MES_USD) || 55;
-  const espaco = atual ? depsEspacoReais() : null;
-  const usadoBytes = espaco ? await espaco.usado() : 0;
+  const espaco = atual ? await resumoEspaco(depsEspacoReais) : null;
   const token = atual ? (await criarClienteAdmin().rpc("token_feed", { p_user: usuario.id, p_creator: atual.id })).data ?? null : null;
   return (
     <main className="app-pagina">
@@ -44,7 +44,7 @@ async function Conteudo() {
       ) : null}
       {gasto !== null ? <GastoIa usd={gasto} limite={limite} /> : null}
       <TestesDosAparelhos testes={testes} />
-      {espaco ? <CardEspaco usadoBytes={usadoBytes} limiteBytes={espaco.limiteBytes} /> : null}
+      {espaco ? <CardEspaco usadoBytes={espaco.usadoBytes} limiteBytes={espaco.limiteBytes} /> : null}
       <Avisos />
       {atual ? <LinkAgenda tokenInicial={token} /> : null}
       <Card>

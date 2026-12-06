@@ -190,8 +190,25 @@ describe("Revisao", () => {
     expect(barra).not.toBeNull();
     const botoes = within(barra as HTMLElement).getAllByRole("button").map((b) => b.textContent);
     expect(botoes).toEqual(["Reprovar", "Aprovar"]);
-    expect(barra.parentElement).toBe(container.querySelector("section.rev"));
-    expect(container.querySelector("section.rev")!.lastElementChild).toBe(barra);
+    const rodape = container.querySelector("section.rev > .rev-rodape")!;
+    expect(rodape.contains(barra)).toBe(true);
+    expect(container.querySelector("section.rev")!.lastElementChild).toBe(rodape);
+  });
+
+  it("reprovar abre o motivo dentro do rodapé fixo", async () => {
+    const u = userEvent.setup();
+    montar();
+    await u.click(screen.getByRole("button", { name: "Reprovar" }));
+    const motivo = screen.getByLabelText("Motivo da reprovação");
+    expect(motivo.closest(".rev-rodape")).not.toBeNull();
+    expect(motivo).toHaveFocus();
+  });
+
+  it("aviso aparece junto da barra fixa", async () => {
+    const u = userEvent.setup();
+    montar("validando", [video(1, { textos: { headline: { hist: ["Saia linda"], i: 0, alts: [] }, legenda: slot("Vem ver"), hashtags: slot("#saia") } })]);
+    await u.click(within(screen.getByRole("group", { name: "Headline" })).getByRole("button", { name: "Outra versão" }));
+    expect(screen.getByText(/Sem mais opções prontas/).closest(".rev-rodape")).not.toBeNull();
   });
 
   it("bolinhas: seletor Vídeo 3 de 22", async () => {

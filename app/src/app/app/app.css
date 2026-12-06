@@ -99,6 +99,7 @@
 .ag-horas span { transform: translateY(-6px); }
 .ag-coluna { position: relative; border-left: 1px solid var(--line); cursor: copy; background: repeating-linear-gradient(to bottom, transparent 0 47px, var(--line) 47px 48px); }
 .ag-coluna .ag-bloco { position: absolute; left: 3px; right: 3px; }
+@media (max-width: 1199px), (pointer: coarse) { .ag-coluna .ag-bloco { min-height: var(--touch-target); } }
 .ag-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
 .ag-mes-dia { display: grid; align-content: start; gap: 2px; min-height: 96px; padding: 4px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 .ag-mes-dia .ag-bloco { white-space: nowrap; text-overflow: ellipsis; }

@@ -20,8 +20,11 @@ Não há terminal. Você tem Read, Write, Edit, Glob e Grep (só dentro da pasta
 - `transcricao(fonte)` → frases com início e fim.
 - `retranscrever(fonte, s, e)` → texto de um trecho que o Whisper perdeu.
 - `quadros(fonte, t="1.5,40,90")` → imagens em `quadros/` para você olhar com Read.
-- `energia(fonte, s, e)` → dB a cada 50 ms (achar a 1ª e a última sílaba).
-- `trecho(fonte, s, e, zoom 0|1, nome)` → `trechos/<nome>.mp4` (1080x1920, áudio já corrigido).
+- `energia(fonte, s, e)` → dB a cada 50 ms (só para tirar dúvida; o corte fino é do `trecho`).
+- `trecho(fonte, s, e, zoom 0|1, nome, tipo G|M|F, exato 0|1)` → `trechos/<nome>.mp4` (1080x1920, áudio já
+  corrigido). Você passa a fala (s = 1ª palavra, e = fim da última, pela transcrição) e o tipo; a ferramenta faz o
+  corte fino igual ao PRO e responde `partes` (pedaços emendados) e `avisos`. `exato=1` corta s–e como você mandou:
+  use só quando os avisos ou a conferência mostrarem o corte errado, e anote no log.
 - `montar(trechos="a,b,c", saida="entrega/<arquivo>.mp4")` → vídeo final (-14 LUFS, sincronia por trecho).
 - `conferir(video)` → sync, amostras de áudio, tamanho, duração e a folha de contato (olhe com Read).
 - `capa(video, saida="entrega/capas/<arquivo>.jpg")`.
@@ -34,15 +37,18 @@ As saídas só podem ir para `trechos/` e `entrega/`.
    de ponto). "Curto" no meio da frase ("não fica curto") é descrição do produto, não marca.
 2. Sem curtos: ela não grava curtos (decisão dela). Nunca abra bloco de curto.
 3. Itens: cada gancho, módulo e CTA vira um item (fonte, início, fim, texto, cenário).
-   - Gancho visual com pausa longa ("um, dois, três" tirando do pacote) é um item só: não corte na pausa.
+   - Gancho com pausas no meio (cores: "amarelo" → troca de blusa → "vermelho") é um item só: passe a fala inteira
+     com tipo G; a ferramenta tira os vazios e guarda 1 s antes de cada volta (o pulinho) e 2 s antes da 1ª palavra
+     (reação, sacola jogada) — o efeito do gancho vem sempre antes da fala.
    - Duas versões da mesma fala: fique com a limpa (sem gagueira, completa). "ESSA É A BOA" manda; senão a última boa.
    - Buraco com voz e sem texto: `retranscrever` e inclua se for fala dela.
    - Tamanhos falados em dois módulos ("visto 42, peguei P" + "veste do P ao G"): ficam juntos, um logo depois do
      outro. "Pega uma numeração maior" não é o módulo de tamanhos.
 4. Cenários: ela grava um cenário inteiro e depois o outro. Sem "CENÁRIO" falado, ache o ponto de virada no tempo
    olhando `quadros` (nunca agrupe item a item pela cor). Modo `mesmo`: um vídeo nunca mistura cenários.
-5. Bordas (o padrão dela): entra NA 1ª sílaba (≈ 0,02–0,04 s antes da voz) e sai NO FIM da última palavra
-   (≈ 0,05 s depois), sem deixar o som morrer e sem cortar sílaba ("En" de "Encontrei"). Use `energia`.
+5. Bordas: são da ferramenta `trecho` (módulo/final na 1ª sílaba; gancho com folga; fim depois da voz; pausas
+   longas do meio fora; "gancho"/"módulo"/"final" aparados; última palavra conferida). Leia os `avisos`: "última
+   palavra não confirmada" ou "sem palavras" pede um olhar seu (ajuste s/e ou `exato=1`).
 6. Plano: `nvid` vídeos; 2 vídeos por gancho (o mínimo e o máximo de módulos do `corpo`), depois tamanhos e um CTA.
    - Nunca o mesmo assunto duas vezes no vídeo (ela regrava módulos nos dois cenários).
    - Troque o módulo que repete o assunto do gancho. Gancho que já fala de tamanho não repete o módulo de tamanhos.

@@ -3,10 +3,14 @@ São os portes do worker (mesma lógica dos scripts do protótipo, já corrigida
 pasta do pedido e imprime uma linha de JSON. Caminho fora da pasta → código 2 e {"erro": "fora da pasta"}."""
 
 import argparse
+import functools
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+from staffy_worker.itens import Item
 
 
 class ForaDaPasta(Exception):
@@ -111,9 +115,50 @@ def energia(a, pasta: Path) -> dict:
     return {"janela_s": 0.05, "db": db}
 
 
+@functools.cache
+def _whisper(pasta: str):
+    from faster_whisper import WhisperModel
+
+    return WhisperModel(pasta, device="cpu", compute_type="int8")
+
+
+def _cortar_pedido(a, pasta: Path) -> tuple[Item, list[str]]:
+    """15: o agente escolhe a fala (s, e) e o tipo; o corte fino é o mesmo do PRO (cortes.py)."""
+    from staffy_worker import midia
+    from staffy_worker.cortes import ALARGA_MAX, FIM_SEGURO, conferir_bordas, cortar, palavras_do_item
+    from staffy_worker.transcrever import carregar, retranscrever
+
+    tipo = (getattr(a, "tipo", None) or "M").upper()
+    pedido = Item(0, tipo if tipo in ("G", "M", "F") else "M", "A", a.fonte, a.s, a.e, "")
+    if int(getattr(a, "exato", 0) or 0):
+        return pedido, ["corte exato do agente"]
+    arq = dentro(pasta, f"transcricao/{a.fonte}.json")
+    ws = carregar(arq) if arq.exists() else []
+    dentro_ws = palavras_do_item(pedido, ws)
+    if not dentro_ws:
+        return pedido, [f"sem palavras entre {a.s:.2f} e {a.e:.2f}: corte pedido"]
+    x, avisos = cortar(
+        pedido.com(texto="".join(w.w for w in dentro_ws).strip()),
+        ws,
+        midia.energia_db(*midia.ler_wav(_wav16(pasta, a.fonte))),
+    )
+    dur = midia.sonda(_bruto(pasta, a.fonte)).duracao_v
+    teto = min(a.e + ALARGA_MAX, dur - FIM_SEGURO)
+    modelo_dir = getattr(a, "modelo_dir", "") or os.environ.get("WHISPER_LARGE_DIR", "")
+    if modelo_dir and Path(modelo_dir).is_dir():
+        dt = dentro(pasta, "transcricao")
+        modelo = _whisper(modelo_dir)
+        x, av = conferir_bordas(x, lambda s, e: retranscrever(_wav16(pasta, a.fonte), s, e, modelo, a.fonte, dt),
+                                fim_max=teto)  # fmt: skip
+        avisos += av
+    else:
+        avisos.append("conferência das bordas indisponível (sem Whisper)")
+    ps = [(p0, round(min(p1, teto), 3)) for p0, p1 in (x.partes or ((x.s, x.e),))]
+    return x.com(s=ps[0][0], e=ps[-1][1], partes=tuple(ps) if len(ps) > 1 else None), avisos
+
+
 def trecho(a, pasta: Path) -> dict:
     from staffy_worker import midia
-    from staffy_worker.itens import Item
     from staffy_worker.render import render_trecho
 
     origem = _bruto(pasta, a.fonte)
@@ -125,9 +170,10 @@ def trecho(a, pasta: Path) -> dict:
     destino = saida_em(pasta, f"trechos/{_nome_trecho(a.nome)}.mp4", ("trechos",))
     if destino.exists():
         destino.unlink()  # o agente pode refazer o trecho com outra borda
-    item = Item(0, "M", "A", a.fonte, a.s, a.e, "")
+    item, avisos = _cortar_pedido(a, pasta)
     render_trecho(item, int(a.zoom), origem, destino, wav)
-    return {"arquivo": _rel(pasta, destino)}
+    partes = item.partes or ((item.s, item.e),)
+    return {"arquivo": _rel(pasta, destino), "partes": [[p0, p1] for p0, p1 in partes], "avisos": avisos}
 
 
 def _nome_trecho(n: str) -> str:
@@ -185,6 +231,8 @@ def main(argv: list[str]) -> int:
     novo("quadros", quadros, ("fonte", str), ("t", str))
     novo("energia", energia, ("fonte", str), ("s", float), ("e", float))
     novo("trecho", trecho, ("fonte", str), ("s", float), ("e", float), ("zoom", int), ("nome", str))
+    sub.choices["trecho"].add_argument("--tipo", default="M")
+    sub.choices["trecho"].add_argument("--exato", type=int, default=0)
     novo("montar", montar_cmd, ("trechos", str), ("saida", str))
     novo("conferir", conferir_cmd, ("video", str))
     novo("capa", capa_cmd, ("video", str), ("saida", str))

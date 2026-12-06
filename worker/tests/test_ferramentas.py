@@ -146,3 +146,43 @@ def test_so_escreve_em_entrega_e_trechos(pasta, capsys):
     assert c == 2 and (pasta / "brutos" / "b1.mov").exists()
     c, r = rodar(capsys, "capa", "--pasta", str(pasta), "--video", "entrega/v01.mp4", "--saida", "transcricao/b1.json")
     assert c == 2 and (pasta / "transcricao" / "b1.json").exists()
+
+
+@pytest.fixture(scope="module")
+def pasta_fala(tmp_path_factory):
+    """Voz (tom) de 2,0 a 5,0 s; "Gancho." falado antes, sem som no sintético."""
+    p = tmp_path_factory.mktemp("agente_fala")
+    (p / "brutos").mkdir()
+    (p / "transcricao").mkdir()
+    gerar_video(p / "brutos" / "b1.mov", dur=6.0, silencios=(2.0, 1.0))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(p / "brutos" / "b1.mov"), "-ac", "1", "-ar", "16000",
+                    str(p / "transcricao" / "b1.wav")], check=True)  # fmt: skip
+    salvar([Palavra(" Gancho.", 0.5, 1.0, 0.9, "b1"), Palavra(" Olha", 3.0, 3.4, 0.9, "b1"),
+            Palavra(" isso.", 3.5, 4.0, 0.9, "b1")], p / "transcricao" / "b1.json")  # fmt: skip
+    return p
+
+
+def _dur(arq):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(arq)],
+                       capture_output=True, text=True)  # fmt: skip
+    return float(r.stdout)
+
+
+def test_trecho_gancho_ganha_a_folga(pasta_fala, capsys):
+    c, r = rodar(capsys, "trecho", "--pasta", str(pasta_fala), "--fonte", "b1", "--s", "3.0", "--e", "4.0",
+                 "--zoom", "0", "--nome", "g1", "--tipo", "G")  # fmt: skip
+    assert c == 0 and r["partes"][0][0] == pytest.approx(1.0, abs=0.02)
+    assert _dur(pasta_fala / r["arquivo"]) >= 1.0 + 2.0 - 0.05
+
+
+def test_trecho_exato_respeita_o_pedido(pasta_fala, capsys):
+    c, r = rodar(capsys, "trecho", "--pasta", str(pasta_fala), "--fonte", "b1", "--s", "3.0", "--e", "4.0",
+                 "--zoom", "0", "--nome", "x1", "--tipo", "G", "--exato", "1")  # fmt: skip
+    assert c == 0 and "corte exato do agente" in r["avisos"]
+    assert abs(_dur(pasta_fala / r["arquivo"]) - 1.0) < 1 / 30 + 0.01
+
+
+def test_trecho_sem_palavras_corta_o_pedido(pasta_fala, capsys):
+    c, r = rodar(capsys, "trecho", "--pasta", str(pasta_fala), "--fonte", "b1", "--s", "5.2", "--e", "5.8",
+                 "--zoom", "0", "--nome", "v1")  # fmt: skip
+    assert c == 0 and r["partes"] == [[5.2, 5.8]] and any("sem palavras" in a for a in r["avisos"])

@@ -26,8 +26,10 @@ FERRAMENTAS = {
     "retranscrever": ("Transcreve de novo um trecho que o Whisper perdeu.", {"fonte": str, "s": float, "e": float}),
     "quadros": ("Quadros do bruto nos tempos t ('1.5,40') em quadros/ (olhe com Read).", {"fonte": str, "t": str}),
     "energia": ("dB a cada 50 ms entre s e e (achar a 1ª e a última sílaba).", {"fonte": str, "s": float, "e": float}),
-    "trecho": ("Corta trechos/<nome>.mp4 do bruto (1080x1920, áudio corrigido). zoom 0 ou 1.",
-               {"fonte": str, "s": float, "e": float, "zoom": int, "nome": str}),
+    "trecho": ("Corta trechos/<nome>.mp4 da fala que você escolheu (s, e) — 1080x1920, áudio corrigido, zoom 0 ou 1. "
+               "tipo G/M/F: a ferramenta faz o corte fino (1ª sílaba, folga de 2 s antes do gancho, vazios do meio, "
+               "fim depois da voz, confere as bordas). exato=1 só se a resposta mostrar o corte errado.",
+               {"fonte": str, "s": float, "e": float, "zoom": int, "nome": str, "tipo": str, "exato": int}),
     "montar": ("Junta trechos ('a,b,c') em <saida> (ex.: entrega/regata-01.mp4), -14 LUFS.",
                {"trechos": str, "saida": str}),
     "conferir": ("Confere um vídeo: sync, amostras de áudio, tamanho, duração e folha de contato.", {"video": str}),

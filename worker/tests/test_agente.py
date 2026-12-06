@@ -190,3 +190,18 @@ def test_prompt_tem_as_regras_o_contexto_e_continuar(tmp_path):
     )
     assert o.env["ANTHROPIC_API_KEY"] == "k" and "PreToolUse" in o.hooks
     assert json.loads((tmp_path / "sessao.json").read_text())["modo"] == "mesmo"
+
+
+def test_trecho_tem_tipo_e_exato():
+    from staffy_worker.promax.agente import FERRAMENTAS
+
+    assert {"tipo", "exato"} <= set(FERRAMENTAS["trecho"][1])
+
+
+def test_regras_sem_regra_antiga_de_pausa():
+    from pathlib import Path
+
+    import staffy_worker.promax as pm
+
+    regras = (Path(pm.__file__).parent / "REGRAS_AGENTE.md").read_text()
+    assert "não corte na pausa" not in regras and "tipo" in regras and "exato" in regras

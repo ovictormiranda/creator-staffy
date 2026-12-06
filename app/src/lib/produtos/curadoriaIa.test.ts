@@ -115,7 +115,7 @@ describe("curadoria da IA em segundo plano", () => {
     );
     expect(deps.enviar).toHaveBeenCalledTimes(2);
     expect(vi.mocked(deps.enviar).mock.calls[0][1]).toEqual({
-      titulo: "A curadoria da Regata está pronta ✨",
+      titulo: "A curadoria da Regata está pronta",
       corpo: "Toque para ver as ideias e começar a gravar.",
       url: `/app/produtos/${P}`,
     });

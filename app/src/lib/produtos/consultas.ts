@@ -3,6 +3,7 @@ import { lerTudo } from "@/lib/acervo/paginar";
 import { consultasHoje } from "@/lib/estudio/consultas";
 import { montarProdutos } from "@/lib/estudio/hoje";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { entregasPorProduto, PRAZO_PADRAO, type AmostraBase, type Controle, type Entrega } from "./amostras";
 import type { ResumoSessao } from "./etapas";
 import type { ProdutoBase } from "./lista";
 
@@ -87,5 +88,32 @@ export async function consultasProdutos(creatorId: string): Promise<{
     ),
     resumos,
     capas,
+  };
+}
+
+/** 16: situação das amostras e entregas (à mão + vídeos postados no app) de todos os produtos da creator. */
+export async function consultasAmostras(creatorId: string): Promise<{
+  amostras: AmostraBase[];
+  entregas: Record<string, Entrega[]>;
+}> {
+  const supabase = await criarClienteServidor();
+  const [amostras, manuais, sessoes, postados] = await Promise.all([
+    lerTudo((de, ate) => supabase.from("amostras").select("id, produto_id, controle, recebido_em, prazo_dias").eq("creator_id", creatorId).is("deleted_at", null).order("id").range(de, ate)),
+    lerTudo((de, ate) => supabase.from("amostra_entregas").select("id, produto_id, tipo, feito_em").eq("creator_id", creatorId).is("deleted_at", null).order("id").range(de, ate)),
+    lerTudo((de, ate) => supabase.from("sessoes").select("id, produto_id").eq("creator_id", creatorId).not("produto_id", "is", null).order("id").range(de, ate)),
+    lerTudo((de, ate) => supabase.from("videos").select("id, sessao_id, postado_em").eq("creator_id", creatorId).is("deleted_at", null).not("postado_em", "is", null).order("id").range(de, ate)),
+  ]);
+  return {
+    amostras: amostras.map((a) => ({
+      produtoId: a.produto_id,
+      controle: a.controle as Controle,
+      recebidoEm: a.recebido_em,
+      prazoDias: a.prazo_dias ?? PRAZO_PADRAO,
+    })),
+    entregas: entregasPorProduto(
+      manuais.map((m) => ({ id: m.id, produtoId: m.produto_id, tipo: m.tipo as "video" | "live", feitoEm: m.feito_em })),
+      sessoes.map((x) => ({ id: x.id, produtoId: x.produto_id })),
+      postados.map((v) => ({ id: v.id, sessaoId: v.sessao_id, postadoEm: v.postado_em! })),
+    ),
   };
 }

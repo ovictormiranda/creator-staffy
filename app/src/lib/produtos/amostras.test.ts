@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hojeLocal } from "@/lib/agenda/tempo";
-import { ordemAmostras, situacaoAmostra, type AmostraBase, type Entrega } from "./amostras";
+import { entregasPorProduto, ordemAmostras, situacaoAmostra, type AmostraBase, type Entrega } from "./amostras";
 
 const a = (x: Partial<AmostraBase> = {}): AmostraBase => ({ produtoId: "p1", controle: "prazo", recebidoEm: "2026-12-06", prazoDias: 14, ...x });
 const e = (feitoEm: string, tipo: Entrega["tipo"] = "video", origem: Entrega["origem"] = "manual", id = feitoEm): Entrega => ({ id, tipo, feitoEm, origem });
@@ -68,5 +68,21 @@ describe("ordemAmostras", () => {
     expect(ordemAmostras(xs).map((i) => xs[i].nome)).toEqual([
       "Vencido 3", "Vencido 1", "Contando 2", "Contando 10", "Aguardando", "Cumprido novo", "Cumprido velho", "Antigo",
     ]);
+  });
+});
+
+describe("entregasPorProduto", () => {
+  it("junta as manuais e os vídeos postados no app, no dia de Brasília", () => {
+    const r = entregasPorProduto(
+      [{ id: "m1", produtoId: "p1", tipo: "live", feitoEm: "2026-12-10" }],
+      [{ id: "s1", produtoId: "p1" }, { id: "s2", produtoId: null }],
+      [{ id: "v1", sessaoId: "s1", postadoEm: "2026-12-12T02:30:00Z" }, { id: "v2", sessaoId: "s2", postadoEm: "2026-12-12T15:00:00Z" }],
+    );
+    expect(r).toEqual({
+      p1: [
+        { id: "m1", tipo: "live", feitoEm: "2026-12-10", origem: "manual" },
+        { id: "v1", tipo: "video", feitoEm: "2026-12-11", origem: "app" },
+      ],
+    });
   });
 });

@@ -1,6 +1,6 @@
 // 16: situação da amostra de um produto (prazo de 14 dias do TikTok a partir do recebimento), para a lista e a
 // página do produto. Dias contados no calendário de Brasília (`hoje` vem de hojeLocal()).
-import { somarDias } from "@/lib/agenda/tempo";
+import { hojeLocal, somarDias } from "@/lib/agenda/tempo";
 
 export const PRAZO_PADRAO = 14;
 export type Controle = "prazo" | "aguardando" | "antigo";
@@ -101,4 +101,23 @@ export function ordemAmostras(xs: { situacao: SituacaoAmostra; nome: string }[])
       if (typeof ka === "number" && typeof kb === "number" && ka !== kb) return ka - kb;
       return xs[i].nome.localeCompare(xs[j].nome, "pt-BR");
     });
+}
+
+/** Entregas por produto: as marcadas à mão e os vídeos marcados como postados no app (sessão do produto), no dia
+ * de Brasília em que foram postados. */
+export function entregasPorProduto(
+  manuais: { id: string; produtoId: string; tipo: "video" | "live"; feitoEm: string }[],
+  sessoes: { id: string; produtoId: string | null }[],
+  postados: { id: string; sessaoId: string; postadoEm: string }[],
+): Record<string, Entrega[]> {
+  const out: Record<string, Entrega[]> = {};
+  const add = (p: string, x: Entrega) => (out[p] ??= []).push(x);
+  for (const m of manuais) add(m.produtoId, { id: m.id, tipo: m.tipo, feitoEm: m.feitoEm, origem: "manual" });
+  const produtoDa = new Map(sessoes.map((s) => [s.id, s.produtoId]));
+  for (const v of postados) {
+    const p = produtoDa.get(v.sessaoId);
+    if (p) add(p, { id: v.id, tipo: "video", feitoEm: hojeLocal(new Date(v.postadoEm)), origem: "app" });
+  }
+  for (const xs of Object.values(out)) xs.sort((a, b) => a.feitoEm.localeCompare(b.feitoEm) || a.id.localeCompare(b.id));
+  return out;
 }

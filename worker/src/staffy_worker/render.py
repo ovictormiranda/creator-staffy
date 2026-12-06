@@ -44,6 +44,18 @@ def render_trecho(item: Item, zoom: int, origem: Path, destino: Path, audio: Pat
     mapas = ["-map", "0:v:0", "-map", "1:a:0"] if audio else []
     tmp = destino.with_suffix(".tmp.mp4")
     x265 = f"vbv-maxrate={int(BR * 1.15)}:vbv-bufsize={BR * 2}:keyint=30:log-level=error"
+    if item.partes:
+        _render_partes(item, zoom, origem, audio, tmp, x265)
+    else:
+        _render_um(s, d, vf, af, entrada_audio, mapas, origem, tmp, x265)
+    so_video = destino.parent / "v" / destino.name
+    so_video.parent.mkdir(exist_ok=True)
+    subprocess.run([midia.FFMPEG, "-v", "error", "-y", "-i", str(tmp), "-an", "-c", "copy", str(so_video)], check=True)
+    tmp.replace(destino)
+    return destino
+
+
+def _render_um(s, d, vf, af, entrada_audio, mapas, origem, tmp, x265) -> None:
     subprocess.run(
         [midia.FFMPEG, "-v", "error", "-y", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", str(origem), *entrada_audio, *mapas, "-t", f"{d:.3f}", "-vf", vf,
          "-c:v", "libx265", "-preset", "veryfast", "-b:v", f"{BR}k", "-x265-params", x265, "-tag:v", "hvc1",
@@ -51,11 +63,36 @@ def render_trecho(item: Item, zoom: int, origem: Path, destino: Path, audio: Pat
         check=True,
         timeout=1800,
     )  # fmt: skip
-    so_video = destino.parent / "v" / destino.name
-    so_video.parent.mkdir(exist_ok=True)
-    subprocess.run([midia.FFMPEG, "-v", "error", "-y", "-i", str(tmp), "-an", "-c", "copy", str(so_video)], check=True)
-    tmp.replace(destino)
-    return destino
+
+
+def _render_partes(item: Item, zoom: int, origem: Path, audio: Path | None, tmp: Path, x265: str) -> None:
+    """15: pedaços emendados num trecho só (vazios do meio fora); cada emenda com fade curto contra estalo."""
+    ps = [(fr(a), fr(b)) for a, b in item.partes or ()]
+    s0, span = ps[0][0], ps[-1][1] - ps[0][0]
+    d = sum(b - a for a, b in ps)
+    n = len(ps)
+    fc = f"[0:v]setpts=PTS-STARTPTS,fps=30:round=down,split={n}" + "".join(f"[vs{k}]" for k in range(n)) + ";"
+    a_in = "[1:a]" if audio else "[0:a]"
+    corr = "" if audio else f"{midia.CORRIGE_AUDIO},"
+    fc += f"{a_in}{corr}aresample=48000,asetpts=PTS-STARTPTS,asplit={n}" + "".join(f"[as{k}]" for k in range(n)) + ";"
+    for k, (a, b) in enumerate(ps):
+        ra, rb, du = a - s0, b - s0, b - a
+        fc += f"[vs{k}]trim=start={ra:.3f}:end={rb:.3f},setpts=PTS-STARTPTS[v{k}];"
+        fc += (f"[as{k}]atrim=start={ra:.3f}:end={rb:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.02,"
+               f"afade=t=out:st={max(0, du - 0.02):.3f}:d=0.02[a{k}];")  # fmt: skip
+    fc += "".join(f"[v{k}][a{k}]" for k in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac];"
+    crop = f"crop=trunc(iw/{ZOOM}/2)*2:trunc(ih/{ZOOM}/2)*2:(iw-ow)/2:(ih-oh)*0.4," if zoom else ""
+    fc += f"[vc]{crop}scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1[vo];"
+    fc += "[ac]apad[ao]"
+    entrada_audio = ["-ss", f"{s0:.3f}", "-t", f"{span + 0.2:.3f}", "-i", str(audio)] if audio else []
+    subprocess.run(
+        [midia.FFMPEG, "-v", "error", "-y", "-ss", f"{s0:.3f}", "-t", f"{span + 0.5:.3f}", "-i", str(origem),
+         *entrada_audio, "-filter_complex", fc, "-map", "[vo]", "-map", "[ao]", "-t", f"{d:.3f}",
+         "-c:v", "libx265", "-preset", "veryfast", "-b:v", f"{BR}k", "-x265-params", x265, "-tag:v", "hvc1",
+         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", str(tmp)],
+        check=True,
+        timeout=1800,
+    )  # fmt: skip
 
 
 def duracao_video(f: Path) -> float:

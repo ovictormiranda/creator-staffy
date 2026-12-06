@@ -98,3 +98,17 @@ def test_trecho_nao_perde_quadros_com_fonte_29_97(ff, tmp_path, monkeypatch):
     pedido = fr(item.e) - fr(item.s)  # 79 quadros
     assert abs(float(v["duration"]) - pedido) < 0.5 / 30
     assert abs(float(a["duration"]) - float(v["duration"])) < 0.5 / 30
+
+
+@pytest.mark.parametrize("ff", _ffmpegs())
+def test_trecho_com_partes_emenda_sem_o_vazio(ff, video, tmp_path, monkeypatch):
+    from staffy_worker import midia
+
+    monkeypatch.setattr(midia, "FFMPEG", ff)
+    src = video(dur=4.0, silencios=(0.5, 0.5))
+    wav = tmp_path / "a.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vn", "-ar", "48000", str(wav)], check=True)
+    item = Item(0, "M", "A", "b", 0.5, 3.0, "x", partes=((0.5, 1.5), (2.5, 3.0)))
+    v, a = info(render_trecho(item, 0, src, tmp_path / "t" / "c.mp4", audio=wav))
+    assert abs(float(v["duration"]) - 1.5) < 0.5 / 30
+    assert abs(float(a["duration"]) - float(v["duration"])) < 0.5 / 30

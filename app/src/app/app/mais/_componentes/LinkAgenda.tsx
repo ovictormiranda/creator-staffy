@@ -50,9 +50,21 @@ export function LinkAgenda({ tokenInicial }: { tokenInicial: string | null }) {
           {token ? "Trocar link" : "Criar link"}
         </Button>
       </div>
-      <p className="caption" style={{ marginTop: "var(--space-3)" }}>
-        iPhone: Ajustes → Calendário → Contas → Adicionar Conta → Outra → Adicionar Calendário Assinado. Google Agenda (no computador): Outras agendas → Do URL.
-      </p>
+      <details className="agenda-passos" style={{ marginTop: "var(--space-3)" }}>
+        <summary className="body-sm">Como assinar</summary>
+        <p className="caption" style={{ margin: "var(--space-2) 0 var(--space-1)" }}>No iPhone</p>
+        <ol className="body-sm" style={{ margin: 0, paddingLeft: "1.4em" }}>
+          <li>Copie o link acima.</li>
+          <li>Abra Ajustes e toque em Calendário.</li>
+          <li>Toque em Contas, depois em Adicionar Conta e em Outra.</li>
+          <li>Toque em Adicionar Calendário Assinado e cole o link.</li>
+        </ol>
+        <p className="caption" style={{ margin: "var(--space-3) 0 var(--space-1)" }}>No Google Agenda (no computador)</p>
+        <ol className="body-sm" style={{ margin: 0, paddingLeft: "1.4em" }}>
+          <li>Em Outras agendas, toque no mais.</li>
+          <li>Escolha Do URL e cole o link.</li>
+        </ol>
+      </details>
       {aviso ? (
         <p className="body-sm" role="status">
           {aviso}

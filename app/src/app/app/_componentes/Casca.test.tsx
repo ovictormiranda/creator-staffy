@@ -20,6 +20,9 @@ describe("Casca", () => {
     expect(secaoAtiva("/app/produtos")).toBe("produtos");
     expect(secaoAtiva("/app/produtos/abc")).toBe("produtos");
   });
+  it("aba Mais ativa em /app/espaco", () => {
+    expect(secaoAtiva("/app/espaco")).toBe("mais");
+  });
   it("marca a aba ativa e navega ao tocar", async () => {
     rota = "/app/agenda";
     render(<Casca>conteúdo</Casca>);

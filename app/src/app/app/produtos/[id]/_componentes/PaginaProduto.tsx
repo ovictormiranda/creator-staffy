@@ -49,7 +49,7 @@ export function PaginaProduto({ produto, pagina, podeEditar, fotosFalharam, amos
             {podeEditar ? (
               <Button
                 size="auto"
-                variant="ghost"
+                variant="secondary"
                 onClick={() => setEditando(true)}
               >
                 Editar

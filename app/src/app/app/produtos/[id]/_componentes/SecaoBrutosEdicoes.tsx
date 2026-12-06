@@ -64,7 +64,7 @@ export function SecaoBrutosEdicoes({
             Edições
           </h2>
           <Link
-            className="cs-btn cs-btn-ghost cs-btn-auto"
+            className="cs-btn cs-btn-secondary cs-btn-auto"
             href={pagina.textosHref}
           >
             Textos

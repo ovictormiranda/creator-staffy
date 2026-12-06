@@ -94,6 +94,15 @@ describe("11: fotos do produto", () => {
   });
 });
 
+describe("17: botões do produto com contorno (C1)", () => {
+  it("ações do produto não são ghost", () => {
+    render(<PaginaProduto {...props({ fotos: 1 })} />);
+    expect(screen.getByRole("button", { name: "Editar" })).toHaveClass("cs-btn-secondary");
+    expect(screen.getByText("Adicionar foto").closest("label")).toHaveClass("cs-btn-secondary");
+    expect(screen.getByRole("link", { name: "Textos" })).toHaveClass("cs-btn-secondary");
+  });
+});
+
 describe("página do produto", () => {
   beforeEach(() => (refresh.mockClear(), vi.unstubAllGlobals()));
   it("cabeçalho, marcas, placar e faixa da etapa", () => {

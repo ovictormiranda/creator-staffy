@@ -31,7 +31,7 @@ export function ComoGravar({ sessao, podeEditar, jeitos, aoGravar, aoAjustar }: 
             <b>Vendo o roteiro em outra tela</b>
             <span className="body-sm">Leia no iPad ou no computador e grave no app Câmera. No fim, você sobe o vídeo por aqui.</span>
           </button>
-          <Button size="auto" variant="ghost" onClick={aoAjustar}>
+          <Button size="auto" variant="secondary" onClick={aoAjustar}>
             Voltar e ajustar
           </Button>
         </>

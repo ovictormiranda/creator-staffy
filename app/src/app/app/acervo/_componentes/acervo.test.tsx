@@ -241,12 +241,12 @@ describe("Editados (07h)", () => {
     await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Desmarcar" }));
     expect(cliente.postar).toHaveBeenCalledWith(["a1"], null);
   });
-  it("Postei só em aprovado; mentora vê sem botões e pode salvar", async () => {
+  it("acervo: Baixar e Descartar — Postei só em aprovado; mentora vê sem botões e pode baixar", async () => {
     const u = userEvent.setup();
     editados(duasEdicoes(), {}, "mentora");
     expect(screen.queryByRole("button", { name: "Postei" })).not.toBeInTheDocument();
     expect(screen.getByText("Postado 02/12")).toBeInTheDocument();
-    await u.click(within(screen.getByText("Novo 1").closest("article")!).getByRole("button", { name: "Salvar" }));
+    await u.click(within(screen.getByText("Novo 1").closest("article")!).getByRole("button", { name: "Baixar" }));
     expect(salvarMock.salvarNoIphone).toHaveBeenCalledWith({ id: "b1", nome: "video-1" }, "video");
   });
   it("reprovado e pendente não têm Postei; selo de revisão aparece", () => {

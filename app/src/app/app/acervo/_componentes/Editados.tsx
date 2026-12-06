@@ -70,7 +70,7 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
   async function salvar(v: VideoA) {
     try {
       const r = await salvarNoIphone({ id: v.id, nome: v.nome ?? `video-${v.n}` }, "video");
-      if (r === "tocar_de_novo") setAviso("Vídeo pronto. Toque em Salvar de novo.");
+      if (r === "tocar_de_novo") setAviso("Vídeo pronto. Toque em Baixar de novo.");
     } catch {
       setAviso("Não consegui salvar o vídeo.");
     }
@@ -146,7 +146,7 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
                       <div className="videos-acoes">
                         {v.temArquivo ? (
                           <button type="button" className="cs-btn cs-btn-secondary" onClick={() => void salvar(v)}>
-                            Salvar
+                            Baixar
                           </button>
                         ) : null}
                         {v.postadoEm ? (

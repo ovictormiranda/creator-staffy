@@ -16,7 +16,7 @@ interface Props {
   aoCopiar(texto: string): void;
 }
 
-/** Headline, legenda ou hashtags: versões (◀ / Trocar ▶), Editar, ✨ IA e Copiar, como no protótipo. */
+/** Headline, legenda ou hashtags: versões (Anterior / Outra versão), Editar, Reescrever com o Staffy e Copiar, como no protótipo. */
 export function CampoTexto({ rotulo, slot, podeEditar, linhas, gerando, aoAnterior, aoTrocar, aoEditar, aoIA, aoCopiar }: Props) {
   const [rascunho, setRascunho] = useState<string | null>(null);
   const texto = atual(slot);
@@ -54,16 +54,16 @@ export function CampoTexto({ rotulo, slot, podeEditar, linhas, gerando, aoAnteri
             {podeEditar ? (
               <>
                 <button type="button" className="cs-btn cs-btn-secondary" disabled={slot.i === 0} onClick={aoAnterior}>
-                  ◀
+                  Anterior
                 </button>
                 <button type="button" className="cs-btn cs-btn-secondary" onClick={aoTrocar}>
-                  {slot.i < slot.hist.length - 1 ? "Próxima ▶" : "Trocar ▶"}
+                  Outra versão
                 </button>
                 <button type="button" className="cs-btn cs-btn-secondary" onClick={() => setRascunho(texto)}>
                   Editar
                 </button>
                 <button type="button" className="cs-btn cs-btn-secondary" disabled={gerando} onClick={aoIA}>
-                  {gerando ? "Gerando…" : "✨ IA"}
+                  {gerando ? "Reescrevendo…" : "Reescrever com o Staffy"}
                 </button>
               </>
             ) : null}

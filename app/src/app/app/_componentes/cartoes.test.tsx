@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/app" }));
@@ -25,11 +26,35 @@ describe("contadores do Estúdio (07h)", () => {
   });
 });
 
-describe("topo do Estúdio (09)", () => {
-  it("Produtos no lugar de Programar, e o + Compromisso continua", () => {
+describe("topo do Estúdio (09, 17)", () => {
+  it("sem botão Produtos no topo (a aba já leva); + Compromisso e avulso continuam", () => {
     render(<HojeCliente {...base} contadores={zeros} />);
-    expect(screen.getByRole("link", { name: "Produtos" })).toHaveAttribute("href", "/app/produtos");
+    expect(screen.queryByRole("link", { name: "Produtos" })).toBeNull();
     expect(screen.getByRole("button", { name: /Compromisso/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Programar/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Enviar vídeo avulso" })).toBeInTheDocument();
+  });
+});
+
+describe("Estúdio (17)", () => {
+  const semana = [
+    { dia: "2026-11-30", programadas: 2, feitas: 0 },
+    { dia: "2026-12-01", programadas: 0, feitas: 0 },
+  ];
+  it("semana com legenda gravadas / planejadas e dia vazio sem ponto", () => {
+    render(<HojeCliente {...base} semana={semana} contadores={zeros} />);
+    expect(screen.getByText("gravadas / planejadas")).toBeInTheDocument();
+    expect(screen.queryByText("·")).toBeNull();
+  });
+  it("folha do produto: 1 sessão no singular", async () => {
+    const produtos = [{ id: "p", nome: "Regata", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 }];
+    render(<HojeCliente {...base} produtos={produtos} contadores={zeros} />);
+    await userEvent.click(screen.getByRole("button", { name: /Regata/ }));
+    expect(screen.getByText("1 sessão")).toBeInTheDocument();
+  });
+  it("capa que não carrega vira sem vídeo ainda", () => {
+    const produtos = [{ id: "p", nome: "Regata", fotoVideoId: "v1", sessoes: 1, videos: 3, aprovados: 0, postados: 0 }];
+    const { container } = render(<HojeCliente {...base} produtos={produtos} contadores={zeros} />);
+    fireEvent.error(container.querySelector(".hoje-produto img")!);
+    expect(screen.getByText("sem vídeo ainda")).toBeInTheDocument();
   });
 });

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-// @ts-expect-error script JS puro, sem tipos
 import { classificar } from "../scripts/varredura-ux.js";
 
 type M = Record<string, unknown>;

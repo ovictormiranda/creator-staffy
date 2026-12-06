@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { plural } from "@/lib/texto/plural";
 import { useState } from "react";
 import { Button, Card, Chip, Modal } from "@/design-system";
 import type { ItemJson } from "@/lib/agenda/json";
@@ -54,6 +55,8 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, esp
   const [produto, setProduto] = useState<CardProduto | null>(null);
   const [trocando, setTrocando] = useState(false);
   const opcoes = produtos.map((p) => ({ id: p.id, nome: p.nome }));
+  // 17 (E8): capa que não carrega (link vencido, arquivo apagado) volta ao "sem vídeo ainda"
+  const [semCapa, setSemCapa] = useState<Set<string>>(() => new Set());
   const totalProg = semana.reduce((s, d) => s + d.programadas, 0);
   const totalFeitas = semana.reduce((s, d) => s + d.feitas, 0);
 
@@ -77,9 +80,6 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, esp
       ) : null}
       {podeEditar ? (
         <div className="hoje-botoes">
-          <Link className="cs-btn cs-btn-secondary cs-btn-auto" href="/app/produtos">
-            Produtos
-          </Link>
           <Button size="auto" variant="accent" icon="plus" onClick={() => setFicha({ novo: { tipo: "treino", dia: hoje } })}>
             Compromisso
           </Button>
@@ -137,13 +137,16 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, esp
         </Card>
         <div className="hoje-lado">
           <Card>
-            <h2 className="h3">Esta semana</h2>
+            <div className="hoje-sec">
+              <h2 className="h3">Esta semana</h2>
+              <span className="caption">gravadas / planejadas</span>
+            </div>
             <div className="hoje-semana">
               {semana.map((d, i) => (
                 <Link key={d.dia} href={`/app/agenda?visao=dia&dia=${d.dia}`} className="hoje-semana-dia" aria-current={d.dia === hoje ? "date" : undefined}>
                   {SEMANA_CURTA[(i + 1) % 7]}
                   <b>{Number(d.dia.slice(8))}</b>
-                  <span className="caption">{d.programadas ? `${d.feitas}/${d.programadas}` : "·"}</span>
+                  <span className="caption">{d.programadas ? `${d.feitas}/${d.programadas}` : "\u00a0"}</span>
                 </Link>
               ))}
             </div>
@@ -167,9 +170,9 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, esp
           <div className="hoje-carrossel">
             {produtos.map((p) => (
               <button key={p.id} type="button" className="hoje-produto" onClick={() => setProduto(p)}>
-                {p.fotoVideoId ? (
+                {p.fotoVideoId && !semCapa.has(p.id) ? (
                   // eslint-disable-next-line @next/next/no-img-element -- link temporário do R2 (redireciona), sem otimização do Next
-                  <img src={`/api/media/capa/${p.fotoVideoId}`} alt="" loading="lazy" />
+                  <img src={`/api/media/capa/${p.fotoVideoId}`} alt="" loading="lazy" onError={() => setSemCapa((x) => new Set(x).add(p.id))} />
                 ) : (
                   <span className="hoje-produto-vazio">sem vídeo ainda</span>
                 )}
@@ -189,10 +192,10 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, esp
         {produto && !trocando ? (
           <div style={{ display: "grid", gap: "var(--space-3)" }}>
             <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
-              <Chip>{produto.sessoes} sessões</Chip>
-              <Chip>{produto.videos} vídeos</Chip>
-              <Chip>{produto.aprovados} aprovados</Chip>
-              <Chip tone={produto.postados ? "acid" : "neutral"}>{produto.postados} postados</Chip>
+              <Chip>{plural(produto.sessoes, "sessão", "sessões")}</Chip>
+              <Chip>{plural(produto.videos, "vídeo", "vídeos")}</Chip>
+              <Chip>{plural(produto.aprovados, "aprovado", "aprovados")}</Chip>
+              <Chip tone={produto.postados ? "acid" : "neutral"}>{plural(produto.postados, "postado", "postados")}</Chip>
             </div>
             {emPreparo[produto.id] ? (
               <Link className="cs-btn cs-btn-primary cs-btn-auto ficha-preparar" href={`/app/sessao/${emPreparo[produto.id].id}`}>

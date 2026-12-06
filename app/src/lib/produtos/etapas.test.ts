@@ -43,7 +43,7 @@ describe("placar e resumo", () => {
     expect(placar([{ total: 10, aprovados: 4, postados: 4 }, { total: 2, aprovados: 2, postados: 0 }])).toEqual({ produzidos: 12, aprovados: 6, postados: 4, faltam: 2 });
   });
   it("resume cada etapa", () => {
-    expect(resumoDaEtapa(s({ status: "validado", total: 30, aprovados: 28, postados: 25 }))).toBe("30 · 28 aprov. · 25 post. · faltam 3");
+    expect(resumoDaEtapa(s({ status: "validado", total: 30, aprovados: 28, postados: 25 }))).toBe("30 vídeos · faltam postar 3");
     expect(resumoDaEtapa(s({ status: "preparando", ganchos: 16, ganchosFeitos: 4 }))).toBe("4 de 16 ganchos");
     expect(resumoDaEtapa(s({ status: "validando", total: 30, pendentes: 30 }))).toBe("30 vídeos · 0 revisados");
     expect(resumoDaEtapa(s({ status: "bruto" }))).toBe("falta enviar o bruto");

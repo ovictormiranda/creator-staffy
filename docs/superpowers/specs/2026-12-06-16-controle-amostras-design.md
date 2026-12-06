@@ -85,6 +85,24 @@ produto fixado. Isso é informação para ela; o app não confere o que ela post
 - Cálculo de situação/dias/ordem numa função pura em `lib/produtos/` (testada sem banco), usada pela lista e pela
   página do produto.
 
+## Uma amostra = um produto (Victor, 06/12)
+
+Ela pode receber 2ª, 3ª… amostra do mesmo produto, e cada leva exige conteúdo. Como no TikTok, cada amostra vira
+**um produto novo no app**, sem ligação com o anterior. Portanto **um prazo por produto**: `amostras` tem no máximo
+uma linha ativa por produto (índice único em `(creator_id, produto_id)` onde `deleted_at IS NULL`), sem ciclos.
+
+## Decisões minhas (após a checagem do construtor; Victor confere)
+
+- **Registro manual com data antes do recebimento não conta** — mesma regra do vídeo postado no app (≥ recebimento).
+- **Migração dos estados de hoje:** `tenho` → `antigo`; `pedi` → `aguardando` (sem contagem, então sem alerta);
+  `quero` → fica fora do filtro Amostras (não é amostra recebida nem pedida). "Produto antigo" grava `status =
+  tenho`. Produto sem linha em `amostras` aparece no fim do filtro como antigo.
+- **Cumprido com atraso:** se a primeira entrega vem depois do vencimento, o produto vira "cumprido com atraso" (some
+  o vermelho; rótulo "vídeo em dd/mm · N dias, com atraso") e fica junto dos cumpridos. Os dados ficam para a
+  análise dos tempos.
+- **Corrigir a data de recebimento** recalcula prazo e situação na hora; marco de alerta já enviado não volta a
+  sair (o registro é por amostra e marco).
+
 ## Deixado para o construtor
 
 - Componentes e textos finais dos botões e do filtro (dentro do design system; o Taste confere).

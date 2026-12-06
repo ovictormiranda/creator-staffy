@@ -19,3 +19,4 @@ __pycache__/
 # sistema e ferramentas
 .DS_Store
 .superpowers/
+.vercel

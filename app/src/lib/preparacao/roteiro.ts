@@ -48,14 +48,28 @@ export function roteiroDoBanco(produto: { nome: string; nicho: string }, c: Cura
 const cheia = (a: unknown): a is unknown[] => Array.isArray(a) && a.length > 0;
 
 /** Mescla a resposta da IA com o banco do nicho (gerarRoteiro do protótipo, app.js:653-676). Lixo → o banco. */
-export function juntarRoteiroIa(json: unknown, produto: { nome: string; nicho: string }, c: Curadoria): RoteiroProduto {
+export function juntarRoteiroIa(
+  json: unknown,
+  produto: { nome: string; nicho: string },
+  c: Curadoria,
+  extras: { ganchosAlt?: ItemGancho[]; ctasAlt?: string[] } = {},
+): RoteiroProduto {
   const r = (json && typeof json === "object" && !Array.isArray(json) ? json : {}) as Record<string, unknown>;
   const subst = typeof r.substantivo === "string" ? r.substantivo : null;
   const mb = roteiroDoBanco(produto, c, subst);
   const g: ItemGancho[] = cheia(r.ganchos)
     ? (r.ganchos as Record<string, unknown>[])
         .filter((x) => x && typeof x.texto === "string" && x.texto.trim())
-        .map((x) => ({ tipo: String(x.tipo || "IA"), texto: String(x.texto), headline: String(x.headline || ""), acao: String(x.acao || ""), ref: "", link: "", origem: "ia" }))
+        .map((x) => ({
+          tipo: String(x.tipo || "IA"),
+          texto: String(x.texto),
+          headline: String(x.headline || ""),
+          acao: String(x.acao || ""),
+          ref: typeof x.ref === "string" ? x.ref : "",
+          link: typeof x.link === "string" ? x.link : "",
+          ...(typeof x.base === "string" ? { base: x.base } : {}),
+          origem: "ia",
+        }))
     : [];
   const mods: { texto: string; obrig: boolean }[] = cheia(r.modulos) ? r.modulos.filter((x): x is string => typeof x === "string" && !!x.trim()).map((t) => ({ texto: t, obrig: false })) : [];
   const ctas = cheia(r.ctas) ? r.ctas.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, 6) : [];
@@ -66,11 +80,12 @@ export function juntarRoteiroIa(json: unknown, produto: { nome: string; nicho: s
     nome: produto.nome,
     apelido: typeof r.nome === "string" ? r.nome : "",
     contexto: cheia(r.contexto) ? r.contexto.map(String).concat(mb.contexto.slice(0, 1)) : mb.contexto,
-    ganchos: g.length >= 15 ? g.slice(0, 16) : g.concat(mb.ganchos).slice(0, 16),
-    ganchos_alt: mb.ganchos.concat(mb.ganchos_alt).filter((x) => !g.some((y) => y.texto === x.texto)),
+    ganchos: g.length >= 16 ? g.slice(0, 16) : g.concat(mb.ganchos).slice(0, 16),
+    ganchos_alt: [...(extras.ganchosAlt ?? []), ...mb.ganchos.concat(mb.ganchos_alt)].filter((x) => !g.slice(0, 16).some((y) => y.texto === x.texto)),
     modulos: mods.length >= 10 ? mods : mb.modulos,
     ctas: ctas.length ? ctas : mb.ctas,
-    ctas_alt: c.ctax,
+    ctas_alt: extras.ctasAlt ?? c.ctax,
+    curtos: [],
     origem: "ia",
   };
 }

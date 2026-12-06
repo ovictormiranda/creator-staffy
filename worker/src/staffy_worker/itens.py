@@ -22,6 +22,8 @@ class Item:
     grp: str | None = None
     #: 08c: item que cola logo depois deste no vídeo (tamanhos falados em dois módulos); nunca entra sozinho
     anexo: int | None = None
+    #: 15: pedaços (s, e) emendados num trecho só (vazios do meio cortados); None = um corte só, de s a e
+    partes: tuple[tuple[float, float], ...] | None = None
 
     @property
     def dur(self) -> float:
@@ -36,7 +38,11 @@ def para_json(itens: list[Item]) -> list[dict]:
 
 
 def de_json(xs: list[dict]) -> list[Item]:
-    return [Item(**x) for x in xs]
+    out = []
+    for x in xs:
+        p = x.get("partes")
+        out.append(Item(**{**x, "partes": tuple(tuple(t) for t in p) if p else None}))
+    return out
 
 
 def renumerar(itens: list[Item]) -> list[Item]:

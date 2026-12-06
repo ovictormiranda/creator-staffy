@@ -45,7 +45,7 @@ export function PaginaProduto({ produto, pagina, podeEditar, fotosFalharam, amos
           <div className="produto-marcas">
             {amostra && (amostra.situacao.estado === "contando" || amostra.situacao.estado === "vencido") ? <SeloAmostra situacao={amostra.situacao} /> : null}
             {pagina.marcas.gravado ? (
-              <Chip tone="outline">✓ Gravado</Chip>
+              <Chip tone="outline">Gravado</Chip>
             ) : null}
             {podeEditar ? (
               <Button

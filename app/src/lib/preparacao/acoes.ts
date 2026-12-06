@@ -34,10 +34,10 @@ export interface Resultado {
   aviso?: string;
 }
 
-export const AVISO_SEM_BANCO = "Acabaram as opções do banco. Use ✨ IA.";
-export const AVISO_SEM_MODULO = "Sem mais opções prontas. Use ✨ IA ou edite.";
+export const AVISO_SEM_BANCO = "Acabaram as opções do banco. Use Reescrever com o Staffy.";
+export const AVISO_SEM_MODULO = "Sem mais opções prontas. Use Reescrever com o Staffy ou edite.";
 export const AVISO_MAX_MODULOS = `Máximo de ${NM_MAX} módulos. Tire um antes.`;
-export const AVISO_GANCHOS_BRANCO = "Acabaram os ganchos prontos: escreva ou use ✨ IA nos que ficaram em branco.";
+export const AVISO_GANCHOS_BRANCO = "Acabaram os ganchos prontos: escreva ou use Reescrever com o Staffy nos que ficaram em branco.";
 export const GANCHO_BRANCO = "[escreva o gancho]";
 
 type Slotado = "ganchos" | "ctas";

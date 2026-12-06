@@ -42,7 +42,7 @@ describe("Painel (07h)", () => {
   it("aprovação diz a base", () => {
     render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
     const painel = screen.getByRole("region", { name: "Painel" });
-    expect(within(painel).getByText("dos revisados")).toBeInTheDocument();
+    expect(within(painel).getByText("dos revisados")).toHaveClass("acv-base");
   });
   it("período: Escolher datas", () => {
     render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);

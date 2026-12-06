@@ -34,3 +34,5 @@
 .acv-fileira .cs-seg { flex-wrap: nowrap; }
 .acv-fileira .cs-seg-opt { flex: none; white-space: nowrap; }
 @media (min-width: 720px) { .acv-fileira { margin-inline: 0; padding-inline: 0; } }
+/* "100%" e, numa linha só embaixo, a base do número (A1) */
+.acv-base { display: block; white-space: nowrap; }

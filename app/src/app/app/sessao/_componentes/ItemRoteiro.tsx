@@ -31,7 +31,7 @@ interface Props {
 
 const fonte = (it: ItemVisao) => (it.origem === "ia" ? "ia" : it.origem === "editado" || it.origem === "escrito" ? "editado" : it.ref ? "ref" : "padrao");
 
-/** Um gancho, módulo ou CTA: versões, trocar do banco, editar no lugar e ✨ IA. */
+/** Um gancho, módulo ou CTA: versões, trocar do banco, editar no lugar e Reescrever com o Staffy. */
 export function ItemRoteiro({ kind, k, rotulo, item, versao, versoes, podeEditar, despachar, aoIa, aoAviso, grande }: Props) {
   const [editando, setEditando] = useState(false);
   const [gerando, setGerando] = useState(false);
@@ -104,17 +104,17 @@ export function ItemRoteiro({ kind, k, rotulo, item, versao, versoes, podeEditar
           ) : null}
           {podeEditar ? (
             <div className="prep-item-acoes">
-              <Button size="sm" variant="secondary" aria-label="Voltar versão" disabled={versao <= 1} onClick={() => acao({ t: "anterior", kind, k })}>
-                ◀
+              <Button size="sm" variant="secondary" disabled={versao <= 1} onClick={() => acao({ t: "anterior", kind, k })}>
+                Anterior
               </Button>
               <Button size="sm" variant="secondary" onClick={() => acao({ t: "trocar", kind, k })}>
-                Trocar
+                Outra versão
               </Button>
               <Button size="sm" variant="secondary" onClick={abrirEdicao}>
                 Editar
               </Button>
               <Button size="sm" variant="secondary" disabled={gerando} onClick={ia}>
-                {gerando ? "Gerando…" : "✨ IA"}
+                {gerando ? "Reescrevendo…" : "Reescrever com o Staffy"}
               </Button>
               {versoes > 1 ? <span className="caption prep-item-versao">versão {versao} de {versoes}</span> : null}
             </div>

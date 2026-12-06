@@ -350,7 +350,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
       {revisando ? (
         <Button
           size="auto"
-          variant="primary"
+          variant="secondary"
           block
           disabled={ocupado}
           onClick={() =>

@@ -110,7 +110,7 @@ describe("página do produto", () => {
     expect(screen.getByRole("heading", { name: "Regata" })).toBeInTheDocument();
     expect(screen.getByText("Moda · desde 20/11")).toBeInTheDocument();
     expect(screen.queryByText("✓ Tenho")).toBeNull();
-    expect(screen.getByText("✓ Gravado")).toBeInTheDocument();
+    expect(screen.getByText("Gravado")).toBeInTheDocument();
     expect(
       screen.getByText(
         "30 produzidos · 28 aprovados · 25 postados · faltam postar 3",

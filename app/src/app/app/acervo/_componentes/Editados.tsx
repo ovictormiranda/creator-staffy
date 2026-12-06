@@ -72,7 +72,7 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
       const r = await salvarNoIphone({ id: v.id, nome: v.nome ?? `video-${v.n}` }, "video");
       if (r === "tocar_de_novo") setAviso("Vídeo pronto. Toque em Baixar de novo.");
     } catch {
-      setAviso("Não consegui salvar o vídeo.");
+      setAviso("Não consegui baixar o vídeo.");
     }
   }
   async function copiar(texto: string) {

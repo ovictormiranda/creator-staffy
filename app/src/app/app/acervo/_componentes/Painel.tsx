@@ -55,7 +55,7 @@ export function Painel({ acervo, periodo, hoje, aoMudar }: { acervo: Acervo; per
         <StatCard label="Postados" value={p.postados} />
         <StatCard label="Faltam postar" value={p.faltaPostar} />
         <StatCard label="Produtos" value={p.produtos} />
-        <StatCard label="Aprovação" value={p.aprovacao === null ? "—" : <>{Math.round(p.aprovacao * 100)}%<small className="caption"> dos revisados</small></>} />
+        <StatCard label="Aprovação" value={p.aprovacao === null ? "—" : <>{Math.round(p.aprovacao * 100)}%<small className="caption acv-base">dos revisados</small></>} />
       </div>
 
       <Card>

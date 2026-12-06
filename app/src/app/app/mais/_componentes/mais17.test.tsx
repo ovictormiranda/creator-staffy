@@ -41,3 +41,10 @@ describe("Mais (17)", () => {
     expect(screen.getByRole("link", { name: "Liberar espaço" })).toHaveAttribute("href", "/app/espaco");
   });
 });
+
+describe("Mais (17) — textos", () => {
+  it("Google Agenda no computador: clique no +", () => {
+    render(<LinkAgenda tokenInicial={null} />);
+    expect(screen.getByText("Em Outras agendas, clique no +.")).toBeInTheDocument();
+  });
+});

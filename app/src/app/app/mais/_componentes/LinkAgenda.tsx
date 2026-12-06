@@ -61,7 +61,7 @@ export function LinkAgenda({ tokenInicial }: { tokenInicial: string | null }) {
         </ol>
         <p className="caption" style={{ margin: "var(--space-3) 0 var(--space-1)" }}>No Google Agenda (no computador)</p>
         <ol className="body-sm" style={{ margin: 0, paddingLeft: "1.4em" }}>
-          <li>Em Outras agendas, toque no mais.</li>
+          <li>Em Outras agendas, clique no +.</li>
           <li>Escolha Do URL e cole o link.</li>
         </ol>
       </details>

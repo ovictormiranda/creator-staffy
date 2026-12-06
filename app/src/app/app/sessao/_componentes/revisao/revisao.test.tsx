@@ -231,6 +231,12 @@ describe("Revisao", () => {
     expect(textos).not.toMatch(/[◀▶✓✗✨✎]/u);
   });
 
+  it("Concluir revisão com contorno: o único botão escuro é Aprovar", () => {
+    montar();
+    expect(screen.getByRole("button", { name: "Concluir revisão" })).toHaveClass("cs-btn-secondary");
+    expect(screen.getByRole("button", { name: "Aprovar" })).toHaveClass("cs-btn-primary");
+  });
+
   it("bloco Postar com salvar e copiar", () => {
     montar();
     const postar = screen.getByRole("group", { name: "Postar" });

@@ -94,8 +94,8 @@ export function avisoDaCuradoria(
         url,
       }
     : {
-        titulo: `Não consegui montar a curadoria da ${produto.nome}.`,
-        corpo: "Toque para tentar de novo ou fazer você mesma.",
+        titulo: `Seu Staffy precisa da sua ajuda com a ${produto.nome}`,
+        corpo: "Ele não conseguiu criar a curadoria sozinho. Toque para ele tentar de novo ou para ajudar agora.",
         url,
       };
 }

@@ -144,8 +144,8 @@ describe("curadoria da IA em segundo plano", () => {
       false,
     );
     expect(vi.mocked(deps.enviar).mock.calls[0][1]).toEqual({
-      titulo: "Não consegui montar a curadoria da Regata.",
-      corpo: "Toque para tentar de novo ou fazer você mesma.",
+      titulo: "Seu Staffy precisa da sua ajuda com a Regata",
+      corpo: "Ele não conseguiu criar a curadoria sozinho. Toque para ele tentar de novo ou para ajudar agora.",
       url: `/app/produtos/${P}`,
     });
   });

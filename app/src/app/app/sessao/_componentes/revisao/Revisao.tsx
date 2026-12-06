@@ -11,6 +11,7 @@ import { tempoRevisao } from "@/lib/preparacao/acoes";
 import { mmss } from "../formato";
 import { CampoTexto } from "./CampoTexto";
 import { Decisao } from "./Decisao";
+import { FileiraVideos } from "./FileiraVideos";
 import { useFila } from "./useFila";
 import "./revisao.css";
 
@@ -69,13 +70,6 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
   const [relogio] = useState(criarRelogio);
   // a ✨ IA demora: o resultado entra sobre o campo como estiver na hora em que chega
   const ultimos = useRef(iniciais);
-  const bolinhas = useRef<HTMLElement>(null);
-  useEffect(() => {
-    // fileira rolável: traz o vídeo atual para o meio sem mexer na rolagem da página
-    const nav = bolinhas.current;
-    const atual = nav?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (nav && atual) nav.scrollLeft = atual.offsetLeft - nav.clientWidth / 2 + atual.offsetWidth / 2;
-  }, [idx]);
   useEffect(() => {
     ultimos.current = videos;
   }, [videos]);
@@ -249,20 +243,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
         {st === "validando" ? <span className="prep-cronometro">Revisão {mmss(tempoRevisao(sessao, agora))}</span> : null}
       </div>
 
-      <nav ref={bolinhas} className="rev-bolinhas" aria-label="Vídeos da sessão">
-        {videos.map((x, i) => (
-          <button
-            key={x.id}
-            type="button"
-            aria-current={i === idx ? "true" : undefined}
-            aria-label={`Vídeo ${i + 1}${x.status === "aprovado" ? ", aprovado" : x.status === "reprovado" ? ", reprovado" : ""}`}
-            className={`rev-bolinha rev-${x.status}`}
-            onClick={() => irPara(i)}
-          >
-            {i + 1}
-          </button>
-        ))}
-      </nav>
+      <FileiraVideos videos={videos} idx={idx} aoEscolher={irPara} />
 
       {v ? (
         <article className="rev-video">

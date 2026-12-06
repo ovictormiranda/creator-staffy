@@ -186,3 +186,9 @@ def test_trecho_sem_palavras_corta_o_pedido(pasta_fala, capsys):
     c, r = rodar(capsys, "trecho", "--pasta", str(pasta_fala), "--fonte", "b1", "--s", "5.2", "--e", "5.8",
                  "--zoom", "0", "--nome", "v1")  # fmt: skip
     assert c == 0 and r["partes"] == [[5.2, 5.8]] and any("sem palavras" in a for a in r["avisos"])
+
+
+def test_trecho_que_pega_a_palavra_gancho_nao_leva_ela(pasta_fala, capsys):
+    c, r = rodar(capsys, "trecho", "--pasta", str(pasta_fala), "--fonte", "b1", "--s", "0.5", "--e", "4.0",
+                 "--zoom", "0", "--nome", "g2", "--tipo", "G")  # fmt: skip
+    assert c == 0 and r["partes"][0][0] >= 1.0 - 0.01 and len(r["partes"]) == 1

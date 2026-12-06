@@ -27,6 +27,9 @@ class Item:
 
     @property
     def dur(self) -> float:
+        """Duração no vídeo: com pedaços, a soma deles (os vazios cortados não contam)."""
+        if self.partes:
+            return round(sum(b - a for a, b in self.partes), 3)
         return round(self.e - self.s, 3)
 
     def com(self, **kw) -> "Item":

@@ -98,6 +98,8 @@ def _pedacos(tipo: str, grupos, palavras, db, thr) -> list[tuple[float, float]]:
         prox = [w.s for w in todas if w.fonte == g[-1].fonte and w.s >= g[-1].e]
         teto = min(prox) if prox else g[-1].e + BUSCA
         e = _fim_voz(db, g[-1], teto, thr) + FOLGA_FIM
+        if prox:
+            e = min(e, min(prox) - MARGEM_CHAVE)
         if n == 0:
             lim = _limite(g[0], palavras, db, thr)
             if tipo == "G":
@@ -137,6 +139,12 @@ def cortar(item: Item, palavras: list[Palavra], db: np.ndarray) -> tuple[Item, l
     return item.com(s=ped[0][0], e=ped[-1][1], partes=tuple(ped) if len(ped) > 1 else None), []
 
 
+def limite_fim(item: Item, palavras: list[Palavra], dur_fonte: float) -> float:
+    """Até onde o fim pode ir (conferência): antes da próxima palavra da fonte e longe do fim do bruto."""
+    prox = [w.s for w in palavras if w.fonte == item.fonte and w.s >= item.e - 1e-6]
+    return round(min([dur_fonte - FIM_SEGURO, *(t - MARGEM_CHAVE for t in prox)]), 3)
+
+
 def cortar_todos(
     itens: list[Item], palavras: dict[str, list[Palavra]], energia: dict[str, np.ndarray]
 ) -> tuple[list[Item], list[str]]:
@@ -174,19 +182,24 @@ def conferir_bordas(
 
     partes = [list(p) for p in (item.partes or ((item.s, item.e),))]
     avisos: list[str] = []
+    textos = item.texto.split()
+    pontas = {norm(textos[0]), norm(textos[-1])} if textos else set()  # "Final de semana…": é fala, fica
     s0, e0 = partes[0]
     ini = ouvir(s0, min(s0 + BORDA_INI, e0))
-    if ini and _n(ini[0]) in VARIANTES and ini[0].e + MARGEM_CHAVE < e0:
-        partes[0][0] = round(ini[0].e + MARGEM_CHAVE, 3)
+    if ini and _n(ini[0]) in VARIANTES and _n(ini[0]) not in pontas:
+        novo = round(ini[0].e + MARGEM_CHAVE, 3)
+        if novo + MIN_PARTE <= e0:
+            partes[0][0] = novo
+        elif len(partes) > 1:
+            partes.pop(0)
         avisos.append(f"item {item.i}: palavra-chave aparada")
     sl, el = partes[-1]
     a = max(sl, el - BORDA_FIM)
     fim = ouvir(a, el)
-    if fim and _n(fim[-1]) in VARIANTES and fim[-1].s - 0.02 > sl:
+    if fim and _n(fim[-1]) in VARIANTES and _n(fim[-1]) not in pontas and fim[-1].s - 0.02 >= sl + MIN_PARTE:
         el = round(fim[-1].s - 0.02, 3)
         fim = fim[:-1]
         avisos.append(f"item {item.i}: palavra-chave aparada")
-    textos = item.texto.split()
     esperada = norm(textos[-1]) if textos else ""
     if esperada and not _confirmada(esperada, fim):
         if fim:
@@ -201,8 +214,7 @@ def conferir_bordas(
             if d >= 0:
                 el = round(el + d, 3)
                 avisos.append(f"item {item.i}: fim alargado {d:.2f}s")
-            else:
-                el = round(el + teto, 3)
+            else:  # não ouviu a palavra mesmo alargando: fica o corte da energia (não alarga às cegas)
                 avisos.append(f"item {item.i}: última palavra não confirmada")
         else:
             avisos.append(f"item {item.i}: última palavra não confirmada")

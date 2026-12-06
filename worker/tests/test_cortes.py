@@ -4,7 +4,7 @@ from dataclasses import asdict
 import numpy as np
 import pytest
 
-from staffy_worker.cortes import conferir_bordas, cortar
+from staffy_worker.cortes import conferir_bordas, cortar, limite_fim
 from staffy_worker.itens import Item, de_json, para_json
 from staffy_worker.transcrever import Palavra
 
@@ -114,9 +114,9 @@ def test_alarga_fim_ate_ouvir_a_ultima_palavra():
     assert y.e == pytest.approx(5.08, abs=0.001) and av == ["item 0: fim alargado 0.08s"]
 
 
-def test_alarga_no_maximo_0_3s_e_avisa():
+def test_sem_confirmar_nao_alarga_as_cegas():  # revisão final: alargar 0,3 s sem ouvir a palavra pegava o "Mó"
     y, av = conferir_bordas(Item(0, "F", "A", "b", 1.0, 5.0, "TikTok"), lambda s, e: [pal("tik", e - 0.4, e)])
-    assert y.e == pytest.approx(5.3, abs=0.001) and "item 0: última palavra não confirmada" in av
+    assert y.e == 5.0 and "item 0: última palavra não confirmada" in av
 
 
 def test_apara_modulo_no_comeco():
@@ -230,3 +230,32 @@ def test_fim_nunca_passa_do_fim_do_bruto():  # item do segmentar já passava do 
     ws = [pal("fresco.", 7.5, 7.9)]
     x, _ = cortar(Item(0, "M", "A", "b", 7.4, 8.2, "fresco."), ws, db_com_voz([(7.5, 8.0)], 8))
     assert x.e <= 8.0 - 0.15 + 1e-6
+
+
+def test_fim_para_antes_da_proxima_palavra():  # "…no TikTok. Módulo." com pausa curta
+    ws = [pal("TikTok.", 4.5, 5.0), pal("Módulo.", 5.2, 5.7)]
+    x, _ = cortar(Item(0, "F", "A", "b", 4.4, 5.0, "TikTok."), ws, db_com_voz([(4.5, 5.12), (5.2, 5.7)], 7))
+    assert x.e <= 5.15 + 1e-6
+    assert limite_fim(x, ws, 7.0) == pytest.approx(5.15)
+
+
+def test_final_que_e_fala_nao_e_aparado():
+    def ouvir(s, e):
+        return [pal("o", e - 1.0, e - 0.9), pal("resultado", e - 0.9, e - 0.5), pal("final.", e - 0.45, e - 0.05)]
+
+    y, av = conferir_bordas(Item(0, "M", "A", "b", 1.0, 5.0, "Final de semana o resultado final."), ouvir)
+    assert (y.s, y.e) == (1.0, 5.0) and not any("aparada" in a for a in av)
+
+
+def test_aparar_no_comeco_nunca_deixa_pedaco_minusculo():
+    x = Item(0, "M", "A", "b", 1.0, 5.0, "um dois", partes=((1.0, 1.6), (3.0, 5.0)))
+
+    def ouvir(s, e):
+        return [pal("Módulo", 1.0, 1.5)] if s < 2 else [pal("dois", e - 0.3, e)]
+
+    y, _ = conferir_bordas(x, ouvir)
+    assert all(b - a >= 0.25 for a, b in (y.partes or ((y.s, y.e),)))
+
+
+def test_duracao_de_item_em_pedacos_e_a_soma():
+    assert Item(0, "G", "A", "b", 1.0, 40.0, "x", partes=((1.0, 2.0), (19.0, 21.0), (39.0, 40.0))).dur == 4.0

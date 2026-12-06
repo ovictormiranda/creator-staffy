@@ -26,7 +26,7 @@ def _pausas_longas(x: Item, ws: list[Palavra]) -> float | None:
 
 def _cortar(itens: list[Item], palavras: dict, audio: dict, pasta, deps) -> tuple[list[Item], list[str]]:
     """15: corte fino (cortes.py) + conferência das bordas com o Whisper do job (local, sem API)."""
-    from staffy_worker.cortes import FIM_SEGURO, conferir_bordas, cortar_todos
+    from staffy_worker.cortes import conferir_bordas, cortar_todos, limite_fim
     from staffy_worker.transcrever import retranscrever
 
     energia = {f: midia.energia_db(*audio[f]) for f in {x.fonte for x in itens} if f in audio}
@@ -44,7 +44,7 @@ def _cortar(itens: list[Item], palavras: dict, audio: dict, pasta, deps) -> tupl
         def ouvir(s: float, e: float, f: str = x.fonte):
             return retranscrever(dt / f"{f}.wav", s, e, modelo[0], f, dt)
 
-        y, av = conferir_bordas(x, ouvir, fim_max=len(energia[x.fonte]) / 100 - FIM_SEGURO)
+        y, av = conferir_bordas(x, ouvir, fim_max=limite_fim(x, palavras[x.fonte], len(energia[x.fonte]) / 100))
         out.append(y)
         avisos += av
     return out, avisos
@@ -62,7 +62,13 @@ def _revisar(lista: list[Item], brutos, palavras, audio, origens, pasta, deps) -
         for c in sorted({x.canto for x in lista}):
             xs = [x for x in lista if x.canto == c and x.fonte in dur]
             for x in xs[:: max(1, len(xs) // 6)][:6]:
-                out.append(midia.salvar_quadro(origens[x.fonte], x.s + x.dur / 2, dq / f"{c}-{x.i}.jpg"))
+                out.append(
+                    midia.salvar_quadro(
+                        origens[x.fonte],
+                        (x.partes[0][0] + x.partes[0][1]) / 2 if x.partes else x.s + x.dur / 2,
+                        dq / f"{c}-{x.i}.jpg",
+                    )
+                )
         return out[:12]
 
     modelo = []

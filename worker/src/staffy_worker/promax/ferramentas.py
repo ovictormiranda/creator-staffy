@@ -134,7 +134,15 @@ def _cortar_pedido(a, pasta: Path) -> tuple[Item, list[str]]:
         return pedido, ["corte exato do agente"]
     arq = dentro(pasta, f"transcricao/{a.fonte}.json")
     ws = carregar(arq) if arq.exists() else []
+    from staffy_worker.segmentar import VARIANTES, norm
+
     dentro_ws = palavras_do_item(pedido, ws)
+    while dentro_ws and norm(dentro_ws[0].w) in VARIANTES:  # a fala pedida pegou "Gancho."/"Módulo."
+        dentro_ws = dentro_ws[1:]
+    while dentro_ws and norm(dentro_ws[-1].w) in VARIANTES:
+        dentro_ws = dentro_ws[:-1]
+    if dentro_ws:
+        pedido = pedido.com(s=dentro_ws[0].s, e=dentro_ws[-1].e)
     if not dentro_ws:
         return pedido, [f"sem palavras entre {a.s:.2f} e {a.e:.2f}: corte pedido"]
     x, avisos = cortar(
@@ -143,7 +151,8 @@ def _cortar_pedido(a, pasta: Path) -> tuple[Item, list[str]]:
         midia.energia_db(*midia.ler_wav(_wav16(pasta, a.fonte))),
     )
     dur = midia.sonda(_bruto(pasta, a.fonte)).duracao_v
-    teto = min(a.e + ALARGA_MAX, dur - FIM_SEGURO)
+    prox = [w.s - 0.05 for w in ws if w.s >= x.e - 1e-6]
+    teto = min([a.e + ALARGA_MAX, dur - FIM_SEGURO, *prox])
     modelo_dir = getattr(a, "modelo_dir", "") or os.environ.get("WHISPER_LARGE_DIR", "")
     if modelo_dir and Path(modelo_dir).is_dir():
         dt = dentro(pasta, "transcricao")

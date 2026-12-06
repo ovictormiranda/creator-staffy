@@ -164,10 +164,16 @@
 .prod-novo-botoes .cs-btn { height: auto; min-height: var(--touch-target); white-space: normal; padding-block: 10px; }
 
 /* 09: faixa da etapa, filtros em pílulas e a caixa da Curadoria do Estúdio */
-.faixa-etapa { list-style: none; display: flex; gap: 6px; padding: 0; margin: var(--space-2) 0 var(--space-3); flex-wrap: wrap; }
-.faixa-etapa li { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-.faixa-etapa li.feita { color: inherit; }
-.faixa-etapa li.atual { background: var(--ink); color: var(--paper, #fff); border-color: var(--ink); }
+/* 17 (P2): etapas como passos (ponto + nome + linha), sem cara de botão */
+.faixa-etapa { list-style: none; display: flex; align-items: center; gap: 0; padding: 0; margin: var(--space-2) 0 var(--space-3); flex-wrap: wrap; row-gap: 6px; }
+.faixa-etapa li { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.faixa-etapa li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fill-subtle); border: 1px solid var(--line); }
+.faixa-etapa li:not(:last-child) { margin-right: 6px; }
+.faixa-etapa li:not(:last-child)::after { content: ""; width: 14px; height: 1px; background: var(--line); margin-left: 6px; }
+.faixa-etapa li.feita { color: var(--text-2); }
+.faixa-etapa li.feita::before { background: var(--ink); border-color: var(--ink); }
+.faixa-etapa li.atual { color: var(--ink); font-weight: 700; }
+.faixa-etapa li.atual::before { background: var(--acid); border-color: var(--ink); }
 .produtos-filtros { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-2); scrollbar-width: none; }
 .produtos-filtro { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: inherit; }
 /* 17 (C2): alvo de toque de 44 px no celular e no iPad */

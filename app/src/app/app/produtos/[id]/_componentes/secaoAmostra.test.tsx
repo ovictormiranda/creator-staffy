@@ -56,13 +56,23 @@ describe("seção Amostra (16)", () => {
     vi.stubGlobal("fetch", f);
     render(<SecaoAmostra dados={dados(null)} podeEditar />);
     expect(screen.queryByRole("button", { name: "Postei vídeo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Recebi" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Mudar situação" }));
     await userEvent.click(screen.getByRole("button", { name: "Recebi" }));
     expect(screen.getByLabelText("Recebi em")).toHaveValue(HOJE);
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ acao: "definir", produtoId: P, controle: "prazo", recebidoEm: HOJE });
   });
+  it("Amostra: botão Mudar situação abre as 3 opções, com contorno", async () => {
+    render(<SecaoAmostra dados={dados({})} podeEditar />);
+    const b = screen.getByRole("button", { name: "Mudar situação" });
+    expect(b).toHaveClass("cs-btn-secondary");
+    await userEvent.click(b);
+    for (const n of ["Corrigir data de recebimento", "Ainda não recebi", "Produto antigo"]) expect(screen.getByRole("button", { name: n })).toHaveClass("cs-btn-secondary");
+  });
   it("voltar para Recebi traz a data que já tinha", async () => {
     render(<SecaoAmostra dados={dados({ controle: "aguardando", recebidoEm: "2026-12-06" })} podeEditar />);
+    await userEvent.click(screen.getByRole("button", { name: "Mudar situação" }));
     await userEvent.click(screen.getByRole("button", { name: "Recebi" }));
     expect(screen.getByLabelText("Recebi em")).toHaveValue("2026-12-06");
   });

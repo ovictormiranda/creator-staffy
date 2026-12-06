@@ -43,12 +43,12 @@ describe("produto novo (09)", () => {
     expect(screen.getByLabelText("Fotos (opcional)")).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Criar e montar a curadoria com a IA",
+        name: "Pedir para o seu Staffy criar",
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Criar e fazer a curadoria eu mesma",
+        name: "Criar manualmente",
       }),
     ).toBeInTheDocument();
     for (const n of ["Moda", "Beleza", "Fitness", "Casa", "Livros", "Outro"])
@@ -109,7 +109,7 @@ describe("produto novo (09)", () => {
     ]);
     await userEvent.click(
       screen.getByRole("button", {
-        name: "Criar e montar a curadoria com a IA",
+        name: "Pedir para o seu Staffy criar",
       }),
     );
     expect(chamadas(f)).toEqual([
@@ -147,7 +147,7 @@ describe("produto novo (09)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Livros" }));
     await userEvent.click(
       screen.getByRole("button", {
-        name: "Criar e fazer a curadoria eu mesma",
+        name: "Criar manualmente",
       }),
     );
     expect(f.mock.calls.at(-1)![1]).toMatchObject({
@@ -176,7 +176,7 @@ describe("produto novo (09)", () => {
     await userEvent.type(screen.getByLabelText("Nome do produto"), "Calça pantalona");
     await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
     await userEvent.upload(screen.getByLabelText("Fotos (opcional)"), [new File(["a"], "a.jpg", { type: "image/jpeg" }), new File(["b"], "b.jpg", { type: "image/jpeg" })]);
-    await userEvent.click(screen.getByRole("button", { name: "Criar e fazer a curadoria eu mesma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Criar manualmente" }));
     await vi.waitFor(() => expect(aoCriar).toHaveBeenCalledWith({ id: "novo", nome: "Calça pantalona", fotosFalharam: 1 }));
   });
   it("dois toques criam um produto só; se a criação deu certo e o resto falhou, tentar de novo não cria outro", async () => {
@@ -200,7 +200,7 @@ describe("produto novo (09)", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
     const botao = screen.getByRole("button", {
-      name: "Criar e fazer a curadoria eu mesma",
+      name: "Criar manualmente",
     });
     await userEvent.click(botao);
     expect(botao).toBeDisabled();
@@ -221,10 +221,10 @@ describe("situação da amostra ao criar (16)", () => {
     for (const n of ["Recebi", "Ainda não recebi", "Produto antigo"]) expect(within(grupo).getByRole("button", { name: n })).toBeInTheDocument();
     expect(screen.queryByLabelText("Recebi em")).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Nome do produto"), "Conjunto academia");
-    expect(screen.getByRole("button", { name: "Criar e montar a curadoria com a IA" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pedir para o seu Staffy criar" })).toBeDisabled();
     await userEvent.click(within(grupo).getByRole("button", { name: "Recebi" }));
     expect(screen.getByLabelText("Recebi em")).toHaveValue(hojeLocal());
-    expect(screen.getByRole("button", { name: "Criar e montar a curadoria com a IA" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pedir para o seu Staffy criar" })).toBeEnabled();
   });
   it("criar com Recebi manda controle prazo e a data", async () => {
     const f = rotas();
@@ -235,7 +235,7 @@ describe("situação da amostra ao criar (16)", () => {
     const data = screen.getByLabelText("Recebi em");
     await userEvent.clear(data);
     await userEvent.type(data, "2026-12-01");
-    await userEvent.click(screen.getByRole("button", { name: "Criar e fazer a curadoria eu mesma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Criar manualmente" }));
     const corpo = JSON.parse(f.mock.calls.find((c) => c[0] === "/api/produtos/novo")![1]!.body as string);
     expect(corpo.amostra).toEqual({ controle: "prazo", recebidoEm: "2026-12-01" });
   });
@@ -245,8 +245,21 @@ describe("situação da amostra ao criar (16)", () => {
     render(<ProdutoNovo produtos={[]} aoCriar={vi.fn()} aoCancelar={vi.fn()} />);
     await userEvent.type(screen.getByLabelText("Nome do produto"), "Conjunto academia");
     await userEvent.click(screen.getByRole("button", { name: "Ainda não recebi" }));
-    await userEvent.click(screen.getByRole("button", { name: "Criar e fazer a curadoria eu mesma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Criar manualmente" }));
     const corpo = JSON.parse(f.mock.calls.find((c) => c[0] === "/api/produtos/novo")![1]!.body as string);
     expect(corpo.amostra).toEqual({ controle: "aguardando" });
+  });
+});
+
+describe("parecidos (17)", () => {
+  it("produto novo: sem parecido pelo nome, a pergunta não aparece", async () => {
+    render(<ProdutoNovo produtos={[{ id: Q, nome: "Blusa canelada" }, { id: "x", nome: "Doce de leite" }]} aoCriar={vi.fn()} aoCancelar={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Nome do produto"), "Conjunto academia");
+    expect(screen.queryByText("Parecido com algum que você já gravou?")).toBeNull();
+    await userEvent.clear(screen.getByLabelText("Nome do produto"));
+    await userEvent.type(screen.getByLabelText("Nome do produto"), "Blusa de alça");
+    expect(screen.getByText("Parecido com algum que você já gravou?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Blusa canelada/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Doce de leite/ })).toBeNull();
   });
 });

@@ -42,7 +42,7 @@ describe("montarLista", () => {
     expect(x).toMatchObject({
       etapa: "sem_curadoria",
       selo: "Sem curadoria",
-      resumo: "tenho o produto",
+      resumo: "sem curadoria ainda",
       fotoUrl: null,
     });
   });

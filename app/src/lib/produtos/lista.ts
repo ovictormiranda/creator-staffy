@@ -107,7 +107,7 @@ export function montarLista(
         ? `${diaCurto(ultima.criadaEm)} · ${resumoDaEtapa(ultima)}`
         : temRoteiro
           ? "curadoria pronta"
-          : "tenho o produto";
+          : "sem curadoria ainda";
       const atividade = [p.criadoEm, ultima?.criadaEm ?? ""].sort().at(-1)!;
       const item: ProdutoDaLista = {
         id: p.id,

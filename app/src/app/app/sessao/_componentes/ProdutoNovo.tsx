@@ -45,7 +45,8 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
   const [controle, setControle] = useState<Controle | null>(null);
   const [recebidoEm, setRecebidoEm] = useState(() => hojeLocal());
   const criado = useRef<{ id: string; nome: string } | null>(null);
-  const lista = parecidos(nome, produtos).slice(0, 5);
+  // 17 (P6): só os que se parecem pelo nome; sem nenhum, a pergunta nem aparece
+  const lista = parecidos(nome, produtos).filter((p) => p.parecido).slice(0, 5);
 
   function escolherFotos(novas: FileList | null) {
     const todas = [...fotos, ...Array.from(novas ?? [])];
@@ -147,7 +148,7 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
           />
         ) : null}
       </div>
-      {produtos.length ? (
+      {lista.length ? (
         <div className="prod-novo-parecidos">
           <span className="label">Parecido com algum que você já gravou?</span>
           <button
@@ -227,10 +228,10 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
               disabled={criando || !controle}
               onClick={() => criar("ia")}
             >
-              Criar e montar a curadoria com a IA
+              Pedir para o seu Staffy criar
             </Button>
             <Button size="auto" disabled={criando || !controle} onClick={() => criar("eu")}>
-              Criar e fazer a curadoria eu mesma
+              Criar manualmente
             </Button>
           </>
         )}

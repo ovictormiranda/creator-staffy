@@ -6,6 +6,7 @@ import type { PaginaProduto as Dados } from "@/lib/produtos/pagina";
 import { EditarProduto } from "./EditarProduto";
 import { FaixaEtapa } from "./FaixaEtapa";
 import { FotosProduto } from "./FotosProduto";
+import { SeloAmostra } from "../../_componentes/SeloAmostra";
 import { SecaoAmostra, type DadosAmostra } from "./SecaoAmostra";
 import { SecaoBrutosEdicoes } from "./SecaoBrutosEdicoes";
 import { SecaoCuradoria } from "./SecaoCuradoria";
@@ -42,7 +43,7 @@ export function PaginaProduto({ produto, pagina, podeEditar, fotosFalharam, amos
             {[c.nicho, `desde ${c.desde}`].filter(Boolean).join(" · ")}
           </p>
           <div className="produto-marcas">
-            {pagina.marcas.tenho ? <Chip tone="outline">✓ Tenho</Chip> : null}
+            {amostra && (amostra.situacao.estado === "contando" || amostra.situacao.estado === "vencido") ? <SeloAmostra situacao={amostra.situacao} /> : null}
             {pagina.marcas.gravado ? (
               <Chip tone="outline">✓ Gravado</Chip>
             ) : null}

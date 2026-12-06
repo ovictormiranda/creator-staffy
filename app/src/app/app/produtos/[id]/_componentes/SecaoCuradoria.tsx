@@ -77,7 +77,7 @@ export function SecaoCuradoria({
         <>
           <p className="body">
             {c.estadoIa === "falhou"
-              ? "Não consegui montar a curadoria com a IA."
+              ? "Seu Staffy não conseguiu criar a curadoria."
               : "Este produto ainda não tem curadoria."}
           </p>
           {podeEditar ? (
@@ -89,15 +89,15 @@ export function SecaoCuradoria({
                 onClick={() => pedir("ia")}
               >
                 {c.estadoIa === "falhou"
-                  ? "Tentar de novo com a IA"
-                  : "Montar a curadoria com a IA"}
+                  ? "Tentar de novo com o seu Staffy"
+                  : "Pedir para o seu Staffy criar"}
               </Button>
               <Button
                 size="auto"
                 disabled={enviando}
                 onClick={() => pedir("eu")}
               >
-                Fazer eu mesma
+                Criar manualmente
               </Button>
             </div>
           ) : null}

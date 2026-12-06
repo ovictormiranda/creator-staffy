@@ -33,6 +33,7 @@ export function SecaoAmostra({ dados, podeEditar }: { dados: DadosAmostra; podeE
   const [data, setData] = useState(dados.hoje);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+  const [mudando, setMudando] = useState(false);
   const { situacao: s } = dados;
 
   async function enviar(corpo: unknown) {
@@ -45,6 +46,7 @@ export function SecaoAmostra({ dados, podeEditar }: { dados: DadosAmostra; podeE
         return setErro(ERROS[e ?? ""] ?? "Não consegui salvar agora.");
       }
       setAberto(null);
+      setMudando(false);
       router.refresh();
     } catch {
       setErro("Não consegui salvar agora.");
@@ -100,12 +102,18 @@ export function SecaoAmostra({ dados, podeEditar }: { dados: DadosAmostra; podeE
               </Button>
             </div>
           ) : null}
+          <div className="produto-botoes">
+            <Button size="auto" variant="secondary" aria-expanded={mudando} onClick={() => setMudando((m) => !m)}>
+              Mudar situação
+            </Button>
+          </div>
+          {mudando ? (
           <div className="produto-botoes" role="group" aria-label="Situação da amostra">
             {SITUACOES.filter((x) => x.valor !== dados.controle || x.valor === "prazo").map((x) => (
               <Button
                 key={x.valor}
                 size="auto"
-                variant="ghost"
+                variant="secondary"
                 aria-pressed={aberto?.tipo === "situacao" && aberto.controle === x.valor}
                 onClick={() => (x.valor === "prazo" ? abrir({ tipo: "situacao", controle: "prazo" }) : enviar({ acao: "definir", produtoId: dados.produtoId, controle: x.valor }))}
               >
@@ -113,6 +121,7 @@ export function SecaoAmostra({ dados, podeEditar }: { dados: DadosAmostra; podeE
               </Button>
             ))}
           </div>
+          ) : null}
           {aberto ? (
             <div className="produto-amostra-form">
               <DatePicker

@@ -120,6 +120,26 @@ Script `app/scripts/comparar-curadoria.ts` que roda o prompt de hoje e o novo pa
 Poliamida, Kit 3 t-shirts Clea Store, Conjunto academia) e gera um `.md` + `.pdf` lado a lado (regra do Victor:
 roteiro sempre com PDF). Victor e Vanessa escolhem; se o novo não ganhar, não vai para prod.
 
+## Decisões tomadas na revisão do design (chamadas do Claude, Victor confere)
+
+1. **Mistura que não fecha 16:** se os ganchos aprovados não fecham 16 com ≤ 2 por tipo, o limite sobe para 3 por
+   tipo e completa pela nota. Só se a IA trouxer menos de 16 ganchos ao todo é que entram os do banco (como hoje),
+   marcados com o tipo do banco.
+2. **Onde o banco mora:** os 479 ganchos entram como referência **global** (`creator_id` nulo), porque são dado de
+   mercado. `curadoria()` passa a **juntar** a lista global de exemplos com a da creator (hoje a da creator substitui
+   a global inteira). Nichos sem banco próprio (Casa, Livros) usam o de Outro e completam com os demais.
+3. **Rota antiga `/api/ia/roteiro`** (usada por `Preparando` quando a sessão começa sem roteiro, 45 s, sem fotos):
+   passa a usar o prompt novo do redator numa chamada só, pedindo 20 ganchos; o código escolhe 16 com a regra de
+   mistura. Sem crítico (não cabe em 45 s).
+4. **Quando o banco entra em prod:** o import em prod acontece junto com o merge, depois do comparativo aprovado.
+   Em staging pode entrar antes. Os itens novos entram **depois** dos exemplos atuais, então o prompt de hoje (que lê
+   os primeiros 12–15) não muda até o merge, e o comparativo tem uma linha de base limpa.
+5. **Tempo e tamanho:** redator até 75 s e 12.000 tokens; crítico até 30 s e 4.000 tokens (constantes, ajustáveis
+   pelo comparativo). Se o redator estourar o tempo, a curadoria falha como hoje (o aviso pede ajuda); o crítico
+   nunca derruba.
+6. **Ganchos recusados pelo crítico:** vão para `ganchos_alt` na frente dos do banco, na ordem da nota, para o
+   **Outra versão** puxar os melhores primeiro.
+
 ## O que fica para o construtor
 
 - Texto exato do prompt (redator, crítico, item), dentro das regras acima.

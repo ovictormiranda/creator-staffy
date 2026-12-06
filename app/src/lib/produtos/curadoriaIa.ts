@@ -89,7 +89,7 @@ export function avisoDaCuradoria(
   const url = `/app/produtos/${produto.id}`;
   return ok
     ? {
-        titulo: `A curadoria da ${produto.nome} está pronta`,
+        titulo: `Seu Staffy finalizou a curadoria da ${produto.nome}`,
         corpo: "Toque para ver as ideias e começar a gravar.",
         url,
       }

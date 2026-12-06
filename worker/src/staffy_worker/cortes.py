@@ -1,6 +1,8 @@
 """15 — corte fino das falas, o mesmo no PRO e no PRO MAX: folga antes do gancho (efeito antes da fala), vazios
 do meio cortados (1 s antes de cada volta no gancho, respiro nos módulos/finais), fim depois da voz."""
 
+from collections.abc import Callable
+
 import numpy as np
 
 from staffy_worker.itens import Item
@@ -126,3 +128,60 @@ def cortar_todos(
         out.append(y)
         avisos += av
     return out, avisos
+
+
+def _n(w: Palavra) -> str:
+    from staffy_worker.segmentar import norm
+
+    return norm(w.w)
+
+
+def _confirmada(esperada: str, ouvidas: list[Palavra]) -> bool:
+    if not ouvidas:
+        return False
+    ult = _n(ouvidas[-1])
+    duas = (_n(ouvidas[-2]) if len(ouvidas) > 1 else "") + ult
+    return ult == esperada or (len(ouvidas) > 1 and duas == esperada)
+
+
+def conferir_bordas(item: Item, ouvir: Callable[[float, float], list[Palavra]]) -> tuple[Item, list[str]]:
+    """Retranscreve as bordas (Whisper local): apara palavra-chave que sobrou e alarga o fim até a última palavra
+    aparecer inteira ("tik to" → "TikTok"), no máximo ALARGA_MAX."""
+    from staffy_worker.segmentar import VARIANTES, norm
+
+    partes = [list(p) for p in (item.partes or ((item.s, item.e),))]
+    avisos: list[str] = []
+    s0, e0 = partes[0]
+    ini = ouvir(s0, min(s0 + BORDA_INI, e0))
+    if ini and _n(ini[0]) in VARIANTES and ini[0].e + MARGEM_CHAVE < e0:
+        partes[0][0] = round(ini[0].e + MARGEM_CHAVE, 3)
+        avisos.append(f"item {item.i}: palavra-chave aparada")
+    sl, el = partes[-1]
+    a = max(sl, el - BORDA_FIM)
+    fim = ouvir(a, el)
+    if fim and _n(fim[-1]) in VARIANTES and fim[-1].s - 0.02 > sl:
+        el = round(fim[-1].s - 0.02, 3)
+        fim = fim[:-1]
+        avisos.append(f"item {item.i}: palavra-chave aparada")
+    textos = item.texto.split()
+    esperada = norm(textos[-1]) if textos else ""
+    if esperada and not _confirmada(esperada, fim):
+        if fim:
+            d = 0.0
+            while d < ALARGA_MAX - 1e-9:
+                d = round(min(ALARGA_MAX, d + ALARGA_PASSO), 3)
+                if _confirmada(esperada, ouvir(a, round(el + d, 3))):
+                    break
+            else:
+                d = ALARGA_MAX + 1  # não confirmou
+            if d <= ALARGA_MAX:
+                el = round(el + d, 3)
+                avisos.append(f"item {item.i}: fim alargado {d:.2f}s")
+            else:
+                el = round(el + ALARGA_MAX, 3)
+                avisos.append(f"item {item.i}: última palavra não confirmada")
+        else:
+            avisos.append(f"item {item.i}: última palavra não confirmada")
+    partes[-1][1] = el
+    ps = tuple((p[0], p[1]) for p in partes)
+    return item.com(s=ps[0][0], e=ps[-1][1], partes=ps if len(ps) > 1 else None), avisos

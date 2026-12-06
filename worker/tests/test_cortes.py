@@ -4,7 +4,7 @@ from dataclasses import asdict
 import numpy as np
 import pytest
 
-from staffy_worker.cortes import cortar
+from staffy_worker.cortes import conferir_bordas, cortar
 from staffy_worker.itens import Item, de_json, para_json
 from staffy_worker.transcrever import Palavra
 
@@ -89,3 +89,47 @@ def test_partes_ida_e_volta_no_json():
     assert de_json([velho])[0].partes is None
     novo = Item(0, "M", "A", "b", 1.0, 4.0, "x", partes=((1.0, 2.0), (3.0, 4.0)))
     assert de_json(json.loads(json.dumps(para_json([novo]))))[0] == novo
+
+
+def test_alarga_fim_ate_ouvir_a_ultima_palavra():
+    def ouvir(s, e):
+        if e >= 5.08:
+            return [pal("no", e - 0.8, e - 0.6), pal("TikTok.", e - 0.5, e - 0.1)]
+        return [pal("no", e - 0.8, e - 0.6), pal("tik", e - 0.5, e - 0.1), pal("to", e - 0.1, e)]
+
+    y, av = conferir_bordas(Item(0, "F", "A", "b", 1.0, 5.0, "aqui no TikTok"), ouvir)
+    assert y.e == pytest.approx(5.08, abs=0.001) and av == ["item 0: fim alargado 0.08s"]
+
+
+def test_alarga_no_maximo_0_3s_e_avisa():
+    y, av = conferir_bordas(Item(0, "F", "A", "b", 1.0, 5.0, "TikTok"), lambda s, e: [pal("tik", e - 0.4, e)])
+    assert y.e == pytest.approx(5.3, abs=0.001) and "item 0: última palavra não confirmada" in av
+
+
+def test_apara_modulo_no_comeco():
+    def ouvir(s, e):
+        return [pal("Módulo.", s, s + 0.5), pal("É", s + 0.9, s + 1.0)] if s < 3 else [pal("dia", e - 0.3, e)]
+
+    y, av = conferir_bordas(Item(0, "M", "A", "b", 2.0, 6.0, "É um dia"), ouvir)
+    assert y.s == pytest.approx(2.55, abs=0.001) and "item 0: palavra-chave aparada" in av
+
+
+def test_apara_palavra_chave_no_fim():
+    def ouvir(s, e):
+        if e - s > 1.2:
+            return [pal("laranja.", e - 1.2, e - 0.8), pal("Final", e - 0.5, e - 0.1)]
+        return [pal("Esse", s + 0.1, s + 0.3)]
+
+    y, _ = conferir_bordas(Item(0, "F", "A", "b", 1.0, 6.0, "Esse carrinho laranja."), ouvir)
+    assert y.e == pytest.approx(5.48, abs=0.001)
+
+
+def test_retranscricao_vazia_mantem_e_avisa():
+    y, av = conferir_bordas(Item(0, "M", "A", "b", 1.0, 3.0, "um dois"), lambda s, e: [])
+    assert (y.s, y.e) == (1.0, 3.0) and av == ["item 0: última palavra não confirmada"]
+
+
+def test_alarga_so_o_ultimo_pedaco():
+    x = Item(0, "M", "A", "b", 1.0, 5.0, "um TikTok", partes=((1.0, 2.0), (4.0, 5.0)))
+    y, _ = conferir_bordas(x, lambda s, e: [pal("TikTok", e - 0.5, e)] if e >= 5.04 else [pal("tik", e - 0.3, e)])
+    assert y.partes == ((1.0, 2.0), (4.0, 5.04))

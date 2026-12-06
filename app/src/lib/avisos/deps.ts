@@ -5,6 +5,7 @@ import { childLogger } from "@/lib/logger";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { disparar, type DepsDisparo } from "./disparo";
+import { dispararAmostras } from "./amostras";
 import { dispararJobs } from "./jobs";
 import type { DepsAvisos } from "./rotas";
 
@@ -105,7 +106,24 @@ export function depsAvisosReais(): DepsAvisos {
         },
         log: childLogger({ rota: "api/avisos" }),
       });
-      return { avisos: a.avisos + j.avisos, enviados: a.enviados + j.enviados };
+      // 16: falha nos avisos de amostra não derruba os da agenda e da edição (que já saíram acima)
+      const m = await dispararAmostras({
+        ...pushReal(),
+        async pendentes() {
+          const { data, error } = await admin.rpc("avisos_amostra_pendentes", {});
+          if (error) throw new Error("não deu para ler os avisos de amostra");
+          return data ?? [];
+        },
+        async marcar(amostraId, marco) {
+          const { data } = await admin.rpc("marcar_aviso_amostra", { p_amostra: amostraId, p_marco: marco });
+          return data === true;
+        },
+        log: childLogger({ rota: "api/avisos" }),
+      }).catch((e: unknown) => {
+        childLogger({ rota: "api/avisos" }).error({ evento: "avisos_amostra_erro", erro: e instanceof Error ? e.message : String(e) });
+        return { avisos: 0, enviados: 0 };
+      });
+      return { avisos: a.avisos + j.avisos + m.avisos, enviados: a.enviados + j.enviados + m.enviados };
     },
     segredo() {
       try {

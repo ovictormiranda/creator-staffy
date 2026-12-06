@@ -2,7 +2,7 @@
 //
 // Uso (Victor, no Mac, com as variáveis do ambiente num arquivo que não vai para o git):
 //   cd app && npx tsx --conditions=react-server --env-file=<arquivo> scripts/comparar-curadoria.mts \
-//     --exemplos scripts/banco-ganchos.json [--seco] <produtoId> [<produtoId>…]
+//     --exemplos scripts/banco-ganchos.json [--seco] <produtoId ou parte do nome> […]
 // Variáveis: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
 // R2_SECRET_ACCESS_KEY, R2_BUCKET (opcional ANTHROPIC_MODEL_ROTEIRO).
 // Os produtos rodam em ordem; os ganchos novos de um entram no histórico do seguinte (mostra a variedade).
@@ -97,10 +97,14 @@ function medidas(r: RoteiroProduto, historico: string[]): string {
 
 const saida: string[] = ["# Comparativo da curadoria — antes x depois (plano 18)", "", `Modelo: ${modelo} · gerado em ${new Date().toLocaleString("pt-BR")}`, ""];
 let acumulado: string[] = [];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 for (const id of ids) {
-  const { data: p } = await sb.from("produtos").select("id, creator_id, nome, nicho, dados").eq("id", id).maybeSingle();
+  // aceita o ID ou um pedaço do nome ("Regata Poliamida")
+  const consulta = sb.from("produtos").select("id, creator_id, nome, nicho, dados").is("deleted_at", null);
+  const { data: achados } = UUID.test(id) ? await consulta.eq("id", id).limit(1) : await consulta.ilike("nome", `%${id}%`).order("created_at").limit(1);
+  const p = achados?.[0];
   if (!p) {
-    console.error(`produto ${id} não encontrado`);
+    console.error(`produto "${id}" não encontrado`);
     continue;
   }
   const nicho = p.nicho ?? "Moda";

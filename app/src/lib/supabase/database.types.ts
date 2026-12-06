@@ -251,6 +251,12 @@ export type Database = {
           },
         ]
       }
+      amostra_entregas: {
+        Row: { id: string; creator_id: string; produto_id: string; tipo: string; feito_em: string; criado_por: string | null; created_at: string; deleted_at: string | null }
+        Insert: { id?: string; creator_id: string; produto_id: string; tipo: string; feito_em: string; criado_por?: string | null; created_at?: string; deleted_at?: string | null }
+        Update: { id?: string; creator_id?: string; produto_id?: string; tipo?: string; feito_em?: string; criado_por?: string | null; created_at?: string; deleted_at?: string | null }
+        Relationships: []
+      }
       amostras: {
         Row: {
           created_at: string
@@ -262,6 +268,9 @@ export type Database = {
           legado_id: string | null
           produto_id: string
           status: string
+          controle: string
+          recebido_em: string | null
+          prazo_dias: number
           updated_at: string
         }
         Insert: {
@@ -274,6 +283,9 @@ export type Database = {
           legado_id?: string | null
           produto_id: string
           status: string
+          controle?: string
+          recebido_em?: string | null
+          prazo_dias?: number
           updated_at?: string
         }
         Update: {
@@ -286,6 +298,9 @@ export type Database = {
           legado_id?: string | null
           produto_id?: string
           status?: string
+          controle?: string
+          recebido_em?: string | null
+          prazo_dias?: number
           updated_at?: string
         }
         Relationships: [
@@ -1067,6 +1082,18 @@ export type Database = {
       }
       marcar_aviso_job: {
         Args: { p_job: string }
+        Returns: boolean
+      }
+      definir_amostra: {
+        Args: { p_produto: string; p_controle: string; p_recebido?: string | null }
+        Returns: undefined
+      }
+      avisos_amostra_pendentes: {
+        Args: { p_agora?: string }
+        Returns: { amostra_id: string; produto_id: string; produto: string; marco: number; vence_em: string; destinatarios: string[] }[]
+      }
+      marcar_aviso_amostra: {
+        Args: { p_amostra: string; p_marco: number }
         Returns: boolean
       }
       pausa_revisao: {

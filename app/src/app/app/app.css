@@ -176,3 +176,13 @@
 .curadoria-fim { height: 1px; }
 .curadoria-vazio { color: var(--muted); }
 .folha-etapa { display: grid; gap: var(--space-2); }
+
+/* 16: prazo das amostras — o texto diz tudo; o ponto só reforça (vencido, perto, longe) */
+.selo-amostra { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/18px var(--font-sans); color: var(--ink); white-space: nowrap; }
+.selo-amostra-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.selo-amostra[data-tom="vermelho"] { color: var(--danger); }
+.selo-amostra[data-tom="vermelho"] .selo-amostra-ponto { background: var(--danger); }
+.selo-amostra[data-tom="laranja"] .selo-amostra-ponto { background: #f07c1a; }
+.selo-amostra[data-tom="amarelo"] .selo-amostra-ponto { background: #e5b800; }
+.selo-amostra[data-estado="cumprido"] .selo-amostra-ponto, .selo-amostra[data-estado="cumprido_atraso"] .selo-amostra-ponto { background: var(--success); }
+.produto-amostra-form { display: grid; gap: var(--space-2); max-width: 360px; }

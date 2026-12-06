@@ -116,6 +116,7 @@ describe("11: produto novo com foto que não subiu", () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => (url === "/api/produtos/fotos" ? new Response("{}", { status: 500 }) : new Response(JSON.stringify({ id: "p9" }), { status: 200 }))));
     render(<NovoProduto produtos={[]} ir={push} />);
     await userEvent.type(screen.getByLabelText("Nome do produto"), "Calça pantalona");
+    await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
     await userEvent.upload(screen.getByLabelText("Fotos (opcional)"), new File(["a"], "a.jpg", { type: "image/jpeg" }));
     await userEvent.click(screen.getByRole("button", { name: "Criar e fazer a curadoria eu mesma" }));
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/app/produtos/p9?fotos_falharam=1"));
@@ -139,6 +140,7 @@ describe("página de produto novo", () => {
       screen.getByLabelText("Nome do produto"),
       "Calça pantalona",
     );
+    await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
     await userEvent.click(
       screen.getByRole("button", {
         name: "Criar e fazer a curadoria eu mesma",

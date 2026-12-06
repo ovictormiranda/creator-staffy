@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { acervoDaCreator } from "@/lib/acervo/consultas";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { roteiroAtual } from "@/lib/preparacao/consultas";
-import { consultasProdutos } from "@/lib/produtos/consultas";
+import { hojeLocal } from "@/lib/agenda/tempo";
+import { situacaoAmostra } from "@/lib/produtos/amostras";
+import { consultasAmostras, consultasProdutos } from "@/lib/produtos/consultas";
 import { paginaDoProduto } from "@/lib/produtos/pagina";
 import { PaginaProduto } from "./_componentes/PaginaProduto";
 
@@ -21,10 +23,11 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   if (!UUID.test(id)) notFound();
   const creator = await creatorAtual();
   if (!creator) notFound();
-  const [d, rot, acervo] = await Promise.all([
+  const [d, rot, acervo, am] = await Promise.all([
     consultasProdutos(creator.id),
     roteiroAtual(id),
     acervoDaCreator(creator.id),
+    consultasAmostras(creator.id),
   ]);
   const produto = d.produtos.find((p) => p.id === id);
   if (!produto) notFound();
@@ -43,12 +46,17 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
     capaVideoId: d.capas[id] ?? null,
     agora: new Date(),
   });
+  const hoje = hojeLocal();
+  const base = am.amostras.find((a) => a.produtoId === id) ?? null;
+  const entregas = am.entregas[id] ?? [];
+  const amostra = { produtoId: id, controle: base?.controle ?? ("antigo" as const), recebidoEm: base?.recebidoEm ?? null, situacao: situacaoAmostra(base, entregas, hoje), entregas, hoje };
   return (
     <main className="app-pagina">
       <PaginaProduto
         produto={{ id, nome: produto.nome, nicho: produto.nicho ?? "" }}
         pagina={pagina}
         podeEditar={creator.papel !== "mentora"}
+        amostra={amostra}
         fotosFalharam={Math.min(3, Math.max(0, Number((await searchParams).fotos_falharam) || 0))}
       />
     </main>

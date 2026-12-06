@@ -86,7 +86,9 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
     <main className="app-pagina acervo">
       <h1 className="h2">Acervo</h1>
       <SearchField placeholder="Buscar produto" aria-label="Buscar produto" value={e.busca} onChange={(ev) => mudar({ busca: ev.currentTarget.value })} />
-      <SegmentedControl label="Parte do acervo" options={PARTES} value={e.parte} onChange={(v) => mudar({ parte: v as Parte, filtro: "", sessao: null })} />
+      <div className="acv-fileira" data-rolavel>
+        <SegmentedControl label="Parte do acervo" options={PARTES} value={e.parte} onChange={(v) => mudar({ parte: v as Parte, filtro: "", sessao: null })} />
+      </div>
       {e.parte === "painel" ? (
         <Painel acervo={visivel} periodo={e.periodo} hoje={hoje} aoMudar={(periodo) => mudar({ periodo })} />
       ) : e.parte === "brutos" ? (

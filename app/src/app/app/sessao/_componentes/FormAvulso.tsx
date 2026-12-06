@@ -56,7 +56,7 @@ export function FormAvulso({ produtos }: { produtos: { id: string; nome: string 
       {produtoId ? null : <TextField label="Nome do produto" placeholder="Ex.: Biquíni listrado" value={nome} maxLength={120} onChange={(e) => setNome(e.target.value)} />}
       <fieldset className="avulso-oque">
         <legend className="label">O que fazer</legend>
-        {OPCOES.map(([k, rotulo]) => (
+        {OPCOES.filter(([k]) => k !== "curto").map(([k, rotulo]) => (
           <Checkbox key={k} label={rotulo} checked={oQue[k]} onChange={(e) => setOQue((x) => ({ ...x, [k]: e.target.checked }))} />
         ))}
       </fieldset>

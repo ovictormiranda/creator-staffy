@@ -72,7 +72,8 @@
 .ag-topo .h1 { margin: 0; }
 .ag-controles { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .ag-navegar { display: flex; gap: var(--space-2); align-items: center; flex-wrap: nowrap; }
-.ag-legenda { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.ag-legenda { display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: 12px; }
+.ag-legenda s { opacity: 0.7; }
 .ag-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 .ag-gravacao { background: var(--ink); color: var(--paper); }
 .ag-live { background: var(--violet-100); color: var(--ink); }

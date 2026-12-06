@@ -132,4 +132,9 @@ describe("VisaoSemana", () => {
     expect(bloco.style.top).toBe(`calc(${(9.5 - 6) * 48}px)`);
     expect(bloco.style.height).toBe(`calc(${1.5 * 48}px)`);
   });
+  it("evento da semana com 44 px", () => {
+    const g = item({ chave: "c", tipo: "treino", titulo: "Café", inicio: paraUtc("2026-12-01", "09:00").toISOString(), fim: paraUtc("2026-12-01", "09:15").toISOString() });
+    render(<VisaoSemana segunda="2026-11-30" itens={[g]} agora={new Date("2026-12-01T10:00:00Z")} aoAbrir={() => {}} aoCriar={() => {}} />);
+    expect(screen.getByRole("button", { name: /Café/ }).style.height).toBe("calc(44px)");
+  });
 });

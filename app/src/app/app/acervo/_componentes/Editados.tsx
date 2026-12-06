@@ -93,7 +93,9 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
 
   return (
     <section aria-label="Editados" className="acv-parte videos">
-      <SegmentedControl label="Mostrar" options={FILTROS} value={PASSA[filtro] ? filtro : ""} onChange={aoFiltrar} />
+      <div className="acv-fileira" data-rolavel>
+        <SegmentedControl label="Mostrar" options={FILTROS} value={PASSA[filtro] ? filtro : ""} onChange={aoFiltrar} />
+      </div>
       {soDe ? (
         <p className="videos-so body-sm">
           Só {soDe}

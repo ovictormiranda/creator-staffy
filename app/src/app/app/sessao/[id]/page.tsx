@@ -50,7 +50,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
     return <Aviso titulo="Produto sem roteiro" texto="Este produto ainda não tem roteiro. Inicie a curadoria pela página do produto ou pela agenda." />;
   }
   const roteiro = rot?.conteudo ?? { nome: String(sessao.produto_nome ?? "Vídeo avulso"), nicho: "Moda", contexto: [], ganchos: [], ganchos_alt: [], modulos: [], ctas: [], ctas_alt: [] };
-  const cur = rot ? await curadoria(creator.id, roteiro.nicho) : { exemplos: [], modulosBase: [], templates: [], ctax: [], formatos: {} };
+  const cur = rot ? await curadoria(creator.id, roteiro.nicho) : { exemplos: [], exemplosDeTodos: [], modulosBase: [], templates: [], ctax: [], formatos: {} };
   const pedida = (await searchParams).edicao;
   const rev = ["gravado", "validando", "validado"].includes(sessao.status)
     ? await videosDaSessao(linha.id, (Array.isArray(pedida) ? pedida[0] : pedida) ?? null)

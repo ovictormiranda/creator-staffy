@@ -26,6 +26,7 @@ export function roteiroExemplo(): RoteiroProduto {
 
 export function curadoriaExemplo(): Curadoria {
   return {
+    exemplosDeTodos: [],
     exemplos: Array.from({ length: 20 }, (_, i) => ({ t: "Tipo", g: `exemplo ${i}`, h: `h ${i}` })),
     modulosBase: ["Base 1: \"a\"", "Base 2: \"b\"", "Tamanhos (obrigatório): \"P ao GG\""],
     templates: [],

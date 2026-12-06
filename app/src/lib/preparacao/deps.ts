@@ -193,7 +193,8 @@ export function depsMontagemReais(): DepsMontagem {
         .select("id")
         .single();
       if (error || !data) throw new Error("não deu para criar o produto");
-      const { error: e2 } = await supabase.from("amostras").insert({ creator_id: creatorId, produto_id: data.id, status: "tenho" });
+      const { controle, recebidoEm } = p.amostra;
+      const { error: e2 } = await supabase.from("amostras").insert({ creator_id: creatorId, produto_id: data.id, status: controle === "aguardando" ? "pedi" : "tenho", controle, recebido_em: recebidoEm });
       if (e2) throw new Error("não deu para marcar o produto");
       return data.id;
     },

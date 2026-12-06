@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, SegmentedControl, TextArea, TextField } from "@/design-system";
+import { Button, DatePicker, SegmentedControl, TextArea, TextField } from "@/design-system";
+import { hojeLocal } from "@/lib/agenda/tempo";
 import { NICHOS, parecidos } from "@/lib/preparacao/produtos";
 import { reduzirImagem } from "@/lib/produtos/reduzir";
 
@@ -12,6 +13,12 @@ interface Props {
   aoCancelar(): void;
 }
 type Modo = "parecido" | "ia" | "eu";
+type Controle = "prazo" | "aguardando" | "antigo";
+const SITUACOES: { valor: Controle; rotulo: string }[] = [
+  { valor: "prazo", rotulo: "Recebi" },
+  { valor: "aguardando", rotulo: "Ainda não recebi" },
+  { valor: "antigo", rotulo: "Produto antigo" },
+];
 const MAX_FOTOS = 3;
 const EXEMPLO =
   "Ex.: calça pantalona de alfaiataria, cintura alta com elástico atrás, tecido que não amassa, cores preta, bege e marrom, veste do 36 ao 46, R$ 89 no TikTok Shop.";
@@ -35,6 +42,8 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
   const [avisoFotos, setAvisoFotos] = useState("");
   const [erro, setErro] = useState("");
   const [criando, setCriando] = useState(false);
+  const [controle, setControle] = useState<Controle | null>(null);
+  const [recebidoEm, setRecebidoEm] = useState(() => hojeLocal());
   const criado = useRef<{ id: string; nome: string } | null>(null);
   const lista = parecidos(nome, produtos).slice(0, 5);
 
@@ -48,6 +57,8 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
     if (criando) return;
     const limpo = nome.trim().replace(/\s+/g, " ");
     if (limpo.length < 3) return setErro("Digite o nome do produto.");
+    if (!controle) return;
+    if (controle === "prazo" && (!recebidoEm || recebidoEm > hojeLocal())) return setErro("A data de recebimento não pode ser depois de hoje.");
     setCriando(true);
     setErro("");
     try {
@@ -60,6 +71,7 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
           ...(modo !== "parecido" && descricao.trim()
             ? { descricao: descricao.trim() }
             : {}),
+          amostra: controle === "prazo" ? { controle, recebidoEm } : { controle },
         };
         const r = await postar("/api/produtos/novo", corpo);
         if (!r.ok) throw new Error();
@@ -118,6 +130,23 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
         value={nicho}
         onChange={(v) => setNicho(v as (typeof NICHOS)[number])}
       />
+      <div className="prod-novo-amostra" role="group" aria-label="Amostra do produto">
+        <span className="label">Amostra do produto</span>
+        {SITUACOES.map((x) => (
+          <button key={x.valor} type="button" aria-pressed={controle === x.valor} onClick={() => setControle(x.valor)}>
+            {x.rotulo}
+          </button>
+        ))}
+        {controle === "prazo" ? (
+          <DatePicker
+            label="Recebi em"
+            value={recebidoEm}
+            max={hojeLocal()}
+            onChange={(e) => setRecebidoEm(e.target.value)}
+            help="O TikTok dá 14 dias a partir daqui para o vídeo ou a live."
+          />
+        ) : null}
+      </div>
       {produtos.length ? (
         <div className="prod-novo-parecidos">
           <span className="label">Parecido com algum que você já gravou?</span>
@@ -185,7 +214,7 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
           <Button
             size="auto"
             variant="primary"
-            disabled={criando}
+            disabled={criando || !controle}
             onClick={() => criar("parecido")}
           >
             Criar e copiar a curadoria
@@ -195,12 +224,12 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
             <Button
               size="auto"
               variant="primary"
-              disabled={criando}
+              disabled={criando || !controle}
               onClick={() => criar("ia")}
             >
               Criar e montar a curadoria com a IA
             </Button>
-            <Button size="auto" disabled={criando} onClick={() => criar("eu")}>
+            <Button size="auto" disabled={criando || !controle} onClick={() => criar("eu")}>
               Criar e fazer a curadoria eu mesma
             </Button>
           </>

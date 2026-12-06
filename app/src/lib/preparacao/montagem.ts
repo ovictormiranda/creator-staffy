@@ -1,5 +1,6 @@
 import type { Logger } from "pino";
 import { z } from "zod";
+import { hojeLocal } from "@/lib/agenda/tempo";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
 import { copiarRoteiro, normalizarRoteiro, roteiroDoBanco } from "./roteiro";
 import { NICHOS, slugUnico } from "./produtos";
@@ -18,7 +19,8 @@ export interface DepsMontagem {
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
   gravarRoteiro(creatorId: string, produtoId: string, origem: "banco" | "similar" | "ia", conteudo: RoteiroProduto): Promise<void>;
   slugs(creatorId: string): Promise<Set<string>>;
-  criarProduto(creatorId: string, p: { slug: string; nome: string; nicho: string; parecidoId: string | null; descricao: string | null }): Promise<string>;
+  /** 16: amostra = situação escolhida ao criar (recebi com data, ainda não recebi, antigo). */
+  criarProduto(creatorId: string, p: { slug: string; nome: string; nicho: string; parecidoId: string | null; descricao: string | null; amostra: { controle: "prazo" | "aguardando" | "antigo"; recebidoEm: string | null } }): Promise<string>;
   /** 09: nome e nicho (o slug não muda). */
   editarProduto(creatorId: string, produtoId: string, p: { nome: string; nicho: string }): Promise<void>;
   log: Pick<Logger, "info" | "warn" | "error">;
@@ -68,6 +70,8 @@ const novo = z.object({
   parecidoId: z.uuid().nullable().optional(),
   /** 09: o que ela escreve sobre o produto (vai para a IA). */
   descricao: z.string().max(1000).nullable().optional(),
+  /** 16: situação da amostra (o prazo de 14 dias conta a partir de recebidoEm). */
+  amostra: z.object({ controle: z.enum(["prazo", "aguardando", "antigo"]), recebidoEm: z.iso.date().optional() }),
 });
 
 /** POST /api/produtos/novo: produto que não está na lista (marcado como "tenho"). */
@@ -77,8 +81,11 @@ export async function tratarProdutoNovo(req: Request, deps: DepsMontagem): Promi
   try {
     const q = await quem(deps);
     if (q.erro) return q.erro;
+    const { controle, recebidoEm } = lido.dados.amostra;
+    if (controle === "prazo" && (!recebidoEm || recebidoEm > hojeLocal())) return json(400, { erro: "data_invalida" });
     const slug = slugUnico(lido.dados.nome, await deps.slugs(q.creator.id));
-    const id = await deps.criarProduto(q.creator.id, { slug, nome: lido.dados.nome, nicho: lido.dados.nicho, parecidoId: lido.dados.parecidoId ?? null, descricao: lido.dados.descricao?.trim() || null });
+    const amostra = { controle, recebidoEm: controle === "prazo" ? recebidoEm! : null };
+    const id = await deps.criarProduto(q.creator.id, { slug, nome: lido.dados.nome, nicho: lido.dados.nicho, parecidoId: lido.dados.parecidoId ?? null, descricao: lido.dados.descricao?.trim() || null, amostra });
     deps.log.info({ evento: "produto_criado" });
     return json(200, { id });
   } catch (e) {

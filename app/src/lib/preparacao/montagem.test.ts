@@ -66,21 +66,41 @@ describe("montar roteiro", () => {
 describe("produto novo", () => {
   it("cria com slug único e guarda o parecido", async () => {
     const d = montar();
-    const r = await tratarProdutoNovo(pedido("produtos/novo", { nome: "  Blusa   canelada ", nicho: "Moda", parecidoId: Q }), d);
+    const r = await tratarProdutoNovo(pedido("produtos/novo", { nome: "  Blusa   canelada ", nicho: "Moda", parecidoId: Q, amostra: { controle: "antigo" } }), d);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ id: "novo-id" });
-    expect(d.criarProduto).toHaveBeenCalledWith(C, { slug: "blusa-canelada-2", nome: "Blusa canelada", nicho: "Moda", parecidoId: Q, descricao: null });
+    expect(d.criarProduto).toHaveBeenCalledWith(C, { slug: "blusa-canelada-2", nome: "Blusa canelada", nicho: "Moda", parecidoId: Q, descricao: null, amostra: { controle: "antigo", recebidoEm: null } });
   });
   it("guarda a descrição dela (09), até 1000 letras", async () => {
     const d = montar();
-    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Calça pantalona", nicho: "Moda", parecidoId: null, descricao: "  cintura alta  " }), d)).status).toBe(200);
-    expect(d.criarProduto).toHaveBeenCalledWith(C, { slug: "calca-pantalona", nome: "Calça pantalona", nicho: "Moda", parecidoId: null, descricao: "cintura alta" });
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Calça pantalona", nicho: "Moda", parecidoId: null, descricao: "  cintura alta  ", amostra: { controle: "antigo" } }), d)).status).toBe(200);
+    expect(d.criarProduto).toHaveBeenCalledWith(C, { slug: "calca-pantalona", nome: "Calça pantalona", nicho: "Moda", parecidoId: null, descricao: "cintura alta", amostra: { controle: "antigo", recebidoEm: null } });
     expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Calça", nicho: "Moda", descricao: "x".repeat(1001) }), montar())).status).toBe(400);
   });
   it("nome curto ou nicho fora da lista → 400; mentora → 403", async () => {
     expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "ab", nicho: "Moda" }), montar())).status).toBe(400);
     expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Pets" }), montar())).status).toBe(400);
-    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Moda" }), montar({ papel: "mentora" }))).status).toBe(403);
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Blusa", nicho: "Moda", amostra: { controle: "antigo" } }), montar({ papel: "mentora" }))).status).toBe(403);
+  });
+});
+
+describe("amostra do produto novo (16)", () => {
+  it("produto novo grava a amostra pedida", async () => {
+    const d = montar();
+    const r = await tratarProdutoNovo(pedido("produtos/novo", { nome: "Conjunto academia", nicho: "Fitness", amostra: { controle: "prazo", recebidoEm: "2026-12-01" } }), d);
+    expect(r.status).toBe(200);
+    expect(d.criarProduto).toHaveBeenCalledWith(C, expect.objectContaining({ amostra: { controle: "prazo", recebidoEm: "2026-12-01" } }));
+  });
+  it("aguardando e antigo vão sem data", async () => {
+    const d = montar();
+    await tratarProdutoNovo(pedido("produtos/novo", { nome: "Conjunto academia", nicho: "Fitness", amostra: { controle: "aguardando", recebidoEm: "2026-12-01" } }), d);
+    expect(d.criarProduto).toHaveBeenCalledWith(C, expect.objectContaining({ amostra: { controle: "aguardando", recebidoEm: null } }));
+  });
+  it("recebidoEm no futuro ou faltando = 400; sem amostra = 400", async () => {
+    const amanha = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Conjunto academia", nicho: "Fitness", amostra: { controle: "prazo", recebidoEm: amanha } }), montar())).status).toBe(400);
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Conjunto academia", nicho: "Fitness", amostra: { controle: "prazo" } }), montar())).status).toBe(400);
+    expect((await tratarProdutoNovo(pedido("produtos/novo", { nome: "Conjunto academia", nicho: "Fitness" }), montar())).status).toBe(400);
   });
 });
 

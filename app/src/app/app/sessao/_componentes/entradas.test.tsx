@@ -49,10 +49,11 @@ describe("Preparar e Continuar na ficha da gravação", () => {
     render(<FichaCompromisso aberto novo={{ tipo: "gravacao", dia: "2026-12-02" }} {...base} />);
     await userEvent.click(screen.getByRole("button", { name: "Produto novo" }));
     await userEvent.type(screen.getByLabelText("Nome do produto"), "Vestido midi canelado");
+    await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
     await userEvent.click(screen.getByRole("button", { name: "Beleza" }));
     await userEvent.click(screen.getByRole("button", { name: /Vestido/ }));
     await userEvent.click(screen.getByRole("button", { name: "Criar e copiar a curadoria" }));
-    expect(f).toHaveBeenCalledWith("/api/produtos/novo", expect.objectContaining({ body: JSON.stringify({ nome: "Vestido midi canelado", nicho: "Beleza", parecidoId: P }) }));
+    expect(f).toHaveBeenCalledWith("/api/produtos/novo", expect.objectContaining({ body: JSON.stringify({ nome: "Vestido midi canelado", nicho: "Beleza", parecidoId: P, amostra: { controle: "antigo" } }) }));
     expect(await screen.findByRole("combobox", { name: "Produto" })).toHaveValue("novo");
   });
 });

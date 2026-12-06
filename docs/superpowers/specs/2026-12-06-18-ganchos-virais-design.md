@@ -120,6 +120,29 @@ Script `app/scripts/comparar-curadoria.ts` que roda o prompt de hoje e o novo pa
 Poliamida, Kit 3 t-shirts Clea Store, Conjunto academia) e gera um `.md` + `.pdf` lado a lado (regra do Victor:
 roteiro sempre com PDF). Victor e Vanessa escolhem; se o novo não ganhar, não vai para prod.
 
+## 6. Variedade: nada de "o mesmo gancho de sempre" (pedido do Victor, 06/12/2026)
+
+Quem escreve é a IA do Claude. O banco ensina **o que funciona** (tipos, estrutura, ritmo); não é uma lista para
+reaproveitar. A Vanessa nunca pode ter a impressão de que chega toda hora o mesmo gancho, o mesmo módulo ou o mesmo
+CTA, nem de um produto para o outro.
+
+- **Escrito para o produto:** todo gancho, módulo e CTA é escrito pelo Claude a partir do que é daquele produto
+  (fotos, descrição, ângulos). No máximo 3 dos 16 ganchos podem ser adaptação próxima de um gancho do banco, e esses
+  levam a etiqueta **referência** (como no método); os outros são originais.
+- **Memória do que ela já recebeu:** o redator recebe os ganchos, módulos e CTAs dos roteiros mais recentes dela
+  (outros produtos, até ~60 frases) com a ordem "não repita nem parafraseie, nem a abertura". O crítico também recebe
+  essa lista e corta o que soar igual.
+- **Exemplos que giram:** em vez de sempre os mesmos 2 de maior views por tipo, sorteia entre os 8 melhores de cada
+  tipo do nicho (peso pelas views). Cada produto vê um conjunto diferente de exemplos.
+- **Checagem no código (rede de segurança):** antes de gravar, cada gancho é comparado (palavras normalizadas) com
+  os exemplos do banco e com o histórico dela; parecido demais com um que não é "referência" vai para o fim da fila
+  (`ganchos_alt`) e entra o próximo da nota. Mesma checagem nas aberturas: no máximo 2 ganchos começando com as
+  mesmas 2 palavras.
+- **Módulos e CTAs também:** o redator escreve 6 CTAs novos no tom dela, diferentes dos usados nos produtos
+  anteriores; os CTAs fixos do banco viram só opções de reserva (`ctas_alt`), não a primeira escolha.
+- **Reescrever com o Staffy:** recebe o mesmo histórico e não devolve nada que ela já tenha no roteiro ou em outro
+  produto recente.
+
 ## Decisões tomadas na revisão do design (chamadas do Claude, Victor confere)
 
 1. **Mistura que não fecha 16:** se os ganchos aprovados não fecham 16 com ≤ 2 por tipo, o limite sobe para 3 por
@@ -144,5 +167,6 @@ roteiro sempre com PDF). Victor e Vanessa escolhem; se o novo não ganhar, não 
 
 - Texto exato do prompt (redator, crítico, item), dentro das regras acima.
 - Forma do JSON intermediário (ângulos, notas) — só o final é fixo.
-- Testes: seleção de exemplos, regra de mistura (inclusive no fallback), montagem dos prompts (contém playbook,
+- Testes: variedade (sorteio de exemplos muda entre produtos com a mesma semente diferente, checagem de parecido
+  contra banco e histórico, limite de 3 "referência", aberturas repetidas), seleção de exemplos, regra de mistura (inclusive no fallback), montagem dos prompts (contém playbook,
   exemplos, edições, sem curtos), fallback do crítico, import (mapa de nicho, sem duplicar, `--seco`).

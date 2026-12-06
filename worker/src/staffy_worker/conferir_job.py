@@ -35,7 +35,10 @@ def conferir_videos(
             fontes = [(audio[por_i[i].fonte][0], round(por_i[i].s * 30) / 30) for i in v.seq]
             sr = audio[por_i[v.seq[0]].fonte][1]
             if all(audio[por_i[i].fonte][1] == sr for i in v.seq):
-                motivo = cf.checar_lag(final, inicios, fontes, sr, dc, durs)
+                # 15: trecho em pedaços só bate com a fonte (contínua a partir de s) até o fim do 1º pedaço
+                lag = [min(d, round(p[0][1] * 30) / 30 - round(p[0][0] * 30) / 30) if (p := por_i[i].partes) else d
+                       for i, d in zip(v.seq, durs, strict=True)]  # fmt: skip
+                motivo = cf.checar_lag(final, inicios, fontes, sr, dc, lag)
         if not motivo and checar_palavras:
             for i, t in zip(v.seq, trechos, strict=True):
                 if not por_i[i].texto.strip():

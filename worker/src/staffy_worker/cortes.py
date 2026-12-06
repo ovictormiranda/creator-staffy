@@ -21,16 +21,35 @@ BORDA_FIM = 1.5
 MIN_PARTE = 0.25
 ANTES_SILABA = 0.03  # módulo/final entram na 1ª sílaba (o padrão dela)
 BUSCA = 0.3  # quanto a voz pode passar dos tempos do Whisper
+FIM_SEGURO = 0.15  # distância mínima do fim do bruto (o AAC do vídeo acaba um pouco antes do wav)
 
 
 def palavras_do_item(item: Item, palavras: list[Palavra]) -> list[Palavra]:
     return [w for w in palavras if w.fonte == item.fonte and w.s >= item.s - 0.05 and w.e <= item.e + 0.2]
 
 
-def _limite(primeira: Palavra, palavras: list[Palavra]) -> float:
-    """Fim da palavra anterior na mesma fonte (+ margem): a palavra-chave "gancho" ou a fala de antes."""
-    antes = [w.e for w in palavras if w.fonte == primeira.fonte and w.e <= primeira.s + 1e-6 and w is not primeira]
-    return round(max(antes) + MARGEM_CHAVE, 3) if antes else 0.0
+def _limite(primeira: Palavra, palavras: list[Palavra], db: np.ndarray, thr: float) -> float:
+    """Fim da voz da palavra anterior na mesma fonte (+ margem): a palavra-chave "gancho" ou a fala de antes.
+    O Whisper às vezes cola o fim dela na 1ª palavra ("Gancho." 306,3–307,1 + "Vermelho." 307,1, morcego):
+    vale o começo do 1º silêncio (≥ 0,1 s) depois dela, se houver — nunca depois de um efeito sonoro."""
+    antes = [w for w in palavras if w.fonte == primeira.fonte and w.e <= primeira.s + 1e-6 and w is not primeira]
+    if not antes:
+        return 0.0
+    ant = max(antes, key=lambda w: w.e)
+    a, b = int(round(ant.s * 100)) + 10, int(round(max(ant.s, primeira.e - 0.2) * 100))
+    quieto = db[a:b] <= thr if b > a else np.array([], bool)
+    j = 0
+    while j < len(quieto):  # 1º trecho quieto de ≥ 10 quadros depois da palavra: o efeito ("aaaww") vem depois
+        if quieto[j]:
+            k = j
+            while k < len(quieto) and quieto[k]:
+                k += 1
+            if k - j >= 10:
+                return round(min(ant.e, (a + j) / 100) + MARGEM_CHAVE, 3)
+            j = k
+        else:
+            j += 1
+    return round(ant.e + MARGEM_CHAVE, 3)
 
 
 def _limiar(db: np.ndarray, ws: list[Palavra]) -> float:
@@ -80,7 +99,7 @@ def _pedacos(tipo: str, grupos, palavras, db, thr) -> list[tuple[float, float]]:
         teto = min(prox) if prox else g[-1].e + BUSCA
         e = _fim_voz(db, g[-1], teto, thr) + FOLGA_FIM
         if n == 0:
-            lim = _limite(g[0], palavras)
+            lim = _limite(g[0], palavras, db, thr)
             if tipo == "G":
                 s = max(lim, g[0].s - FOLGA_GANCHO)
             else:
@@ -113,6 +132,8 @@ def cortar(item: Item, palavras: list[Palavra], db: np.ndarray) -> tuple[Item, l
             j = k - 1 if ped[k][0] - ped[k - 1][1] <= ped[k + 1][0] - ped[k][1] else k + 1
         a, b = sorted((k, j))
         grupos = grupos[:a] + [grupos[a] + grupos[b]] + grupos[b + 1 :]
+    fim_bruto = len(db) / 100 - FIM_SEGURO
+    ped = [(a, round(max(a + MIN_PARTE, min(b, fim_bruto)), 3)) for a, b in ped]
     return item.com(s=ped[0][0], e=ped[-1][1], partes=tuple(ped) if len(ped) > 1 else None), []
 
 
@@ -144,7 +165,9 @@ def _confirmada(esperada: str, ouvidas: list[Palavra]) -> bool:
     return ult == esperada or (len(ouvidas) > 1 and duas == esperada)
 
 
-def conferir_bordas(item: Item, ouvir: Callable[[float, float], list[Palavra]]) -> tuple[Item, list[str]]:
+def conferir_bordas(
+    item: Item, ouvir: Callable[[float, float], list[Palavra]], fim_max: float = float("inf")
+) -> tuple[Item, list[str]]:
     """Retranscreve as bordas (Whisper local): apara palavra-chave que sobrou e alarga o fim até a última palavra
     aparecer inteira ("tik to" → "TikTok"), no máximo ALARGA_MAX."""
     from staffy_worker.segmentar import VARIANTES, norm
@@ -168,17 +191,18 @@ def conferir_bordas(item: Item, ouvir: Callable[[float, float], list[Palavra]]) 
     if esperada and not _confirmada(esperada, fim):
         if fim:
             d = 0.0
-            while d < ALARGA_MAX - 1e-9:
-                d = round(min(ALARGA_MAX, d + ALARGA_PASSO), 3)
+            teto = max(0.0, min(ALARGA_MAX, fim_max - el))
+            while d < teto - 1e-9:
+                d = round(min(teto, d + ALARGA_PASSO), 3)
                 if _confirmada(esperada, ouvir(a, round(el + d, 3))):
                     break
             else:
-                d = ALARGA_MAX + 1  # não confirmou
-            if d <= ALARGA_MAX:
+                d = -1.0  # não confirmou
+            if d >= 0:
                 el = round(el + d, 3)
                 avisos.append(f"item {item.i}: fim alargado {d:.2f}s")
             else:
-                el = round(el + ALARGA_MAX, 3)
+                el = round(el + teto, 3)
                 avisos.append(f"item {item.i}: última palavra não confirmada")
         else:
             avisos.append(f"item {item.i}: última palavra não confirmada")

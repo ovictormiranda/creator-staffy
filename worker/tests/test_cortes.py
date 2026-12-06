@@ -32,6 +32,19 @@ def test_gancho_nao_volta_antes_da_palavra_gancho():
     assert x.s == pytest.approx(1.05, abs=0.01)
 
 
+def test_gancho_colado_no_whisper_usa_o_silencio():  # Whisper cola "Gancho." na 1ª palavra (morcego, 306 s)
+    ws = [pal("Gancho.", 0.5, 1.6), pal("Vermelho.", 1.6, 2.2)]
+    x, _ = cortar(Item(0, "G", "A", "b", 1.6, 2.2, "Vermelho."), ws, db_com_voz([(0.5, 1.0), (1.4, 2.2)], 4))
+    assert x.s == pytest.approx(1.05, abs=0.01)
+
+
+def test_efeito_sonoro_entre_gancho_e_fala_fica():  # "Gancho." … "aaaww" … "que incrível"
+    ws = [pal("Gancho.", 0.5, 1.0), pal("que", 2.5, 2.7), pal("incrível", 2.7, 3.2)]
+    voz = db_com_voz([(0.5, 1.0), (1.4, 2.0), (2.5, 3.2)], 5)
+    x, _ = cortar(Item(0, "G", "A", "b", 2.5, 3.2, "que incrível"), ws, voz)
+    assert x.s == pytest.approx(1.05, abs=0.01)
+
+
 def test_gancho_para_na_fala_anterior():  # sem "gancho": a palavra anterior é fala
     ws = [pal("barato.", 9.0, 9.5), pal("Olha", 10.0, 10.3)]
     x, _ = cortar(Item(0, "G", "A", "b", 10.0, 10.3, "Olha"), ws, db_com_voz([(9.0, 9.5), (10.0, 10.3)], 12))
@@ -133,3 +146,87 @@ def test_alarga_so_o_ultimo_pedaco():
     x = Item(0, "M", "A", "b", 1.0, 5.0, "um TikTok", partes=((1.0, 2.0), (4.0, 5.0)))
     y, _ = conferir_bordas(x, lambda s, e: [pal("TikTok", e - 0.5, e)] if e >= 5.04 else [pal("tik", e - 0.3, e)])
     assert y.partes == ((1.0, 2.0), (4.0, 5.04))
+
+
+# ---- referência (brutos reais, fora do git; pulam sem eles) ----
+import os  # noqa: E402
+import subprocess  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+DIAG = Path(os.environ.get("STAFFY_DIAG_DIR", Path(__file__).parents[2] / "dados" / "diag"))
+CRE = Path(os.environ.get("CREATOROS_DIR", Path.home() / "mnt/creatoros"))
+
+
+def _wav16(raw: Path) -> Path:
+    from staffy_worker import midia
+
+    cache = Path.home() / ".cache/staffy" / (raw.stem + ".wav")
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    if not cache.exists():
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-vn", "-af", midia.CORRIGE_AUDIO, "-ac", "1",
+                        "-ar", "16000", str(cache)], check=True)  # fmt: skip
+    return cache
+
+
+def _modelo():
+    from faster_whisper import WhisperModel
+
+    d = os.environ.get("WHISPER_LARGE_DIR") or str(CRE / "whisper-large")
+    return WhisperModel(d, device="cpu", compute_type="int8")
+
+
+@pytest.mark.referencia
+def test_referencia_devocional():
+    from staffy_worker import midia
+    from staffy_worker.cortes import cortar_todos
+    from staffy_worker.segmentar import VARIANTES, norm, segmentar
+    from staffy_worker.transcrever import carregar
+
+    brutos = list((DIAG / "promax-devocional" / "bruto").glob("*.mov"))
+    trs = list((DIAG / "promax-devocional" / "_agente").glob("*/transcricao/*.json"))
+    if not brutos or not trs:
+        pytest.skip("sem o bruto do Devocional")
+    ws = carregar(trs[0])
+    fonte = ws[0].fonte
+    a, sr = midia.ler_wav(_wav16(brutos[0]))
+    itens, _ = segmentar(ws, lambda f, t0, t1: midia.rms_db(a, sr, t0, t1))
+    cortados, _ = cortar_todos(itens, {fonte: ws}, {fonte: midia.energia_db(a, sr)})
+
+    def pedacos(x):
+        return x.partes or ((x.s, x.e),)
+
+    # nenhuma palavra-chave dentro de um pedaço ("Módulo." soltos, "Gancho")
+    chaves = [w for w in ws if norm(w.w) in VARIANTES]
+    for x in cortados:
+        for s, e in pedacos(x):
+            assert not [w.w for w in chaves if s <= w.s and w.e <= e], (x.i, s, e)
+    # "…para começar [1,8 s] Garantindo…": o vazio sai
+    k = next(n for n, w in enumerate(ws) if norm(w.w) == "garantindo" and ws[n - 1].w.strip() == "começar")
+    buraco = (ws[k - 1].e + 0.2, ws[k].s - 0.2)
+    x = next(x for x in cortados if x.s <= ws[k].s <= x.e)
+    assert x.partes and not any(s <= buraco[0] and buraco[1] <= e for s, e in x.partes)
+
+
+@pytest.mark.referencia
+def test_referencia_morcego_cores():
+    from staffy_worker import midia
+    from staffy_worker.cortes import cortar
+    from staffy_worker.itens import Item
+    from staffy_worker.transcrever import retranscrever
+
+    raw = CRE / "videos-raw" / "2026-11-26" / "morcego_um_ombro_so.MOV"
+    if not raw.exists():
+        pytest.skip("sem creatoros")
+    wav = _wav16(raw)
+    a, sr = midia.ler_wav(wav)
+    ws = retranscrever(wav, 300.0, 321.0, _modelo(), "b", wav.parent)
+    x, _ = cortar(Item(0, "G", "A", "b", 306.67, 320.45, "Vermelho… rosa…"), ws, midia.energia_db(a, sr))
+    assert x.partes and len(x.partes) >= 2
+    falado = [" ".join(w.w.strip() for w in ws if s <= (w.s + w.e) / 2 <= e) for s, e in x.partes]
+    assert "ermelho" in falado[0] and "osa" in " ".join(falado[1:]), falado
+
+
+def test_fim_nunca_passa_do_fim_do_bruto():  # item do segmentar já passava do fim; o vídeo acaba antes do áudio
+    ws = [pal("fresco.", 7.5, 7.9)]
+    x, _ = cortar(Item(0, "M", "A", "b", 7.4, 8.2, "fresco."), ws, db_com_voz([(7.5, 8.0)], 8))
+    assert x.e <= 8.0 - 0.15 + 1e-6

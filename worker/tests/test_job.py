@@ -37,6 +37,8 @@ class Whisper:
         self.fila = list(por_arquivo.values())
 
     def transcribe(self, audio, **kw):
+        if not self.fila:  # 15: retranscrição das bordas — o falso não ouve nada (corte mantido)
+            return [], None
         return [SimpleNamespace(words=self.fila.pop(0))], None
 
 
@@ -192,7 +194,7 @@ def test_so_takes_do_app(tmp_path, bruto):
     w = Whisper({f"t{n}": palavras([(0.4, t)]) for n, t in enumerate(textos)})
     banco = Banco(brutos, {"nvid": 2})
     processar_job(JOB, deps(tmp_path, banco, R2(arqs), w))
-    status, videos, _ = banco.publicados[0]
+    status, videos, r = banco.publicados[0]
     assert status == "pronto" and len(videos) == 2
 
 
@@ -302,3 +304,31 @@ def test_pro_max_so_vale_para_sessao_normal():
     assert (
         nivel_efetivo({"nivel": "pro_max"}, "unico") == "pro" and nivel_efetivo({"nivel": "pro_max"}, "avulso") == "pro"
     )
+
+
+def test_gancho_do_pro_sai_com_a_folga(tmp_path, bruto):
+    """15: o gancho começa antes da 1ª palavra (efeito antes da fala), nunca antes do fim de "Gancho."."""
+    banco = Banco([bruto_row("b1", "c/c1/raw/s/b1.mov")])
+    d = deps(tmp_path, banco, R2({"c/c1/raw/s/b1.mov": bruto}), Whisper({"b1": palavras(FALA)}))
+    banco.falhar_publicar = 1  # a pasta do job fica para olhar o estado
+    with pytest.raises(RuntimeError):
+        processar_job(JOB, d)
+    est = json.loads(next((tmp_path / "w").glob("job1-*/estado.json")).read_text())
+    g = [x for x in est["segmentar"]["itens"] if x["tipo"] == "G"]
+    assert g[0]["s"] == pytest.approx(0.5, abs=0.011)  # "Gancho." termina em 0.45
+    assert g[1]["s"] == pytest.approx(3.2, abs=0.011)  # "Gancho." termina em 3.15; fala em 3.7
+
+
+def test_fala_com_pausa_vira_pedacos_e_passa_na_conferencia(tmp_path, bruto):
+    """15: módulo com pausa longa no meio sai em pedaços; a conferência de sync não barra o vídeo por isso."""
+    fala = [*FALA[:5], (6.4, "O tecido"), (7.7, "é leve."), *FALA[6:]]
+    banco = Banco([bruto_row("b1", "c/c1/raw/s/b1.mov")])
+    d = deps(tmp_path, banco, R2({"c/c1/raw/s/b1.mov": bruto}), Whisper({"b1": palavras(fala)}))
+    banco.falhar_publicar = 1
+    with pytest.raises(RuntimeError):
+        processar_job(JOB, d)
+    est = json.loads(next((tmp_path / "w").glob("job1-*/estado.json")).read_text())
+    assert any(x["partes"] for x in est["segmentar"]["itens"])
+    processar_job(JOB, d)
+    status, videos, resumo = banco.publicados[0]
+    assert status == "pronto" and resumo["barrados"] == [], resumo["barrados"]

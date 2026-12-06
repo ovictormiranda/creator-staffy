@@ -1,7 +1,6 @@
 """Fluxo da sessão normal (G/M/F): itens da fala e dos takes → cenários → bordas → plano. Saiu do job.py no 08c."""
 
 from staffy_worker import decisoes, midia
-from staffy_worker.apertar import apertar
 from staffy_worker.cenarios import separar_por_tempo
 from staffy_worker.erros import ErroDefinitivo, ErroIA
 from staffy_worker.fluxo import Fluxo
@@ -23,6 +22,32 @@ def _pausas_longas(x: Item, ws: list[Palavra]) -> float | None:
         if b.s - a.e > PAUSA_LONGA:
             return a.e
     return None
+
+
+def _cortar(itens: list[Item], palavras: dict, audio: dict, pasta, deps) -> tuple[list[Item], list[str]]:
+    """15: corte fino (cortes.py) + conferência das bordas com o Whisper do job (local, sem API)."""
+    from staffy_worker.cortes import FIM_SEGURO, conferir_bordas, cortar_todos
+    from staffy_worker.transcrever import retranscrever
+
+    energia = {f: midia.energia_db(*audio[f]) for f in {x.fonte for x in itens} if f in audio}
+    cortados, avisos = cortar_todos(itens, palavras, energia)
+    dt = pasta.dir / "transcricao"
+    modelo = []
+    out = []
+    for x in cortados:
+        if x.tipo == "C" or x.fonte not in energia:
+            out.append(x)
+            continue
+        if not modelo:
+            modelo.append(deps.whisper())
+
+        def ouvir(s: float, e: float, f: str = x.fonte):
+            return retranscrever(dt / f"{f}.wav", s, e, modelo[0], f, dt)
+
+        y, av = conferir_bordas(x, ouvir, fim_max=len(energia[x.fonte]) / 100 - FIM_SEGURO)
+        out.append(y)
+        avisos += av
+    return out, avisos
 
 
 def _revisar(lista: list[Item], brutos, palavras, audio, origens, pasta, deps) -> dict:
@@ -50,9 +75,11 @@ def _revisar(lista: list[Item], brutos, palavras, audio, origens, pasta, deps) -
 
     novos, av = revisar_lista(lista, {f: palavras[f] for f in longos}, dur, folhas, deps.ia_revisor, rt)
     velhos = {(x.fonte, x.s, x.e) for x in lista}
-    energia = {f: midia.energia_db(*audio[f]) for f in {x.fonte for x in novos}}
-    novos = [x if (x.fonte, x.s, x.e) in velhos else apertar([x], energia)[0] for x in novos]
-    return {"itens": para_json(novos), "avisos": av}
+    so_novos = [x for x in novos if (x.fonte, x.s, x.e) not in velhos]
+    cortados, av2 = _cortar(so_novos, palavras, audio, pasta, deps)
+    por = {(x.fonte, x.s, x.e): y for x, y in zip(so_novos, cortados, strict=True)}
+    novos = [por.get((x.fonte, x.s, x.e), x) for x in novos]
+    return {"itens": para_json(novos), "avisos": av + av2}
 
 
 def fluxo_normal(
@@ -83,8 +110,8 @@ def fluxo_normal(
             sep = separar_por_tempo(fala, n_cen, lambda f, t: midia.quadro(origens[f], t), avisos)
             por = {x.i: x for x in sep}
             todos = [por.get(x.i, x) for x in todos]
-        energia = {f: midia.energia_db(*audio[f]) for f in {x.fonte for x in todos}}
-        return {"itens": para_json(apertar(todos, energia)), "avisos": avisos}
+        cortados, av = _cortar(todos, palavras, audio, pasta, deps)
+        return {"itens": para_json(cortados), "avisos": avisos + av}
 
     r_it = _etapa(deps, job, pasta, "segmentar", itens, lambda r: {"itens": len(r["itens"]), "avisos": r["avisos"]})
     lista = de_json(r_it["itens"])

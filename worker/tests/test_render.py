@@ -1,9 +1,11 @@
 import json
 import subprocess
 
+import pytest
+
 from staffy_worker.itens import Item
 from staffy_worker.planejar import Video
-from staffy_worker.render import duracao_video, render_todos, render_trecho
+from staffy_worker.render import duracao_video, fr, render_todos, render_trecho
 
 
 def info(f):
@@ -66,3 +68,33 @@ def test_render_sem_normalizar_mantem_nivel(video, tmp_path):
     assert abs(loudness(sem) - fonte) <= 2
     com = render_todos(plano, itens, srcs, tmp_path / "com", 1)[1]
     assert abs(loudness(com) + 14) <= 1
+
+
+def _ffmpegs():
+    import os
+
+    extra = os.environ.get("STAFFY_FFMPEG_EXTRA")
+    return ["ffmpeg", *([extra] if extra else [])]
+
+
+@pytest.mark.parametrize("ff", _ffmpegs())
+def test_trecho_nao_perde_quadros_com_fonte_29_97(ff, tmp_path, monkeypatch):
+    """ffmpeg 9 + -shortest + fps=30 (round padrão) entregava vídeo ~0.1 s mais curto que o áudio."""
+    from staffy_worker import midia
+
+    src = tmp_path / "f.mov"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=360x640:r=30000/1001:d=4",
+         "-f", "lavfi", "-i", "sine=f=440:sample_rate=44100:d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+         "-preset", "medium", "-bf", "3", "-g", "30", "-c:a", "aac", "-shortest", "-video_track_timescale", "600", str(src)],
+        check=True,
+    )  # fmt: skip
+    monkeypatch.setattr(midia, "FFMPEG", ff)
+    item = Item(0, "G", "A", "b", 0.37, 3.0, "x")
+    wav = tmp_path / "a.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vn", "-ar", "48000", str(wav)], check=True)
+    out = render_trecho(item, 0, src, tmp_path / "t" / "c.mp4", audio=wav)
+    v, a = info(out)
+    pedido = fr(item.e) - fr(item.s)  # 79 quadros
+    assert abs(float(v["duration"]) - pedido) < 0.5 / 30
+    assert abs(float(a["duration"]) - float(v["duration"])) < 0.5 / 30

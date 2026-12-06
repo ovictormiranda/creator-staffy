@@ -34,7 +34,7 @@ def render_trecho(item: Item, zoom: int, origem: Path, destino: Path, audio: Pat
     s, e = fr(item.s), fr(item.e)
     d = e - s
     vf = (
-        "fps=30,"
+        "fps=30:round=down,"
         + (f"crop=trunc(iw/{ZOOM}/2)*2:trunc(ih/{ZOOM}/2)*2:(iw-ow)/2:(ih-oh)*0.4," if zoom else "")
         + "scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1"
     )
@@ -47,7 +47,7 @@ def render_trecho(item: Item, zoom: int, origem: Path, destino: Path, audio: Pat
     subprocess.run(
         [midia.FFMPEG, "-v", "error", "-y", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", str(origem), *entrada_audio, *mapas, "-t", f"{d:.3f}", "-vf", vf,
          "-c:v", "libx265", "-preset", "veryfast", "-b:v", f"{BR}k", "-x265-params", x265, "-tag:v", "hvc1",
-         "-af", af, "-shortest", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", str(tmp)],
+         "-af", af, "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", str(tmp)],
         check=True,
         timeout=1800,
     )  # fmt: skip

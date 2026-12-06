@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Chip } from "@/design-system";
 import type { FiltroProduto } from "@/lib/produtos/etapas";
 import type { ProdutoDaLista } from "@/lib/produtos/lista";
+import { SeloAmostra } from "./SeloAmostra";
 
 const TOM: Record<FiltroProduto, "acid" | "ink" | "neutral" | "outline"> = {
   todos: "neutral",
@@ -16,9 +17,12 @@ const TOM: Record<FiltroProduto, "acid" | "ink" | "neutral" | "outline"> = {
 export function CartaoProduto({
   p,
   vista,
+  amostras = false,
 }: {
   p: ProdutoDaLista;
   vista: "lista" | "grade";
+  /** 16: no filtro Amostras, o selo é o prazo da amostra. */
+  amostras?: boolean;
 }) {
   const foto = p.fotoUrl ? (
     // eslint-disable-next-line @next/next/no-img-element -- link temporário do R2 (redireciona), sem otimização do Next
@@ -43,7 +47,7 @@ export function CartaoProduto({
               : [p.nicho, p.resumo].filter(Boolean).join(" · ")}
           </span>
         </span>
-        <Chip tone={TOM[p.etapa]}>{p.selo}</Chip>
+        {amostras && p.amostra ? <SeloAmostra situacao={p.amostra} /> : <Chip tone={TOM[p.etapa]}>{p.selo}</Chip>}
       </Link>
     </li>
   );

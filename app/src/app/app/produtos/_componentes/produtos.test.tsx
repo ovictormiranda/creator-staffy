@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { situacaoAmostra } from "@/lib/produtos/amostras";
 import type { ProdutoDaLista } from "@/lib/produtos/lista";
 
 vi.mock("next/navigation", () => ({
@@ -152,5 +153,25 @@ describe("página de produto novo", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(push).toHaveBeenLastCalledWith("/app/produtos");
     vi.unstubAllGlobals();
+  });
+});
+
+describe("filtro Amostras (16)", () => {
+  it("filtro Amostras ordena vencido, contando, aguardando, cumprido, antigo", async () => {
+    const hoje = "2026-12-18";
+    const base = { produtoId: "x", controle: "prazo" as const, prazoDias: 14 };
+    const xs = [
+      item({ id: "1", nome: "Antigo", amostra: situacaoAmostra(null, [], hoje) }),
+      item({ id: "2", nome: "Cumprido", amostra: situacaoAmostra({ ...base, recebidoEm: "2026-12-06" }, [{ id: "e", tipo: "video", feitoEm: "2026-12-09", origem: "app" }], hoje) }),
+      item({ id: "3", nome: "Contando", amostra: situacaoAmostra({ ...base, recebidoEm: "2026-12-06" }, [], hoje) }),
+      item({ id: "4", nome: "Aguardando", amostra: situacaoAmostra({ ...base, controle: "aguardando", recebidoEm: null }, [], hoje) }),
+      item({ id: "5", nome: "Vencido", amostra: situacaoAmostra({ ...base, recebidoEm: "2026-12-01" }, [], hoje) }),
+    ];
+    render(<ProdutosCliente produtos={xs} podeEditar />);
+    await userEvent.click(screen.getByRole("button", { name: "Amostras · 2" }));
+    const nomes = within(screen.getByTestId("produtos-itens")).getAllByRole("link").map((l) => l.querySelector("b")!.textContent);
+    expect(nomes).toEqual(["Vencido", "Contando", "Aguardando", "Cumprido", "Antigo"]);
+    expect(screen.getByText("faltam 2 dias · 20/12")).toBeInTheDocument();
+    expect(screen.getByText("venceu há 3 dias")).toBeInTheDocument();
   });
 });

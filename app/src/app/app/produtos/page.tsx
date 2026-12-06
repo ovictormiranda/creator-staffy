@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { creatorAtual } from "@/lib/estudio/servidor";
-import { consultasProdutos } from "@/lib/produtos/consultas";
+import { hojeLocal } from "@/lib/agenda/tempo";
+import { situacaoAmostra } from "@/lib/produtos/amostras";
+import { consultasAmostras, consultasProdutos } from "@/lib/produtos/consultas";
 import { montarLista } from "@/lib/produtos/lista";
 import { ProdutosCliente } from "./_componentes/ProdutosCliente";
 
@@ -22,7 +24,11 @@ async function Conteudo() {
         </p>
       </main>
     );
-  const d = await consultasProdutos(creator.id);
+  const [d, am] = await Promise.all([consultasProdutos(creator.id), consultasAmostras(creator.id)]);
+  const hoje = hojeLocal();
+  const situacoes = Object.fromEntries(
+    am.amostras.map((a) => [a.produtoId, situacaoAmostra(a, am.entregas[a.produtoId] ?? [], hoje)]),
+  );
   return (
     <main className="app-pagina">
       <ProdutosCliente
@@ -32,6 +38,7 @@ async function Conteudo() {
           d.roteiros,
           d.resumos,
           d.capas,
+          situacoes,
         )}
         podeEditar={creator.papel !== "mentora"}
       />

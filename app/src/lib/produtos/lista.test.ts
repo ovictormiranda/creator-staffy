@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ResumoSessao } from "./etapas";
-import { contarFiltros, montarLista, type ProdutoBase } from "./lista";
+import { situacaoAmostra } from "./amostras";
+import { contarAmostras, contarFiltros, montarLista, type ProdutoBase } from "./lista";
 
 const p = (x: Partial<ProdutoBase> = {}): ProdutoBase => ({
   id: "p1",
@@ -123,5 +124,30 @@ describe("montarLista", () => {
         {},
       )[0].nome,
     ).toBe("Regatinha");
+  });
+});
+
+describe("amostras na lista (16)", () => {
+  const aguardando = situacaoAmostra({ produtoId: "p1", controle: "aguardando", recebidoEm: null, prazoDias: 14 }, [], "2026-12-18");
+  it("produto aguardando sem sessão aparece, com a situação", () => {
+    const xs = montarLista([p()], [{ produtoId: "p1", status: "pedi" }], new Set(), [], {}, { p1: aguardando });
+    expect(xs).toHaveLength(1);
+    expect(xs[0].amostra).toMatchObject({ estado: "aguardando", rotulo: "ainda não recebi" });
+  });
+  it("sem situação = antigo", () => {
+    const [x] = montarLista([p()], [{ produtoId: "p1", status: "tenho" }], new Set(), [], {});
+    expect(x.amostra?.estado).toBe("antigo");
+  });
+  it("contagem do filtro Amostras: vencidos e contando", () => {
+    const hoje = "2026-12-18";
+    const base = { produtoId: "x", controle: "prazo" as const, prazoDias: 14 };
+    const xs = [
+      situacaoAmostra({ ...base, recebidoEm: "2026-12-01" }, [], hoje),
+      situacaoAmostra({ ...base, recebidoEm: "2026-12-10" }, [], hoje),
+      situacaoAmostra({ ...base, recebidoEm: "2026-12-10" }, [{ id: "e", tipo: "video", feitoEm: "2026-12-11", origem: "manual" }], hoje),
+      aguardando,
+      situacaoAmostra(null, [], hoje),
+    ].map((amostra, i) => ({ ...montarLista([p({ id: `p${i}` })], [{ produtoId: `p${i}`, status: "tenho" }], new Set(), [], {})[0], amostra }));
+    expect(contarAmostras(xs)).toBe(2);
   });
 });

@@ -1,4 +1,5 @@
 // 09: lista da aba Produtos — quem entra, etapa, selo, resumo e foto de cada produto.
+import { situacaoAmostra, type SituacaoAmostra } from "./amostras";
 import {
   etapaDoProduto,
   placar,
@@ -16,6 +17,8 @@ export interface ProdutoBase {
   teste: boolean;
 }
 export interface ProdutoDaLista {
+  /** 16: prazo da amostra (sem = antigo). */
+  amostra?: SituacaoAmostra;
   id: string;
   nome: string;
   nicho: string;
@@ -29,6 +32,8 @@ export interface FotoProduto {
   id: string;
   chave: string;
 }
+
+const ANTIGO = situacaoAmostra(null, [], "2000-01-01");
 
 export const nomeDoProduto = (p: Pick<ProdutoBase, "nome" | "dados">) =>
   (typeof p.dados?.apelido === "string" && p.dados.apelido.trim()) || p.nome;
@@ -75,9 +80,11 @@ export function montarLista(
   roteiros: Set<string>,
   resumos: ResumoSessao[],
   capas: Record<string, string | null>,
+  /** 16: situação da amostra por produto (calculada com situacaoAmostra). */
+  situacoes: Record<string, SituacaoAmostra> = {},
 ): ProdutoDaLista[] {
   const tenho = new Set(
-    amostras.filter((a) => a.status === "tenho").map((a) => a.produtoId),
+    amostras.filter((a) => a.status === "tenho" || a.status === "pedi").map((a) => a.produtoId),
   );
   const validas = resumos.filter((r) => !r.teste && !r.naLixeira);
   return produtos
@@ -111,6 +118,7 @@ export function montarLista(
         selo,
         resumo,
         criadoEm: p.criadoEm,
+        amostra: situacoes[p.id] ?? ANTIGO,
       };
       return { item, atividade };
     })
@@ -121,6 +129,11 @@ export function montarLista(
         a.item.nome.localeCompare(b.item.nome, "pt-BR"),
     )
     .map((x) => x.item);
+}
+
+/** 16: o que pede atenção no filtro Amostras (contando ou vencido). */
+export function contarAmostras(xs: ProdutoDaLista[]): number {
+  return xs.filter((x) => x.amostra?.estado === "contando" || x.amostra?.estado === "vencido").length;
 }
 
 export function contarFiltros(

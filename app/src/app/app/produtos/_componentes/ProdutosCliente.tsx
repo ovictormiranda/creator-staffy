@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { SearchField } from "@/design-system";
 import { FILTROS_PRODUTO, type FiltroProduto } from "@/lib/produtos/etapas";
-import { contarFiltros, type ProdutoDaLista } from "@/lib/produtos/lista";
+import { ordemAmostras } from "@/lib/produtos/amostras";
+import { contarAmostras, contarFiltros, type ProdutoDaLista } from "@/lib/produtos/lista";
 import { CartaoProduto } from "./CartaoProduto";
 import "./produtos.css";
 
@@ -48,14 +49,20 @@ export function ProdutosCliente({
 }) {
   const vista = useSyncExternalStore(ouvir, lerVista, () => "lista" as Vista);
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<FiltroProduto>("todos");
+  const [filtro, setFiltro] = useState<FiltroProduto | "amostras">("todos");
   const contagem = useMemo(() => contarFiltros(produtos), [produtos]);
+  const nAmostras = useMemo(() => contarAmostras(produtos), [produtos]);
   const q = semAcento(busca.trim());
-  const visiveis = produtos.filter(
+  const filtrados = produtos.filter(
     (p) =>
-      (filtro === "todos" || p.etapa === filtro) &&
+      (filtro === "todos" || filtro === "amostras" || p.etapa === filtro) &&
       (!q || semAcento(p.nome).includes(q)),
   );
+  // 16: em Amostras, do que vence antes para o que vence depois; antigos no fim
+  const visiveis =
+    filtro === "amostras"
+      ? ordemAmostras(filtrados.map((p) => ({ situacao: p.amostra!, nome: p.nome }))).map((i) => filtrados[i])
+      : filtrados;
   const outra: Vista = vista === "lista" ? "grade" : "lista";
 
   return (
@@ -98,6 +105,14 @@ export function ProdutosCliente({
             {`${f.rotulo} · ${contagem[f.id]}`}
           </button>
         ))}
+        <button
+          type="button"
+          className="produtos-filtro"
+          aria-pressed={filtro === "amostras"}
+          onClick={() => setFiltro("amostras")}
+        >
+          {`Amostras · ${nAmostras}`}
+        </button>
       </div>
       {produtos.length === 0 ? (
         <p className="body produtos-vazio">
@@ -111,7 +126,7 @@ export function ProdutosCliente({
         className={vista === "grade" ? "produtos-grade" : "produtos-lista"}
       >
         {visiveis.map((p) => (
-          <CartaoProduto key={p.id} p={p} vista={vista} />
+          <CartaoProduto key={p.id} p={p} vista={vista} amostras={filtro === "amostras"} />
         ))}
       </ul>
     </>

@@ -94,18 +94,18 @@ describe("bloco Ganchos", () => {
   });
 });
 
-describe("bloco Corpo", () => {
+describe("bloco Módulos", () => {
   it("desmarcar mostra a contagem; tamanhos não desmarca", async () => {
     montar();
-    const u = await abrir(/^Corpo/);
-    expect(screen.getByText(/7 de no mínimo 4 módulos/)).toBeInTheDocument();
+    const u = await abrir(/^Módulos/);
+    expect(screen.getByText(/7 prontos · mínimo 4/)).toBeInTheDocument();
     for (const n of ["Módulo 1", "Módulo 2", "Módulo 3", "Módulo 4"]) await u.click(screen.getByRole("button", { name: `Usar ${n}` }));
-    expect(screen.getByText(/3 de no mínimo 4 módulos/)).toBeInTheDocument();
+    expect(screen.getByText(/3 prontos · mínimo 4/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Usar Tamanhos/ })).toBeDisabled();
   });
   it("escrever um módulo e adicionar com IA", async () => {
     montar();
-    const u = await abrir(/^Corpo/);
+    const u = await abrir(/^Módulos/);
     await u.click(screen.getByRole("button", { name: "Escrever um módulo" }));
     await u.type(screen.getByLabelText("Novo módulo"), 'Bolso: "tem bolso fundo"');
     await u.click(screen.getByRole("button", { name: "Adicionar" }));
@@ -113,7 +113,7 @@ describe("bloco Corpo", () => {
     iaResposta = resp(200, { item: { texto: 'Gola: "a gola não deforma"', origem: "ia" } });
     await u.click(screen.getByRole("button", { name: "✨ Adicionar com IA" }));
     expect(await screen.findByText('Gola: "a gola não deforma"')).toBeInTheDocument();
-    expect(screen.getByText(/9 de no mínimo 4 módulos/)).toBeInTheDocument();
+    expect(screen.getByText(/9 prontos · mínimo 4/)).toBeInTheDocument();
   });
 });
 

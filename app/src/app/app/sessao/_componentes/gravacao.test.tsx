@@ -23,7 +23,7 @@ beforeEach(() => {
 describe("como gravar", () => {
   it("pronto mostra a escolha; escolher leva ao roteiro gravando", async () => {
     montar(sessao());
-    expect(screen.getByRole("heading", { name: /Curadoria concluída em 5:00/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Curadoria pronta" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Como você vai gravar?" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Vendo o roteiro em outra tela/ }));
     expect(screen.getByText(/Gravando \d+:\d\d/)).toBeInTheDocument();

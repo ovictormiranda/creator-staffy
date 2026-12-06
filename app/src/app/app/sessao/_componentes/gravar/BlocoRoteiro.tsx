@@ -8,7 +8,7 @@ import { Teleprompter } from "./Teleprompter";
 export type { Ida } from "./Navegacao";
 type Pos = { x: number; y: number };
 
-const NOME: Record<Parte, string> = { gancho: "Gancho", corpo: "Corpo", final: "Final", cena: "Cena" };
+const NOME: Record<Parte, string> = { gancho: "Gancho", corpo: "Módulo", final: "Final", cena: "Cena" };
 const CHAVE = "cs-bloco-pos";
 const PADRAO: Pos = { x: 3, y: 9 };
 const SEGURAR_MS = 300;

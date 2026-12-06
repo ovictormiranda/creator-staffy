@@ -54,7 +54,7 @@ const depsPadrao = (): DepsGravar => ({
   travarTela: async () => (await (navigator as Navigator & { wakeLock?: { request(t: "screen"): Promise<Trava> } }).wakeLock?.request("screen")) ?? null,
 });
 
-const NOME_PARTE = { gancho: "Gancho", corpo: "Corpo", final: "Final", cena: "Cena" } as const;
+const NOME_PARTE = { gancho: "Gancho", corpo: "Módulo", final: "Final", cena: "Cena" } as const;
 const lerModo = (): "parado" | "tele" => {
   try {
     return localStorage.getItem("cs-bloco-modo") === "tele" ? "tele" : "parado";

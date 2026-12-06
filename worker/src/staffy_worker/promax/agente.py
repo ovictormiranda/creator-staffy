@@ -152,6 +152,8 @@ def _opcoes(pasta: Path, cfg, teto_usd: float | None = None):
         setting_sources=[],
         hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[hook_cerca(pasta)])]},
         env=_ambiente(cfg),
+        # o padrão (1 MB por mensagem) caiu com duas folhas de quadros num passo só (Devocional, 05/12)
+        max_buffer_size=16 * 1024 * 1024,
     )
 
 

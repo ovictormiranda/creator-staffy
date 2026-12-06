@@ -79,6 +79,43 @@ def test_trecho_montar_conferir_e_capa(pasta, capsys):
     assert c == 0 and (pasta / "entrega" / "capas" / "v01.jpg").exists()
 
 
+def test_montar_aceita_nome_com_pasta_e_extensao(pasta, capsys):
+    """Devocional (05/12): o agente passou "trechos/v/aG1.mp4" e a ferramenta procurou trechos/trechos/v/aG1.mp4.mp4."""
+    c, r = rodar(capsys, "trecho", "--pasta", str(pasta), "--fonte", "b1", "--s", "0.5", "--e", "2.0", "--zoom", "0",
+                 "--nome", "trechos/x1.mp4")  # fmt: skip
+    assert c == 0 and r["arquivo"] == "trechos/x1.mp4"
+    c, r = rodar(
+        capsys, "montar", "--pasta", str(pasta), "--trechos", "trechos/x1.mp4, x1", "--saida", "entrega/v09.mp4"
+    )
+    assert c == 0 and (pasta / "entrega" / "v09.mp4").exists()
+
+
+def test_folha_do_agente_e_leve(pasta, capsys):
+    """A folha que o agente abre com Read vai inteira na mensagem: precisa ficar bem abaixo do limite."""
+    rodar(
+        capsys,
+        "trecho",
+        "--pasta",
+        str(pasta),
+        "--fonte",
+        "b1",
+        "--s",
+        "0.5",
+        "--e",
+        "5.5",
+        "--zoom",
+        "0",
+        "--nome",
+        "f1",
+    )
+    rodar(capsys, "montar", "--pasta", str(pasta), "--trechos", "f1", "--saida", "entrega/v10.mp4")
+    c, r = rodar(capsys, "conferir", "--pasta", str(pasta), "--video", "entrega/v10.mp4")
+    assert c == 0 and (pasta / r["folha"]).stat().st_size < 200_000
+    largura = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width", "-of", "csv=p=0",
+                              str(pasta / r["folha"])], capture_output=True, text=True).stdout.strip()  # fmt: skip
+    assert int(largura) <= 6 * 180
+
+
 def test_quadros_e_energia(pasta, capsys):
     c, r = rodar(capsys, "quadros", "--pasta", str(pasta), "--fonte", "b1", "--t", "1.0,4.0")
     assert c == 0 and r["quadros"] == ["quadros/b1-1.00.jpg", "quadros/b1-4.00.jpg"]

@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => nav, usePathname: () => "/a
 import { ProdutosCliente } from "../produtos/_componentes/ProdutosCliente";
 import { CuradoriaEstudio } from "./CuradoriaEstudio";
 
-const fetchMock = vi.fn(async (_u: string, _i?: RequestInit) => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+const fetchMock = vi.fn<(u: string, i?: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("fetch", fetchMock);

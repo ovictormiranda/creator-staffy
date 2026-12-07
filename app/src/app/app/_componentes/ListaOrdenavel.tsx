@@ -55,8 +55,9 @@ export function ListaOrdenavel<T>({ itens, chave, nome, render, aoReordenar, fix
                 aria-label={`Mover ${nome(t)}`}
                 aria-describedby="lista-ord-dica"
                 onKeyDown={(e) => {
-                  if (e.key === "ArrowUp") (e.preventDefault(), trocar(i, i - 1));
-                  if (e.key === "ArrowDown") (e.preventDefault(), trocar(i, i + 1));
+                  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                  e.preventDefault();
+                  trocar(i, e.key === "ArrowUp" ? i - 1 : i + 1);
                 }}
                 onPointerDown={(e) => {
                   if (e.button !== 0) return;

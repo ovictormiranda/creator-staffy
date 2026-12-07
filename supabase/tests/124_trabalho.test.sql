@@ -49,4 +49,9 @@ BEGIN
   ASSERT public.bater_ponto(s1, 'curadoria') = false, 'outra creator não bate';
   BEGIN PERFORM public.bater_ponto(s1, 'edicao'); erro := 'passou'; EXCEPTION WHEN OTHERS THEN erro := SQLERRM; END;
   RESET ROLE;
+  -- sessão de teste não soma horas
+  UPDATE sessoes SET is_teste = true WHERE id = s1;
+  PERFORM testes.como(dona);
+  ASSERT public.bater_ponto(s1, 'curadoria') = false, 'sessão de teste não soma';
+  RESET ROLE;
 END $$;

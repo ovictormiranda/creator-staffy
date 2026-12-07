@@ -48,23 +48,24 @@ function trechos(ini: number, fimEtapa: number | null, pausas: Pausa[], ultima: 
   return r.map(([a, b]) => [a, Math.min(b, a + MAX_TRECHO)]);
 }
 
+/**
+ * Curadoria e revisão: o ponto manda; o intervalo guardado só conta antes do primeiro ponto da etapa (aproximado).
+ * Gravação: sempre o intervalo guardado (registro ao vivo de "gravar" a "terminei"; no app Câmera o ponto não bate).
+ */
 export function blocosDaSessao(s: SessaoTempo, pontos: Ponto[]): Bloco[] {
   const meus = pontos.filter((p) => p.sessaoId === s.id);
-  const temPonto = meus.length > 0;
   const ultima = Date.parse(s.atualizadaEm);
   const r: Bloco[] = [];
   for (const etapa of ETAPAS_TRABALHO) {
-    // gravação vem sempre do intervalo guardado: no app Câmera a página fica escondida e o ponto não bate
     const daEtapa = etapa === "gravacao" ? [] : meus.filter((p) => p.etapa === etapa);
-    if (daEtapa.length) {
-      for (const p of daEtapa) r.push({ sessaoId: s.id, produtoId: s.produtoId, etapa, inicio: Date.parse(p.inicio), fim: Date.parse(p.fim), aproximado: false });
-      continue;
-    }
+    for (const p of daEtapa) r.push({ sessaoId: s.id, produtoId: s.produtoId, etapa, inicio: Date.parse(p.inicio), fim: Date.parse(p.fim), aproximado: false });
+    const corte = daEtapa.length ? Math.min(...daEtapa.map((p) => Date.parse(p.inicio))) : Infinity;
     const k = CHAVE[etapa];
     const ini = num(s.t[`${k}_ini`]);
     if (!ini) continue;
-    for (const [a, b] of trechos(ini, num(s.t[`${k}_fim`]), s.t.pausas?.[k] ?? [], ultima)) {
-      if (b > a) r.push({ sessaoId: s.id, produtoId: s.produtoId, etapa, inicio: a, fim: b, aproximado: !temPonto });
+    for (const [a, b0] of trechos(ini, num(s.t[`${k}_fim`]), s.t.pausas?.[k] ?? [], ultima)) {
+      const b = Math.min(b0, corte);
+      if (b > a) r.push({ sessaoId: s.id, produtoId: s.produtoId, etapa, inicio: a, fim: b, aproximado: etapa !== "gravacao" });
     }
   }
   return r.sort((a, b) => a.inicio - b.inicio);
@@ -78,18 +79,38 @@ export interface TotalDia {
 }
 const zero = (): TotalDia => ({ total: 0, curadoria: 0, gravacao: 0, revisao: 0 });
 
-/** Soma por dia local (São Paulo), de `de` a `ate` inclusive; bloco que atravessa a meia-noite divide. */
+const PRIORIDADE: Record<EtapaTrabalho, number> = { gravacao: 0, revisao: 1, curadoria: 2 };
+
+/** Pedaços de [a, b] que ainda não foram contados. */
+function livres(a: number, b: number, contados: [number, number][]): [number, number][] {
+  let r: [number, number][] = [[a, b]];
+  for (const [c0, c1] of contados) {
+    r = r.flatMap(([x, y]): [number, number][] => (c1 <= x || c0 >= y ? [[x, y]] : ([[x, Math.min(y, c0)], [Math.max(x, c1), y]] as [number, number][]).filter(([p, q]) => q > p)));
+  }
+  return r;
+}
+
+/**
+ * Soma por dia local (São Paulo), de `de` a `ate` inclusive; bloco que atravessa a meia-noite divide. Tempo em que
+ * dois blocos se sobrepõem conta uma vez só: primeiro o registrado (não aproximado), depois gravação, revisão, curadoria.
+ */
 export function porDia(blocos: Bloco[], de: string, ate: string): Record<string, TotalDia> {
+  const ordem = [...blocos].sort((a, b) => Number(a.aproximado) - Number(b.aproximado) || PRIORIDADE[a.etapa] - PRIORIDADE[b.etapa] || a.inicio - b.inicio);
   const r: Record<string, TotalDia> = {};
   for (let d = de; d <= ate; d = somarDias(d, 1)) {
     const ini = paraUtc(d, "00:00").getTime();
     const fim = paraUtc(somarDias(d, 1), "00:00").getTime();
     const t = (r[d] = zero());
-    for (const b of blocos) {
-      const ms = Math.min(b.fim, fim) - Math.max(b.inicio, ini);
-      if (ms <= 0) continue;
-      t.total += ms;
-      t[b.etapa] += ms;
+    const contados: [number, number][] = [];
+    for (const b of ordem) {
+      const a0 = Math.max(b.inicio, ini);
+      const a1 = Math.min(b.fim, fim);
+      if (a1 <= a0) continue;
+      for (const [x, y] of livres(a0, a1, contados)) {
+        t.total += y - x;
+        t[b.etapa] += y - x;
+        contados.push([x, y]);
+      }
     }
   }
   return r;

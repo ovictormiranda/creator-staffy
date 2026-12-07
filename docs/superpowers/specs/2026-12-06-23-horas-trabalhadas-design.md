@@ -40,3 +40,10 @@ Editar/apagar bloco à mão; metas de horas; tempo do operador.
 - Bloco que atravessa a meia-noite conta em cada dia a parte daquele dia (fuso de São Paulo).
 - Sessão na lixeira continua contando (o trabalho aconteceu).
 - Na Semana a grade mostra só o total por dia; os blocos ficam no Dia.
+
+## Ajustes da revisão final
+- Gravação vem sempre do intervalo guardado (registro ao vivo de "gravar" a "terminei") e conta como feito, não
+  aproximado. Curadoria e revisão do intervalo guardado são aproximadas e só valem antes do primeiro ponto da etapa.
+- Tempo em que dois blocos se sobrepõem conta uma vez: primeiro o registrado, depois gravação, revisão, curadoria.
+- O bloco do ponto termina até 10 min depois do último toque (a regra de inatividade); aceito como margem.
+- Sessão de teste não bate ponto. Totais abaixo de 1 minuto não aparecem na grade.

@@ -39,6 +39,25 @@ describe("blocosDaSessao (23)", () => {
   });
 });
 
+describe("revisão final (23)", () => {
+  it("ponto chegou no meio da etapa: o guardado antes do primeiro ponto conta (aproximado), depois não", () => {
+    const s = sessao({ prep_ini: T("2026-12-05T10:00:00Z"), prep_fim: T("2026-12-05T14:00:00Z") });
+    const b = blocosDaSessao(s, [{ sessaoId: "s1", etapa: "curadoria", inicio: "2026-12-05T12:00:00Z", fim: "2026-12-05T12:30:00Z" }]);
+    expect(b.map((x) => [x.fim - x.inicio, x.aproximado])).toEqual([[2 * H, true], [30 * M, false]]);
+  });
+  it("gravação do intervalo guardado é registro ao vivo: nunca aproximado; curadoria do guardado sempre é", () => {
+    const b = blocosDaSessao(sessao({ prep_ini: T("2026-12-05T10:00:00Z"), prep_fim: T("2026-12-05T10:30:00Z"), rec_ini: T("2026-12-05T11:00:00Z"), rec_fim: T("2026-12-05T11:30:00Z") }), []);
+    expect(b.map((x) => [x.etapa, x.aproximado])).toEqual([["curadoria", true], ["gravacao", false]]);
+  });
+  it("blocos que se sobrepõem não somam duas vezes no dia", () => {
+    const b = [
+      { sessaoId: "s1", produtoId: null, etapa: "gravacao" as const, inicio: T("2026-12-05T13:00:00Z"), fim: T("2026-12-05T14:00:00Z"), aproximado: false },
+      { sessaoId: "s2", produtoId: null, etapa: "curadoria" as const, inicio: T("2026-12-05T13:30:00Z"), fim: T("2026-12-05T15:00:00Z"), aproximado: true },
+    ];
+    expect(porDia(b, "2026-12-05", "2026-12-05")["2026-12-05"]).toEqual({ total: 2 * H, gravacao: H, curadoria: H, revisao: 0 });
+  });
+});
+
 describe("porDia (23)", () => {
   it("bloco que atravessa a meia-noite de São Paulo divide entre os dias", () => {
     // 23:30 → 00:30 em São Paulo (UTC−3)

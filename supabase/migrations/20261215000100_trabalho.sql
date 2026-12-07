@@ -25,8 +25,10 @@ BEGIN
   IF p_etapa NOT IN ('curadoria', 'gravacao', 'revisao') THEN
     RAISE EXCEPTION 'etapa inválida' USING ERRCODE = '22023';
   END IF;
-  SELECT creator_id INTO c FROM public.sessoes WHERE id = p_sessao AND deleted_at IS NULL;
+  SELECT creator_id INTO c FROM public.sessoes WHERE id = p_sessao AND deleted_at IS NULL AND NOT is_teste;
   IF c IS NULL OR NOT privado.dona_da_creator(c) THEN RETURN false; END IF;
+  -- duas abas batendo juntas não abrem dois blocos
+  PERFORM pg_advisory_xact_lock(hashtext(p_sessao::text || p_etapa));
   SELECT id INTO ultimo FROM public.trabalho
    WHERE sessao_id = p_sessao AND etapa = p_etapa AND fim >= now() - interval '10 minutes'
    ORDER BY fim DESC LIMIT 1 FOR UPDATE;

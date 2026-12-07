@@ -20,13 +20,14 @@ export function ResumoTrabalho({ total, periodo }: { total: TotalDia; periodo: "
   );
 }
 
-/** Total de um dia na grade (Semana e Mês); some quando é zero. */
+/** Total de um dia na grade (Semana, Mês e Esta semana); some abaixo de 1 minuto. */
 export function HorasDoDia({ dia, ms }: { dia: string; ms: number }) {
-  if (ms <= 0) return null;
+  if (ms < 60_000) return null;
   const rotulo = duracao(ms);
   return (
-    <span className="ag-horas-dia caption" aria-label={`Trabalhado em ${dia.slice(8)}/${dia.slice(5, 7)}: ${rotulo}`}>
-      {rotulo}
+    <span className="ag-horas-dia caption">
+      <span aria-hidden="true">{rotulo}</span>
+      <span className="sr-only">{`Trabalhado em ${dia.slice(8)}/${dia.slice(5, 7)}: ${rotulo}`}</span>
     </span>
   );
 }

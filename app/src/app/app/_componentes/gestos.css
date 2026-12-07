@@ -13,3 +13,6 @@
 .lista-ord-alca:focus-visible { outline: 2px solid var(--focus-ring); }
 .lista-ord-n { font-weight: 700; min-width: 1.5em; text-align: right; color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.aviso-fixo { position: fixed; z-index: 30; left: var(--space-4); right: var(--space-4); bottom: calc(96px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+@media (min-width: 720px) { .aviso-fixo { bottom: var(--space-5); left: auto; } }
+.folha-etapa-excluir, .produto-excluir { display: grid; gap: var(--space-1); margin-top: var(--space-4); }

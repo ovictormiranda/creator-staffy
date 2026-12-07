@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResumoSessao } from "@/lib/produtos/etapas";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/app" }));
 import { CuradoriaEstudio } from "./CuradoriaEstudio";
 
 let observado: ((e: { isIntersecting: boolean }[]) => void) | null = null;

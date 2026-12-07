@@ -23,6 +23,8 @@ export async function consultasHoje(creatorId: string): Promise<{
     ),
     lerTudo((de, ate) => supabase.from("jobs").select("sessao_id").eq("creator_id", creatorId).in("status", ["na_fila", "processando"]).is("deleted_at", null).order("id").range(de, ate)),
   ]);
+  // 20: gravação na lixeira leva os vídeos dela junto (somem dos contadores)
+  const sessoesNoLixo = new Set(s.filter((x) => x.na_lixeira_em).map((x) => x.id));
   return {
     andando: j.map((x) => x.sessao_id),
     produtos: p.map((x) => ({ id: x.id, nome: x.nome, dados: (x.dados as Record<string, unknown>) ?? null })),
@@ -35,7 +37,7 @@ export async function consultasHoje(creatorId: string): Promise<{
       postado: !!x.postado_em,
       temCapa: !!x.capa_r2_key && !x.arquivo_apagado_em,
       criadoEm: x.created_at,
-      naLixeira: !!x.na_lixeira_em,
+      naLixeira: !!x.na_lixeira_em || sessoesNoLixo.has(x.sessao_id),
       arquivado: x.arquivado,
     })),
   };

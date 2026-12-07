@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Chip } from "@/design-system";
 import type { PaginaProduto as Dados } from "@/lib/produtos/pagina";
@@ -7,6 +8,7 @@ import { EditarProduto } from "./EditarProduto";
 import { FaixaEtapa } from "./FaixaEtapa";
 import { FotosProduto } from "./FotosProduto";
 import { SeloAmostra } from "../../_componentes/SeloAmostra";
+import { useExclusao } from "../../../_componentes/useExclusao";
 import { SecaoAmostra, type DadosAmostra } from "./SecaoAmostra";
 import { SecaoBrutosEdicoes } from "./SecaoBrutosEdicoes";
 import { SecaoCuradoria } from "./SecaoCuradoria";
@@ -24,6 +26,8 @@ interface Props {
 
 /** Tudo de um produto num lugar só: marcas, etapa, placar, curadoria, brutos, edições e textos. */
 export function PaginaProduto({ produto, pagina, podeEditar, fotosFalharam, amostra }: Props) {
+  const router = useRouter();
+  const exclusao = useExclusao();
   const [editando, setEditando] = useState(false);
   const { cabecalho: c, placar: p } = pagina;
   return (
@@ -72,6 +76,18 @@ export function PaginaProduto({ produto, pagina, podeEditar, fotosFalharam, amos
         podeEditar={podeEditar}
       />
       <SecaoBrutosEdicoes pagina={pagina} podeEditar={podeEditar} />
+      {podeEditar ? (
+        <div className="produto-excluir">
+          <button
+            type="button"
+            className="cs-btn cs-btn-secondary cs-btn-auto cs-btn-perigo"
+            onClick={() => exclusao.pedir({ tipo: "produto", id: produto.id, nome: produto.nome, depois: () => router.push("/app/produtos") })}
+          >
+            Excluir produto
+          </button>
+        </div>
+      ) : null}
+      {exclusao.elementos}
       {podeEditar ? (
         <EditarProduto
           produto={produto}

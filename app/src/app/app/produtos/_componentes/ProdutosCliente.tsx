@@ -6,6 +6,7 @@ import { SearchField } from "@/design-system";
 import { FILTROS_PRODUTO, type FiltroProduto } from "@/lib/produtos/etapas";
 import { ordemAmostras } from "@/lib/produtos/amostras";
 import { contarAmostras, contarFiltros, type ProdutoDaLista } from "@/lib/produtos/lista";
+import { useExclusao } from "../../_componentes/useExclusao";
 import { CartaoProduto } from "./CartaoProduto";
 import "./produtos.css";
 
@@ -48,6 +49,10 @@ export function ProdutosCliente({
   podeEditar: boolean;
 }) {
   const vista = useSyncExternalStore(ouvir, lerVista, () => "lista" as Vista);
+  // 20: excluídos nesta tela (some na hora; volta no Desfazer ou se der erro)
+  const [fora, setFora] = useState<Set<string>>(new Set());
+  const exclusao = useExclusao();
+  const tirar = (id: string, sim: boolean) => setFora((f) => { const n = new Set(f); if (sim) n.add(id); else n.delete(id); return n; });
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroProduto | "amostras">("todos");
   const contagem = useMemo(() => contarFiltros(produtos), [produtos]);
@@ -55,6 +60,7 @@ export function ProdutosCliente({
   const q = semAcento(busca.trim());
   const filtrados = produtos.filter(
     (p) =>
+      !fora.has(p.id) &&
       (filtro === "todos" || filtro === "amostras" || p.etapa === filtro) &&
       (!q || semAcento(p.nome).includes(q)),
   );
@@ -126,9 +132,16 @@ export function ProdutosCliente({
         className={vista === "grade" ? "produtos-grade" : "produtos-lista"}
       >
         {visiveis.map((p) => (
-          <CartaoProduto key={p.id} p={p} vista={vista} amostras={filtro === "amostras"} />
+          <CartaoProduto
+            key={p.id}
+            p={p}
+            vista={vista}
+            amostras={filtro === "amostras"}
+            aoExcluir={podeEditar ? () => exclusao.pedir({ tipo: "produto", id: p.id, nome: p.nome, aoSair: () => tirar(p.id, true), aoVoltar: () => tirar(p.id, false) }) : undefined}
+          />
         ))}
       </ul>
+      {exclusao.elementos}
     </>
   );
 }

@@ -24,7 +24,20 @@ export function proximoPasso(s: ResumoSessao): { rotulo: string; href: string } 
 }
 
 /** Folha de uma gravação da Curadoria: faixa da etapa, o próximo passo e o produto. */
-export function FolhaEtapa({ sessao, titulo, podeEditar, aoFechar }: { sessao: ResumoSessao | null; titulo: string; podeEditar: boolean; aoFechar(): void }) {
+export function FolhaEtapa({
+  sessao,
+  titulo,
+  podeEditar,
+  aoFechar,
+  aoExcluir,
+}: {
+  sessao: ResumoSessao | null;
+  titulo: string;
+  podeEditar: boolean;
+  aoFechar(): void;
+  /** 20: mandar a gravação para a lixeira */
+  aoExcluir?(): void;
+}) {
   const passo = sessao ? proximoPasso(sessao) : null;
   return (
     <Modal open={!!sessao} title={titulo} description={sessao ? diaCurto(sessao.criadaEm) : undefined} onClose={aoFechar}>
@@ -39,6 +52,14 @@ export function FolhaEtapa({ sessao, titulo, podeEditar, aoFechar }: { sessao: R
               Ver produto
             </Link>
           ) : null}
+        </div>
+      ) : null}
+      {sessao && podeEditar && aoExcluir ? (
+        <div className="folha-etapa-excluir">
+          <button type="button" className="cs-btn cs-btn-secondary cs-btn-auto cs-btn-perigo" disabled={sessao.andando} onClick={aoExcluir}>
+            Excluir gravação
+          </button>
+          {sessao.andando ? <p className="caption">Espere a edição terminar para excluir.</p> : null}
         </div>
       ) : null}
     </Modal>

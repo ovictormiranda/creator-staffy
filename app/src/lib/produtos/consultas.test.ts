@@ -42,4 +42,15 @@ describe("leitura acima de 1000 linhas", () => {
     expect(d.produtos).toHaveLength(1200);
     expect(d.roteiros.size).toBe(1200);
   });
+  it("20: vídeo de gravação na lixeira conta como na lixeira (some dos contadores do Estúdio)", async () => {
+    tabelas.sessoes = [{ id: "s1", produto_id: "p", status: "validado", created_at: "x", is_teste: false, na_lixeira_em: "2026-12-06T12:00:00Z", tipo: "normal" }, { id: "s2", produto_id: "p", status: "validado", created_at: "x", is_teste: false, na_lixeira_em: null, tipo: "normal" }];
+    tabelas.videos = [
+      { id: "v1", sessao_id: "s1", status: "pendente", postado_em: null, capa_r2_key: null, arquivo_apagado_em: null, created_at: "x", na_lixeira_em: null, arquivado: false },
+      { id: "v2", sessao_id: "s2", status: "pendente", postado_em: null, capa_r2_key: null, arquivo_apagado_em: null, created_at: "x", na_lixeira_em: null, arquivado: false },
+    ];
+    const { consultasHoje } = await import("@/lib/estudio/consultas");
+    const d = await consultasHoje("c");
+    expect(d.videos.find((v) => v.id === "v1")?.naLixeira).toBe(true);
+    expect(d.videos.find((v) => v.id === "v2")?.naLixeira).toBe(false);
+  });
 });

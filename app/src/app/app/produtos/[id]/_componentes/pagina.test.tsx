@@ -5,9 +5,10 @@ import type { PaginaProduto as Dados } from "@/lib/produtos/pagina";
 
 const refresh = vi.fn();
 const replace = vi.fn();
+const push = vi.fn();
 vi.mock("@/lib/produtos/reduzir", () => ({ reduzirImagem: vi.fn(async () => new Blob(["j"], { type: "image/jpeg" })) }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh, replace }),
+  useRouter: () => ({ push, refresh, replace }),
   usePathname: () => "/app/produtos/p1",
 }));
 import { PaginaProduto } from "./PaginaProduto";
@@ -280,5 +281,21 @@ describe("página do produto", () => {
       }),
     );
     expect(refresh).toHaveBeenCalled();
+  });
+  it("20: Excluir produto pede confirmação, manda para a lixeira e volta para Produtos", async () => {
+    const u = userEvent.setup();
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    render(<PaginaProduto {...props()} />);
+    await u.click(screen.getByRole("button", { name: "Excluir produto" }));
+    const d = await screen.findByRole("dialog");
+    await u.type(within(d).getByLabelText("Digite excluir para confirmar"), "excluir");
+    await u.click(within(d).getByRole("button", { name: "Excluir" }));
+    expect(JSON.parse(String((fetch.mock.calls[0] as unknown[])[1] && (fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ acao: "excluir", tipo: "produto", id: P });
+    expect(push).toHaveBeenCalledWith("/app/produtos");
+  });
+  it("20: mentora não vê Excluir produto", () => {
+    render(<PaginaProduto {...props({}, false)} />);
+    expect(screen.queryByRole("button", { name: "Excluir produto" })).toBeNull();
   });
 });

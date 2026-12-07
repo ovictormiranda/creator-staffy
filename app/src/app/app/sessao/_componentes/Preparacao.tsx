@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { assinarJeito, guardarJeito, jeitosDisponiveis, lerJeito } from "@/lib/gravacao/jeito";
 import { filaDosTakes } from "@/lib/gravacao/registro";
+import { usePonto } from "@/lib/trabalho/usePonto";
 import { Toast } from "@/design-system";
 import type { Contexto } from "@/lib/preparacao/acoes";
 import { validarFinal } from "@/lib/preparacao/regras";
@@ -90,6 +91,8 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
   const jeitoDeste = useSyncExternalStore(assinarJeito, () => lerJeito(inicial.sessao.id), () => null);
   const sid = sessao.id;
   const etapaAtual = sessao.status;
+  // 23: horas trabalhadas — curadoria e revisão batem o ponto (a gravação usa o intervalo guardado)
+  usePonto(podeEditar ? sid : null, etapaAtual === "preparando" ? "curadoria" : etapaAtual === "validando" ? "revisao" : null);
   // takes do app guardados neste aparelho (app fechou, sem internet): voltam para a fila ao abrir a sessão
   useEffect(() => {
     if (podeEditar && (etapaAtual === "gravando" || etapaAtual === "bruto")) void filaDosTakes(sid).catch(() => {});

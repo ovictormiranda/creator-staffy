@@ -54,7 +54,8 @@ export function blocosDaSessao(s: SessaoTempo, pontos: Ponto[]): Bloco[] {
   const ultima = Date.parse(s.atualizadaEm);
   const r: Bloco[] = [];
   for (const etapa of ETAPAS_TRABALHO) {
-    const daEtapa = meus.filter((p) => p.etapa === etapa);
+    // gravação vem sempre do intervalo guardado: no app Câmera a página fica escondida e o ponto não bate
+    const daEtapa = etapa === "gravacao" ? [] : meus.filter((p) => p.etapa === etapa);
     if (daEtapa.length) {
       for (const p of daEtapa) r.push({ sessaoId: s.id, produtoId: s.produtoId, etapa, inicio: Date.parse(p.inicio), fim: Date.parse(p.fim), aproximado: false });
       continue;

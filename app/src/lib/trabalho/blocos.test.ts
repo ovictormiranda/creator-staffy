@@ -26,6 +26,11 @@ describe("blocosDaSessao (23)", () => {
     expect(g.fim - g.inicio).toBe(3 * H);
     expect(g.aproximado).toBe(false);
   });
+  it("gravação sempre vem do intervalo guardado (o app Câmera esconde a página), mesmo com ponto de gravação", () => {
+    const s = sessao({ rec_ini: T("2026-12-05T10:00:00Z"), rec_fim: T("2026-12-05T11:00:00Z") });
+    const b = blocosDaSessao(s, [{ sessaoId: "s1", etapa: "gravacao", inicio: "2026-12-05T10:00:00Z", fim: "2026-12-05T10:05:00Z" }]);
+    expect(b.map((x) => [x.etapa, x.fim - x.inicio, x.aproximado])).toEqual([["gravacao", H, false]]);
+  });
   it("etapa aberta: pausa aberta fecha o trecho; sem pausa, vai até a última atualização", () => {
     const a = blocosDaSessao(sessao({ val_ini: T("2026-12-05T13:00:00Z"), pausas: { val: [[T("2026-12-05T13:10:00Z"), null]] } }), []);
     expect(a.map((x) => x.fim - x.inicio)).toEqual([10 * M]);

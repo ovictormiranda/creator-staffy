@@ -1,0 +1,15 @@
+/* 20/21: arrastar para excluir/remover e lista que reordena */
+.lin-arr { position: relative; overflow: hidden; border-radius: var(--radius-lg); }
+.lin-arr-frente { position: relative; z-index: 1; background: var(--ground); transition: transform 0.18s ease; touch-action: pan-y; }
+.lin-arr-acao { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; align-content: center; gap: 2px; border: 0; background: var(--danger); color: var(--paper); font: inherit; cursor: pointer; }
+.lin-arr-acao:disabled { background: var(--fill-subtle); color: var(--text-2); cursor: not-allowed; }
+.cs-btn-perigo:not(:disabled) { color: var(--danger); border-color: var(--danger); }
+.confirmar-campo { display: grid; gap: var(--space-2); font-size: 14px; }
+.confirmar-campo input { min-height: var(--touch-target); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 0 var(--space-3); font: inherit; font-size: 16px; }
+.lista-ord { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.lista-ord-item { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.lista-ord-arrastando { position: relative; z-index: 2; box-shadow: 0 8px 24px rgb(12 10 38 / 0.12); }
+.lista-ord-alca { min-width: var(--touch-target); min-height: var(--touch-target); border: 0; background: none; color: var(--muted); cursor: grab; touch-action: none; border-radius: var(--radius-md); }
+.lista-ord-alca:focus-visible { outline: 2px solid var(--focus-ring); }
+.lista-ord-n { font-weight: 700; min-width: 1.5em; text-align: right; color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

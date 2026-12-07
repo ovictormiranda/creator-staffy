@@ -7,13 +7,12 @@ import { diaDaSemana, hojeLocal, somarDias } from "@/lib/agenda/tempo";
 import { consultasHoje } from "@/lib/estudio/consultas";
 import { espacoUsado, limiteEspacoBytes } from "@/lib/espaco/deps";
 import { LIMIAR_AVISO } from "@/lib/espaco/medir";
-import { contadoresDoEstudio, emPreparo, montarProdutos } from "@/lib/estudio/hoje";
+import { contadoresDoEstudio, montarProdutos } from "@/lib/estudio/hoje";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { fraseDoDia } from "@/lib/frase/servidor";
 import { planejamentoDaCreator } from "@/lib/planejamento/servidor";
 import { resumosDaCreator } from "@/lib/produtos/consultas";
 import { FraseDoDia } from "./_componentes/FraseDoDia";
-import { CuradoriaEstudio } from "./_componentes/CuradoriaEstudio";
 import { HojeCliente } from "./_componentes/HojeCliente";
 import { Planejamento } from "./_componentes/Planejamento";
 import { diaPorExtenso } from "./_componentes/rotulos";
@@ -46,15 +45,6 @@ async function Conteudo() {
   const podeEditar = creator.papel !== "mentora";
   const plano = await planejamentoDaCreator(creator.id, resumos, podeEditar);
   const produtos = montarProdutos(dados.produtos, dados.amostras, dados.sessoes, dados.videos);
-  const sessaoProduto = new Map(dados.sessoes.map((s) => [s.id, s.produtoId]));
-  const capasPorProduto: Record<string, string[]> = {};
-  for (const v of [...dados.videos].sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))) {
-    const p = sessaoProduto.get(v.sessaoId);
-    if (!p || !v.temCapa || v.naLixeira) continue;
-    const lista = (capasPorProduto[p] ??= []);
-    if (lista.length < 24) lista.push(v.id);
-  }
-  const nomes = Object.fromEntries(produtos.map((p) => [p.id, p.nome]).concat(dados.produtos.map((p) => [p.id, p.nome])).reverse());
   const { semana, resto } = diaPorExtenso(hoje);
   return (
     <main className="app-pagina">
@@ -72,12 +62,9 @@ async function Conteudo() {
         contadores={contadoresDoEstudio(dados.sessoes, dados.videos, dados.andando)}
         espacoCheio={usado > limiteEspacoBytes() * LIMIAR_AVISO}
         produtos={produtos}
-        capasPorProduto={capasPorProduto}
-        podeEditar={creator.papel !== "mentora"}
-        emPreparo={emPreparo(dados.sessoes)}
+        podeEditar={podeEditar}
       />
       <Planejamento itens={plano.itens} produtos={plano.produtos} podeEditar={podeEditar} />
-      <CuradoriaEstudio resumos={resumos} nomes={nomes} podeEditar={creator.papel !== "mentora"} />
     </main>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { assinarJeito, guardarJeito, jeitosDisponiveis, lerJeito } from "@/lib/gravacao/jeito";
 import { filaDosTakes } from "@/lib/gravacao/registro";
 import { Toast } from "@/design-system";
@@ -45,6 +45,8 @@ interface Props {
   edicaoAtual?: string | null;
   /** 07h: só para o operador. */
   detalhes?: DetalhesDaSessao | null;
+  /** 20b: fim da página (ex.: Excluir gravação). */
+  rodape?: ReactNode;
 }
 const pausar = () => ({ t: "pausar" as const, agora: Date.now() });
 /** Atualiza entre aparelhos a cada 5 s (marcações do iPad aparecem no iPhone; a mentora acompanha). */
@@ -63,7 +65,7 @@ const ESTADO: Record<EstadoSalvamento, string> = {
 /** Preparação: plano pronto, blocos sob demanda e "Começar a gravar". */
 const nada = () => () => {};
 
-export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job = null, edicoes = [], edicaoAtual = null, detalhes = null, paradas = [] }: Props) {
+export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job = null, edicoes = [], edicaoAtual = null, detalhes = null, paradas = [], rodape = null }: Props) {
   const { sessao, despachar, estado, salvarAgora, recarregar } = useSalvamento(inicial, ctx, { podeEditar, aoEsconder: pausar, atualizarCadaMs: ATUALIZAR_MS });
   const [mudando, setMudando] = useState(false);
   // 17 (S4): "Salvo" aparece e some em 2 s; os outros estados ficam enquanto valem
@@ -252,6 +254,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
           <Toast tone="info" message={aviso} onClose={() => setAviso(null)} />
         </div>
       ) : null}
+      {rodape}
     </main>
   );
 }

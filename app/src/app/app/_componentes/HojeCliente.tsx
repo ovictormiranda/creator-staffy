@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { plural } from "@/lib/texto/plural";
 import { useState } from "react";
-import { Button, Card, Chip, Modal } from "@/design-system";
+import { Button, Card } from "@/design-system";
 import type { ItemJson } from "@/lib/agenda/json";
 import type { CardProduto } from "@/lib/estudio/hoje";
-import { linkPreparacao, rotuloDaEtapa } from "@/lib/preparacao/links";
+import { linkPreparacao } from "@/lib/preparacao/links";
 import { FichaCompromisso, type NovoCompromisso } from "./FichaCompromisso";
 import { classeTipo, hora, SEMANA_CURTA } from "./rotulos";
 import { useAgora } from "./useAgora";
@@ -20,11 +19,9 @@ interface Props {
   contadores: { faltaEnviar: number; emEdicao: number; paraRevisar: number; faltaPostar: number };
   /** 07d: aviso de espaço (> 80%). */
   espacoCheio?: boolean;
-  produtos: CardProduto[];
-  capasPorProduto: Record<string, string[]>;
+  /** Para escolher o produto de um compromisso novo. */
+  produtos: Pick<CardProduto, "id" | "nome">[];
   podeEditar: boolean;
-  /** Produto → sessão em preparo. */
-  emPreparo?: Record<string, { id: string; status: string }>;
 }
 
 /** Cartão de número; vira link quando há para onde ir (07h: os contadores sempre levam ao Acervo). */
@@ -49,24 +46,12 @@ function Cartao({ href, titulo, numero, legenda }: { href: string | null; titulo
 
 type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
 
-export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, espacoCheio = false, produtos, capasPorProduto, podeEditar, emPreparo = {} }: Props) {
+export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, espacoCheio = false, produtos, podeEditar }: Props) {
   const agora = useAgora(agoraIso);
   const [ficha, setFicha] = useState<Ficha>(null);
-  const [produto, setProduto] = useState<CardProduto | null>(null);
-  const [trocando, setTrocando] = useState(false);
   const opcoes = produtos.map((p) => ({ id: p.id, nome: p.nome }));
-  // 17 (E8): capa que não carrega (link vencido, arquivo apagado) volta ao "sem vídeo ainda"
-  const [semCapa, setSemCapa] = useState<Set<string>>(() => new Set());
   const totalProg = semana.reduce((s, d) => s + d.programadas, 0);
   const totalFeitas = semana.reduce((s, d) => s + d.feitas, 0);
-
-  async function trocarFoto(videoId: string) {
-    if (!produto) return;
-    await fetch("/api/produtos/foto", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ produtoId: produto.id, videoId }) });
-    setTrocando(false);
-    setProduto(null);
-    window.location.reload();
-  }
 
   return (
     <>
@@ -156,76 +141,6 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, esp
           </Card>
         </div>
       </div>
-
-      <section aria-label="Meus produtos">
-        <div className="hoje-sec">
-          <h2 className="h3">Meus produtos</h2>
-          <span className="caption">{produtos.length} produtos</span>
-        </div>
-        {produtos.length === 0 ? (
-          <p className="body-sm" style={{ color: "var(--muted)" }}>
-            Os produtos que você tem aparecem aqui.
-          </p>
-        ) : (
-          <div className="hoje-carrossel">
-            {produtos.map((p) => (
-              <button key={p.id} type="button" className="hoje-produto" onClick={() => setProduto(p)}>
-                {p.fotoVideoId && !semCapa.has(p.id) ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- link temporário do R2 (redireciona), sem otimização do Next
-                  <img src={`/api/media/capa/${p.fotoVideoId}`} alt="" loading="lazy" onError={() => setSemCapa((x) => new Set(x).add(p.id))} />
-                ) : (
-                  <span className="hoje-produto-vazio">sem vídeo ainda</span>
-                )}
-                <span className="hoje-produto-txt">
-                  <b>{p.nome}</b>
-                  <span className="caption">
-                    {p.videos} vídeos · {p.aprovados} aprovados{p.postados ? ` · ${p.postados} postados` : ""}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <Modal open={!!produto} title={produto?.nome ?? ""} onClose={() => (setProduto(null), setTrocando(false))}>
-        {produto && !trocando ? (
-          <div style={{ display: "grid", gap: "var(--space-3)" }}>
-            <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
-              <Chip>{plural(produto.sessoes, "sessão", "sessões")}</Chip>
-              <Chip>{plural(produto.videos, "vídeo", "vídeos")}</Chip>
-              <Chip>{plural(produto.aprovados, "aprovado", "aprovados")}</Chip>
-              <Chip tone={produto.postados ? "acid" : "neutral"}>{plural(produto.postados, "postado", "postados")}</Chip>
-            </div>
-            {emPreparo[produto.id] ? (
-              <Link className="cs-btn cs-btn-primary cs-btn-auto ficha-preparar" href={`/app/sessao/${emPreparo[produto.id].id}`}>
-                {rotuloDaEtapa(emPreparo[produto.id].status, podeEditar).rotulo}
-              </Link>
-            ) : null}
-            {podeEditar ? (
-              <>
-                <Button size="auto" variant={emPreparo[produto.id] ? "secondary" : "primary"} onClick={() => (setFicha({ novo: { tipo: "gravacao", dia: hoje, produtoId: produto.id } }), setProduto(null))}>
-                  Programar gravação
-                </Button>
-                {(capasPorProduto[produto.id] ?? []).length > 1 ? (
-                  <Button size="auto" onClick={() => setTrocando(true)}>
-                    Trocar foto
-                  </Button>
-                ) : null}
-              </>
-            ) : null}
-          </div>
-        ) : produto ? (
-          <div className="hoje-capas">
-            {(capasPorProduto[produto.id] ?? []).map((v) => (
-              <button key={v} type="button" onClick={() => trocarFoto(v)} aria-label="Usar esta capa" aria-pressed={v === produto.fotoVideoId}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- link temporário do R2 */}
-                <img src={`/api/media/capa/${v}`} alt="" loading="lazy" />
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </Modal>
 
       {ficha ? <FichaCompromisso key={ficha.item?.chave ?? "novo"} aberto item={ficha.item} novo={ficha.novo} produtos={opcoes} agora={agora} aoFechar={() => setFicha(null)} podeEditar={podeEditar} /> : null}
     </>

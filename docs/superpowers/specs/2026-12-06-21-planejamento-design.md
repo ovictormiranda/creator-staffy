@@ -45,3 +45,10 @@ produto a um toque.
 Gesto de arrastar (pointer events, sem biblioteca nova, com alternativa por teclado: mover para cima/baixo),
 layout da seleção, testes de banco (RLS, posições) e de tela (adicionar um/vários, busca, reordenar, remover,
 cada passo do botão).
+
+## Adendo (06/12, aprovado pelo Victor depois do teste no staging)
+
+- O Estúdio fica só com os cards do Acervo, Seu dia, Esta semana e "O que vem a seguir". Saem o carrossel "Meus produtos" (a aba Produtos cobre) e a lista "Suas gravações".
+- Começar uma gravação de um produto que não está na lista, por qualquer caminho, coloca o produto no fim (gatilho no banco). Teste e vídeo avulso não entram.
+- "Excluir gravação" passa para a página da gravação, no fim, com a mesma confirmação digitando "excluir"; desabilitado com edição andando.
+- Sai junto do Estúdio a troca de capa do produto pelo vídeo (que ficava na folha do carrossel); a foto do produto continua pela página do produto.

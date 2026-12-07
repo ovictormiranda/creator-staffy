@@ -1,11 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/app" }));
 import { HojeCliente } from "./HojeCliente";
 
-const base = { hoje: "2026-12-03", agoraIso: "2026-12-03T15:00:00Z", itensHoje: [], semana: [], produtos: [], capasPorProduto: {}, podeEditar: true };
+const base = { hoje: "2026-12-03", agoraIso: "2026-12-03T15:00:00Z", itensHoje: [], semana: [], produtos: [], podeEditar: true };
 
 const zeros = { faltaEnviar: 0, emEdicao: 0, paraRevisar: 0, faltaPostar: 0 };
 
@@ -45,16 +44,10 @@ describe("Estúdio (17)", () => {
     expect(screen.getByText("gravadas / planejadas")).toBeInTheDocument();
     expect(screen.queryByText("·")).toBeNull();
   });
-  it("folha do produto: 1 sessão no singular", async () => {
+  it("sem o carrossel Meus produtos (o O que vem a seguir e a aba Produtos cobrem)", () => {
     const produtos = [{ id: "p", nome: "Regata", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 }];
     render(<HojeCliente {...base} produtos={produtos} contadores={zeros} />);
-    await userEvent.click(screen.getByRole("button", { name: /Regata/ }));
-    expect(screen.getByText("1 sessão")).toBeInTheDocument();
-  });
-  it("capa que não carrega vira sem vídeo ainda", () => {
-    const produtos = [{ id: "p", nome: "Regata", fotoVideoId: "v1", sessoes: 1, videos: 3, aprovados: 0, postados: 0 }];
-    const { container } = render(<HojeCliente {...base} produtos={produtos} contadores={zeros} />);
-    fireEvent.error(container.querySelector(".hoje-produto img")!);
-    expect(screen.getByText("sem vídeo ainda")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Meus produtos" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Regata/ })).toBeNull();
   });
 });

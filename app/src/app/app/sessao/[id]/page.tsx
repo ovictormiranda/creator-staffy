@@ -11,6 +11,7 @@ import { detalhesDaSessao } from "@/lib/acervo/consultas";
 import { jobDaSessao } from "@/lib/jobs/consultas";
 import { videosDaSessao } from "@/lib/revisao/consultas";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { ExcluirGravacao } from "../_componentes/ExcluirGravacao";
 import { Preparacao } from "../_componentes/Preparacao";
 import "../preparacao.css";
 
@@ -71,6 +72,11 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
       edicaoAtual={rev.atual}
       job={job}
       detalhes={detalhes}
+      rodape={
+        creator.papel !== "mentora" ? (
+          <ExcluirGravacao id={linha.id} nome={String(sessao.produto_nome || produto?.nome || roteiro.nome)} andando={!!job && (job.status === "na_fila" || job.status === "processando")} />
+        ) : null
+      }
     />
   );
 }

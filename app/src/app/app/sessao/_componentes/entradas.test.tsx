@@ -123,3 +123,31 @@ describe("envios pendentes no Estúdio (07h: contador)", () => {
     expect(screen.getByText("1")).toBeInTheDocument();
   });
 });
+
+describe("ciclo novo (24): ganchos novos ou uma curadoria anterior", () => {
+  const anteriores = [{ id: "99999999-9999-4999-8999-999999999991", dia: "2026-11-20" }, { id: "99999999-9999-4999-8999-999999999992", dia: "2026-11-02" }];
+  it("pergunta antes de abrir; ganchos novos chama a IA com novo e abre", async () => {
+    const chamadas: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      chamadas.push(`${url} ${init?.body ?? ""}`);
+      return url === "/api/sessao/criar" ? resp(200, { id: "S9" }) : resp(200, { ok: true });
+    }));
+    render(<Preparando compromissoId={null} inicio={null} produtoId={P} produtoNome="Blusa morcego" anteriores={anteriores} />);
+    expect(screen.getByText("Como vai ser a curadoria desta gravação?")).toBeInTheDocument();
+    expect(chamadas).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: "Pedir ganchos novos ao Staffy" }));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/sessao/S9"));
+    expect(chamadas[0]).toBe(`/api/ia/roteiro ${JSON.stringify({ produtoId: P, novo: true })}`);
+  });
+  it("usar uma curadoria anterior copia aquela e abre", async () => {
+    const chamadas: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      chamadas.push(`${url} ${init?.body ?? ""}`);
+      return url === "/api/sessao/criar" ? resp(200, { id: "S8" }) : resp(200, { ok: true });
+    }));
+    render(<Preparando compromissoId={null} inicio={null} produtoId={P} produtoNome="Blusa morcego" anteriores={anteriores} />);
+    await userEvent.click(screen.getByRole("button", { name: "Usar a curadoria de 20/11" }));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/sessao/S8"));
+    expect(chamadas[0]).toBe(`/api/roteiro/montar ${JSON.stringify({ produtoId: P, de: "anterior", roteiroId: anteriores[0].id })}`);
+  });
+});

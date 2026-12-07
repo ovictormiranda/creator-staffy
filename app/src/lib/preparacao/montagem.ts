@@ -18,6 +18,8 @@ export interface DepsMontagem {
   roteiroAtual(produtoId: string): Promise<RoteiroProduto | null>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
   gravarRoteiro(creatorId: string, produtoId: string, origem: "banco" | "similar" | "ia", conteudo: RoteiroProduto): Promise<void>;
+  /** 24: uma curadoria anterior do mesmo produto (lida com o RLS). */
+  roteiroAnterior(produtoId: string, roteiroId: string): Promise<RoteiroProduto | null>;
   slugs(creatorId: string): Promise<Set<string>>;
   /** 16: amostra = situação escolhida ao criar (recebi com data, ainda não recebi, antigo). */
   criarProduto(creatorId: string, p: { slug: string; nome: string; nicho: string; parecidoId: string | null; descricao: string | null; amostra: { controle: "prazo" | "aguardando" | "antigo"; recebidoEm: string | null } }): Promise<string>;
@@ -34,7 +36,9 @@ async function quem(deps: Pick<DepsMontagem, "usuario" | "creatorAtual">) {
   return { creator };
 }
 
-const montar = z.object({ produtoId: z.uuid(), de: z.enum(["banco", "parecido"]) });
+const montar = z
+  .object({ produtoId: z.uuid(), de: z.enum(["banco", "parecido", "anterior"]), roteiroId: z.uuid().optional() })
+  .refine((x) => x.de !== "anterior" || !!x.roteiroId, "roteiroId");
 
 /** POST /api/roteiro/montar: dá um roteiro ao produto que não tem (do produto parecido ou do banco do nicho). */
 export async function tratarMontar(req: Request, deps: DepsMontagem): Promise<Response> {
@@ -45,6 +49,14 @@ export async function tratarMontar(req: Request, deps: DepsMontagem): Promise<Re
     if (q.erro) return q.erro;
     const produto = await deps.produto(lido.dados.produtoId);
     if (!produto) return json(404, { erro: "nao_encontrado" });
+    // 24: ciclo novo com uma curadoria anterior do mesmo produto: vira a atual
+    if (lido.dados.de === "anterior") {
+      const de = await deps.roteiroAnterior(produto.id, lido.dados.roteiroId!);
+      if (!de) return json(404, { erro: "nao_encontrado" });
+      await deps.gravarRoteiro(q.creator.id, produto.id, "similar", copiarRoteiro(de, produto.nome));
+      deps.log.info({ evento: "roteiro_montado", de: "anterior" });
+      return json(200, { ok: true });
+    }
     if (await deps.roteiroAtual(produto.id)) return json(200, { ok: true });
     if (lido.dados.de === "parecido") {
       const de = produto.parecidoId ? await deps.roteiroAtual(produto.parecidoId) : null;

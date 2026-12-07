@@ -24,6 +24,7 @@ function montar(o: { papel?: string; temRoteiro?: boolean; parecido?: string | n
     roteiroAtual: vi.fn(async (id: string) => (id === Q || (id === P && o.temRoteiro) ? roteiroExemplo() : null)),
     curadoria: vi.fn(async () => c),
     gravarRoteiro: vi.fn(async () => {}),
+    roteiroAnterior: vi.fn(async (produtoId: string, id: string) => (produtoId === P && id === R ? roteiroExemplo() : null)),
     slugs: vi.fn(async () => new Set(["blusa-canelada"])),
     criarProduto: vi.fn(async () => "novo-id"),
     editarProduto: vi.fn(async () => {}),
@@ -32,7 +33,17 @@ function montar(o: { papel?: string; temRoteiro?: boolean; parecido?: string | n
   return deps;
 }
 
+const R = "99999999-9999-4999-8999-999999999999";
 describe("montar roteiro", () => {
+  it("24: anterior — copia uma curadoria antiga do mesmo produto como a atual, mesmo já tendo roteiro", async () => {
+    const d = montar({ temRoteiro: true });
+    const r = await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "anterior", roteiroId: R }), d);
+    expect(r.status).toBe(200);
+    expect(d.roteiroAnterior).toHaveBeenCalledWith(P, R);
+    expect(d.gravarRoteiro).toHaveBeenCalledWith(C, P, "similar", expect.anything());
+    expect((await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "anterior", roteiroId: "99999999-9999-4999-8999-999999999990" }), montar({ temRoteiro: true }))).status).toBe(404);
+    expect((await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "anterior" }), montar())).status).toBe(400);
+  });
   it("parecido: copia o roteiro do produto parecido", async () => {
     const d = montar();
     const r = await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "parecido" }), d);

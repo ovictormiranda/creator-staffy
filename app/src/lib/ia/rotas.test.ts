@@ -116,6 +116,16 @@ describe("roteiro", () => {
     expect(d.chamar).not.toHaveBeenCalled();
   });
   const ia = JSON.stringify({ nome: "Vestido", substantivo: "esse vestido", contexto: ["d"], ganchos: Array.from({ length: 16 }, (_, i) => ({ texto: `g${i}` })), modulos: Array.from({ length: 12 }, (_, i) => `M${i}: "x"`), ctas: ["c"] });
+  it("24: ciclo novo (novo: true) gera mesmo com roteiro, olhando também os ganchos deste produto", async () => {
+    const d = montar({ resposta: ia, temRoteiro: true });
+    expect((await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d)).status).toBe(200);
+    expect(d.chamar).not.toHaveBeenCalled();
+    const r = await tratarIa("roteiro", pedido("roteiro", { produtoId: P, novo: true }), d);
+    expect(r.status).toBe(200);
+    expect(d.chamar).toHaveBeenCalled();
+    expect(d.historico).toHaveBeenCalledWith(C, "");
+    expect(d.gravarRoteiro).toHaveBeenCalledWith(C, P, "ia", expect.anything());
+  });
   it("gera, grava com origem ia e usa o modelo do roteiro com 45 s", async () => {
     const d = montar({ resposta: ia });
     const r = await tratarIa("roteiro", pedido("roteiro", { produtoId: P }), d);

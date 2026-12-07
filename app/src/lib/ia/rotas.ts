@@ -36,7 +36,8 @@ export interface DepsIa {
 
 const esquemas = {
   item: z.strictObject({ sessaoId: z.uuid() }),
-  roteiro: z.strictObject({ produtoId: z.uuid() }),
+  // 24: novo = ciclo novo de um produto que já tem curadoria (gera outra, sem repetir os ganchos dele)
+  roteiro: z.strictObject({ produtoId: z.uuid(), novo: z.boolean().optional() }),
 };
 const KIND = { gancho: "ganchos", cta: "ctas", modulo: "modulos" } as const;
 
@@ -45,7 +46,7 @@ const KIND = { gancho: "ganchos", cta: "ctas", modulo: "modulos" } as const;
  * produto). Pedidos fixos; o prompt é montado aqui com o produto, os exemplos do nicho e o jeito dela de editar.
  */
 export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promise<Response> {
-  const lido = await lerPedidoJson(req, (tipo === "roteiro" ? esquemas.roteiro : esquemas.item) as z.ZodType<Record<string, string>>);
+  const lido = await lerPedidoJson(req, (tipo === "roteiro" ? esquemas.roteiro : esquemas.item) as z.ZodType<Record<string, string> & { novo?: boolean }>);
   if (!lido.ok) return lido.resposta;
   const t0 = Date.now();
   let etapa = "preparar";
@@ -59,13 +60,15 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
     if (tipo === "roteiro") {
       const produto = await deps.produto(lido.dados.produtoId);
       if (!produto) return json(404, { erro: "nao_encontrado" });
-      if (await deps.roteiroAtual(produto.id)) return json(200, { ok: true });
+      const novo = lido.dados.novo === true;
+      if (!novo && (await deps.roteiroAtual(produto.id))) return json(200, { ok: true });
       // 09: a curadoria da IA já está sendo montada em segundo plano; não gera outra
       if (produto.montandoIa) return json(409, { erro: "montando" });
       if (!(await deps.registrar(creator.id, "roteiro"))) return json(429, { erro: "limite" });
       const [cur, historico, edicoes] = await Promise.all([
         deps.curadoria(creator.id, produto.nicho),
-        deps.historico(creator.id, produto.id),
+        // ciclo novo: os ganchos deste produto também entram no histórico (não repetir o que ela já gravou)
+        deps.historico(creator.id, novo ? "" : produto.id),
         deps.edicoesDaDona(creator.id),
       ]);
       etapa = "chamar";

@@ -9,15 +9,19 @@ interface Props {
   inicio: string | null;
   produtoId: string;
   produtoNome: string;
+  /** 24: ciclo novo de um produto que já tem curadoria: as curadorias anteriores para escolher (mais nova primeiro). */
+  anteriores?: { id: string; dia: string }[];
 }
-type Estado = { t: "abrindo" } | { t: "montando" } | { t: "ja_montando" } | { t: "falhou" } | { t: "erro"; mensagem: string };
+type Estado = { t: "escolher" } | { t: "abrindo" } | { t: "montando" } | { t: "ja_montando" } | { t: "falhou" } | { t: "erro"; mensagem: string };
 
 const post = (url: string, corpo: unknown) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
 
 /** Abre a preparação de uma gravação; se o produto não tem roteiro, monta (parecido, IA ou banco) e abre. */
-export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Props) {
+export function Preparando({ compromissoId, inicio, produtoId, produtoNome, anteriores = [] }: Props) {
   const router = useRouter();
-  const [estado, setEstado] = useState<Estado>({ t: "abrindo" });
+  const escolher = anteriores.length > 0;
+  const [estado, setEstado] = useState<Estado>(escolher ? { t: "escolher" } : { t: "abrindo" });
+  const [novo, setNovo] = useState(false);
   const comecou = useRef(false);
 
   async function abrir(): Promise<"sem_roteiro" | "ok"> {
@@ -30,10 +34,10 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
     throw new Error("abrir");
   }
 
-  async function comIa() {
+  async function comIa(cicloNovo = novo) {
     setEstado({ t: "montando" });
     try {
-      const r = await post("/api/ia/roteiro", { produtoId });
+      const r = await post("/api/ia/roteiro", cicloNovo ? { produtoId, novo: true } : { produtoId });
       // 09: a curadoria da IA já está sendo montada em segundo plano (produto novo); o aviso chega quando ficar pronta
       if (r.status === 409) return setEstado({ t: "ja_montando" });
       if (!r.ok) return setEstado({ t: "falhou" });
@@ -70,8 +74,19 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
     }
   }
 
+  async function anterior(roteiroId: string) {
+    setEstado({ t: "abrindo" });
+    try {
+      const r = await post("/api/roteiro/montar", { produtoId, de: "anterior", roteiroId });
+      if (!r.ok) throw new Error();
+      await abrir();
+    } catch {
+      setEstado({ t: "erro", mensagem: "Não consegui abrir a curadoria agora." });
+    }
+  }
+
   useEffect(() => {
-    if (comecou.current) return;
+    if (escolher || comecou.current) return;
     comecou.current = true;
     void comecar();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir
@@ -79,6 +94,22 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
 
   return (
     <section className="prep-espera" aria-live="polite">
+      {estado.t === "escolher" ? (
+        <>
+          <p className="h3">Como vai ser a curadoria desta gravação?</p>
+          <p className="body">O seu Staffy pode montar ganchos novos para {produtoNome}, sem repetir os que você já gravou, ou você usa uma curadoria anterior.</p>
+          <div className="prep-plano-botoes">
+            <Button size="auto" variant="primary" onClick={() => (setNovo(true), void comIa(true))}>
+              Pedir ganchos novos ao Staffy
+            </Button>
+            {anteriores.map((a) => (
+              <Button key={a.id} size="auto" variant="secondary" onClick={() => void anterior(a.id)}>
+                {`Usar a curadoria de ${a.dia.slice(8, 10)}/${a.dia.slice(5, 7)}`}
+              </Button>
+            ))}
+          </div>
+        </>
+      ) : null}
       {estado.t === "abrindo" ? <p className="body">Abrindo a curadoria de {produtoNome}…</p> : null}
       {estado.t === "montando" ? (
         <>
@@ -96,7 +127,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome }: Pr
             <Button size="auto" variant="primary" onClick={doBanco}>
               Montar com o banco do nicho
             </Button>
-            <Button size="auto" onClick={comIa}>
+            <Button size="auto" onClick={() => void comIa()}>
               Tentar de novo
             </Button>
           </div>

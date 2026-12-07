@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { hojeLocal } from "@/lib/agenda/tempo";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { Preparando } from "../_componentes/Preparando";
@@ -31,9 +32,14 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
   const supabase = await criarClienteServidor();
   const { data: produto } = await supabase.from("produtos").select("nome").eq("id", produtoId).is("deleted_at", null).maybeSingle();
   if (!produto) notFound();
+  // 24: ciclo novo de um produto que já tem curadoria: ela escolhe entre ganchos novos e uma curadoria anterior
+  const anteriores =
+    sp.ciclo === "novo"
+      ? ((await supabase.from("roteiros").select("id, created_at").eq("produto_id", produtoId).is("deleted_at", null).order("created_at", { ascending: false }).limit(5)).data ?? []).map((r) => ({ id: r.id, dia: hojeLocal(new Date(r.created_at)) }))
+      : [];
   return (
     <main className="app-pagina prep-pagina">
-      <Preparando compromissoId={compromissoId ?? null} inicio={inicio ?? null} produtoId={produtoId} produtoNome={produto.nome} />
+      <Preparando compromissoId={compromissoId ?? null} inicio={inicio ?? null} produtoId={produtoId} produtoNome={produto.nome} anteriores={anteriores} />
     </main>
   );
 }

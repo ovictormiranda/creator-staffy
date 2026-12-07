@@ -5,6 +5,7 @@ import { creatorAtual } from "@/lib/estudio/servidor";
 import type { Json } from "@/lib/supabase/database.types";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { curadoria, roteiroAtual } from "./consultas";
+import { normalizarRoteiro } from "./roteiro";
 import type { DepsMontagem } from "./montagem";
 import type { MarcaTake } from "@/lib/gravacao/tentativas";
 import { ERROS_REEDITAR, type DepsSessao, type LinhaConflito } from "./rotas";
@@ -179,6 +180,14 @@ export function depsMontagemReais(): DepsMontagem {
       const supabase = await criarClienteServidor();
       const { error } = await supabase.from("roteiros").insert({ creator_id: creatorId, produto_id: produtoId, origem, conteudo: conteudo as unknown as Json });
       if (error) throw new Error("não deu para gravar o roteiro");
+    },
+    async roteiroAnterior(produtoId, roteiroId) {
+      const supabase = await criarClienteServidor();
+      const [{ data }, { data: p }] = await Promise.all([
+        supabase.from("roteiros").select("conteudo").eq("id", roteiroId).eq("produto_id", produtoId).is("deleted_at", null).maybeSingle(),
+        supabase.from("produtos").select("nome, nicho").eq("id", produtoId).maybeSingle(),
+      ]);
+      return data && p ? normalizarRoteiro(data.conteudo, { nome: p.nome, nicho: p.nicho ?? "Moda" }) : null;
     },
     async slugs(creatorId) {
       const supabase = await criarClienteServidor();

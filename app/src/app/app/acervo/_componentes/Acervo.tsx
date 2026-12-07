@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { SearchField, SegmentedControl } from "@/design-system";
-import { filtrar, type Periodo } from "@/lib/acervo/regras";
+import { Button, SearchField, SegmentedControl } from "@/design-system";
+import { doPeriodo, filtrar, type Periodo } from "@/lib/acervo/regras";
 import type { Acervo as AcervoDados } from "@/lib/acervo/tipos";
 import { Brutos } from "./Brutos";
 import { Editados } from "./Editados";
-import { Painel } from "./Painel";
+import { Painel, tituloDoPeriodo } from "./Painel";
 import "./acervo.css";
 
 export type Parte = "painel" | "brutos" | "editados";
@@ -18,6 +18,8 @@ export interface Inicial {
   /** só uma gravação (Ver resultado) */
   sessao: string | null;
   periodo: Periodo;
+  /** 22: aberto por um número do painel — a lista mostra só o que o número conta, no período */
+  recorte?: "brutos" | "editados" | "postados" | null;
 }
 const PARTES = [
   { value: "painel", label: "Painel" },
@@ -32,7 +34,8 @@ function paraUrl(e: Inicial): string {
   if (e.busca) q.set("busca", e.busca);
   if (e.filtro) q.set("filtro", e.filtro);
   if (e.sessao) q.set("sessao", e.sessao);
-  if (e.parte === "painel") {
+  if (e.recorte) q.set("recorte", e.recorte);
+  if (e.parte === "painel" || e.recorte) {
     q.set("p", e.periodo.tipo);
     if (e.periodo.tipo === "de") {
       q.set("d", e.periodo.de);
@@ -80,18 +83,28 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
             }),
         }
       : acervo;
-  const visivel = filtrar(vivo, e.busca);
+  const filtrado = filtrar(vivo, e.busca);
+  const visivel = e.recorte && e.parte !== "painel" ? doPeriodo(filtrado, e.periodo, e.recorte) : filtrado;
 
   return (
     <main className="app-pagina acervo">
       <h1 className="h2">Acervo</h1>
       <SearchField placeholder="Buscar produto" aria-label="Buscar produto" value={e.busca} onChange={(ev) => mudar({ busca: ev.currentTarget.value })} />
       <div className="acv-fileira" data-rolavel>
-        <SegmentedControl label="Parte do acervo" options={PARTES} value={e.parte} onChange={(v) => mudar({ parte: v as Parte, filtro: "", sessao: null })} />
+        <SegmentedControl label="Parte do acervo" options={PARTES} value={e.parte} onChange={(v) => mudar({ parte: v as Parte, filtro: "", sessao: null, recorte: null })} />
       </div>
       {e.parte === "painel" ? (
-        <Painel acervo={visivel} periodo={e.periodo} hoje={hoje} aoMudar={(periodo) => mudar({ periodo })} />
-      ) : e.parte === "brutos" ? (
+        <Painel acervo={visivel} periodo={e.periodo} hoje={hoje} aoMudar={(periodo) => mudar({ periodo })} aoAbrir={(d) => mudar({ ...d, sessao: null })} />
+      ) : null}
+      {e.parte !== "painel" && e.recorte ? (
+        <div className="acv-recorte" role="status">
+          <span className="caption">{tituloDoPeriodo(e.periodo)}</span>
+          <Button size="sm" variant="secondary" onClick={() => mudar({ recorte: null })}>
+            Ver tudo
+          </Button>
+        </div>
+      ) : null}
+      {e.parte === "painel" ? null : e.parte === "brutos" ? (
         <Brutos
           acervo={visivel}
           papel={papel}

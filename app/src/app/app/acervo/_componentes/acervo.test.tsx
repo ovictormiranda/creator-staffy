@@ -283,6 +283,38 @@ describe("Editados (07h)", () => {
   });
 });
 
+describe("painel clicável (22)", () => {
+  const painelDe = () => render(<Acervo acervo={dados({ videos: [video({ postadoEm: "2026-12-02T12:00:00-03:00" }), video({ id: "v2", n: 2, postadoEm: "2026-11-02T12:00:00-03:00" })] })} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial()} />);
+  it("cards do painel levam à lista certa no mesmo período", async () => {
+    const u = userEvent.setup();
+    const troca = vi.spyOn(window.history, "replaceState");
+    painelDe();
+    await u.click(screen.getByRole("button", { name: "Ver Postados" }));
+    const url = String(troca.mock.calls.at(-1)?.[2]);
+    expect(url).toContain("parte=editados");
+    expect(url).toContain("filtro=postados");
+    expect(url).toContain("recorte=postados");
+    expect(url).toContain("p=mes");
+    expect(screen.getByText("Dezembro de 2026")).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    await u.click(screen.getByRole("button", { name: "Ver tudo" }));
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+  });
+  it("faltam postar abre os não postados sem recorte", async () => {
+    const u = userEvent.setup();
+    const troca = vi.spyOn(window.history, "replaceState");
+    painelDe();
+    await u.click(screen.getByRole("button", { name: "Ver Faltam postar" }));
+    const url = String(troca.mock.calls.at(-1)?.[2]);
+    expect(url).toContain("filtro=nao_postados");
+    expect(url).not.toContain("recorte");
+  });
+  it("nome do produto no grupo abre o produto", () => {
+    render(<Acervo acervo={dados({ sessoes: [sessao({ produtoId: "p1" })] })} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={inicial({ parte: "editados" })} />);
+    expect(screen.getAllByRole("link", { name: "Kit 3 t-shirts" })[0]).toHaveAttribute("href", "/app/produtos/p1");
+  });
+});
+
 describe("filtros (17)", () => {
   it("filtros numa fileira", () => {
     render(<Acervo acervo={dados()} papel="dona" hoje="2026-12-03" sinalEm={null} agoraIso="2026-12-03T17:00:00Z" inicial={{ ...inicial(), parte: "editados" }} />);

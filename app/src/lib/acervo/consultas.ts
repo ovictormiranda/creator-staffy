@@ -91,7 +91,7 @@ export async function acervoDaCreator(creatorId: string): Promise<Acervo> {
     sessoes: ss.map((s) => {
       const cfg = (s.config ?? {}) as { produto_nome?: unknown; modo?: string; pedido?: PedidoAvulso };
       const produto = (s.produto_id && nomeProduto.get(s.produto_id)) || (typeof cfg.produto_nome === "string" ? cfg.produto_nome : s.tipo === "avulso" ? "Vídeo avulso" : "Gravação");
-      return { id: s.id, tipo: s.tipo, status: s.status, produto, criadaEm: s.created_at, teste: !!s.is_teste, naLixeira: !!s.na_lixeira_em, detalhe: detalheDoPedido(s.tipo, cfg) };
+      return { id: s.id, tipo: s.tipo, status: s.status, produto, produtoId: s.produto_id ?? null, criadaEm: s.created_at, teste: !!s.is_teste, naLixeira: !!s.na_lixeira_em, detalhe: detalheDoPedido(s.tipo, cfg) };
     }),
     brutos: bs.filter((b) => !b.na_lixeira_em).map(paraBruto),
     jobs: js.map(paraJob),

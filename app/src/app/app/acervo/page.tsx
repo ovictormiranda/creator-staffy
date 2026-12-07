@@ -31,7 +31,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
       hoje={hoje}
       sinalEm={sinal}
       agoraIso={new Date().toISOString()}
-      inicial={{ parte, busca: um(sp.busca).slice(0, 80), filtro: um(sp.filtro), sessao: /^[0-9a-f-]{36}$/i.test(sessao) ? sessao : null, periodo: lerPeriodo(q, hoje) }}
+      inicial={{ parte, busca: um(sp.busca).slice(0, 80), filtro: um(sp.filtro), sessao: /^[0-9a-f-]{36}$/i.test(sessao) ? sessao : null, periodo: lerPeriodo(q, hoje), recorte: (["brutos", "editados", "postados"] as const).find((r) => r === um(sp.recorte)) ?? null }}
     />
   );
 }

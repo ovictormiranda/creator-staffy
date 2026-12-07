@@ -36,3 +36,9 @@
 @media (min-width: 720px) { .acv-fileira { margin-inline: 0; padding-inline: 0; } }
 /* "100%" e, numa linha só embaixo, a base do número (A1) */
 .acv-base { display: block; white-space: nowrap; }
+/* 22: números do painel abrem a lista */
+.acv-card-botao { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: var(--radius-lg); }
+.acv-card-botao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.acv-card-botao:hover .cs-stat { border-color: var(--ink); }
+.acv-recorte { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.acv-produto-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

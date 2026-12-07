@@ -85,8 +85,8 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
   }
 
   const sessoes = acervo.sessoes.filter((s) => !s.teste && !s.naLixeira && (!sessao || s.id === sessao));
-  const grupos: { produto: string; e: Edicao; todos: VideoA[] }[] = sessoes
-    .flatMap((s) => edicoes(s.id, acervo.jobs, videos).map((e) => ({ produto: s.produto, e: { ...e, videos: e.videos.filter(passa) }, todos: e.videos })))
+  const grupos: { produto: string; produtoId?: string | null; e: Edicao; todos: VideoA[] }[] = sessoes
+    .flatMap((s) => edicoes(s.id, acervo.jobs, videos).map((e) => ({ produto: s.produto, produtoId: s.produtoId, e: { ...e, videos: e.videos.filter(passa) }, todos: e.videos })))
     .filter((g) => g.e.videos.length)
     .sort((a, b) => b.e.data.localeCompare(a.e.data));
   const soDe = sessao ? acervo.sessoes.find((s) => s.id === sessao)?.produto : null;
@@ -107,14 +107,14 @@ export function Editados({ acervo, podeEditar, hoje, filtro, sessao, aoFiltrar, 
       {grupos.length === 0 ? (
         <EmptyState icon="video" title="Nenhum vídeo aqui" text="Os vídeos editados aparecem aqui, separados por edição." />
       ) : (
-        grupos.map(({ produto, e, todos }) => {
+        grupos.map(({ produto, produtoId, e, todos }) => {
           const faltam = e.videos.filter((v) => v.status === "aprovado" && !v.postadoEm).map((v) => v.id);
           const aprovados = todos.filter((v) => v.status === "aprovado").length;
           const postados = todos.filter((v) => v.postadoEm).length;
           return (
             <section key={`${e.sessaoId}:${e.chave}`} className="videos-grupo" aria-label={`${produto}, ${rotuloEdicao(e)}`}>
               <header className="videos-grupo-topo">
-                <h2 className="h3">{produto}</h2>
+                <h2 className="h3">{produtoId ? <Link href={`/app/produtos/${produtoId}`} className="acv-produto-link">{produto}</Link> : produto}</h2>
                 <span className="caption">
                   {rotuloEdicao(e)} · {ddmm(e.data)}
                 </span>

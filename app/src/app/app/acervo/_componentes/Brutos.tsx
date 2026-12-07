@@ -89,7 +89,13 @@ export function Brutos({ acervo, papel, filtro, sinalEm, agoraIso, aoFiltrar, ao
             return (
               <li key={s.id} aria-label={s.produto} className="acv-item">
                 <div className="acv-item-topo">
-                  <b>{s.produto}</b>
+                  {s.produtoId ? (
+                    <Link href={`/app/produtos/${s.produtoId}`} className="acv-produto-link">
+                      <b>{s.produto}</b>
+                    </Link>
+                  ) : (
+                    <b>{s.produto}</b>
+                  )}
                   <span className="caption">gravado {ddmm(s.criadaEm)}</span>
                 </div>
                 <ul className="acv-arquivos">

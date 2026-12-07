@@ -23,7 +23,18 @@ export function tituloDoPeriodo(p: Periodo): string {
 }
 
 /** Painel do Acervo: números e gráficos do período escolhido (dia, semana, mês ou de–até). */
-export function Painel({ acervo, periodo, hoje, aoMudar }: { acervo: Acervo; periodo: Periodo; hoje: string; aoMudar: (p: Periodo) => void }) {
+type Destino = { parte: "brutos" | "editados"; filtro: string; recorte: "brutos" | "editados" | "postados" | null };
+
+/** 22: um número do painel que abre a lista dos itens que ele conta. */
+function Numero({ rotulo, valor, destino, aoAbrir }: { rotulo: string; valor: React.ReactNode; destino: Destino; aoAbrir: (d: Destino) => void }) {
+  return (
+    <button type="button" className="acv-card-botao" aria-label={`Ver ${rotulo}`} onClick={() => aoAbrir(destino)}>
+      <StatCard label={rotulo} value={valor} />
+    </button>
+  );
+}
+
+export function Painel({ acervo, periodo, hoje, aoMudar, aoAbrir }: { acervo: Acervo; periodo: Periodo; hoje: string; aoMudar: (p: Periodo) => void; aoAbrir: (d: Destino) => void }) {
   const p = painel(acervo, periodo);
   const { de, ate } = intervalo(periodo);
   function trocarTipo(t: string) {
@@ -50,12 +61,12 @@ export function Painel({ acervo, periodo, hoje, aoMudar }: { acervo: Acervo; per
       ) : null}
 
       <div className="acv-numeros-grade">
-        <StatCard label="Brutos enviados" value={p.minutos ? <>{p.brutos}<small className="caption"> · {p.minutos} min</small></> : p.brutos} />
-        <StatCard label="Vídeos editados" value={p.editados} />
-        <StatCard label="Postados" value={p.postados} />
-        <StatCard label="Faltam postar" value={p.faltaPostar} />
-        <StatCard label="Produtos" value={p.produtos} />
-        <StatCard label="Aprovação" value={p.aprovacao === null ? "—" : <>{Math.round(p.aprovacao * 100)}%<small className="caption acv-base">dos revisados</small></>} />
+        <Numero rotulo="Brutos enviados" valor={p.minutos ? <>{p.brutos}<small className="caption"> · {p.minutos} min</small></> : p.brutos} destino={{ parte: "brutos", filtro: "", recorte: "brutos" }} aoAbrir={aoAbrir} />
+        <Numero rotulo="Vídeos editados" valor={p.editados} destino={{ parte: "editados", filtro: "", recorte: "editados" }} aoAbrir={aoAbrir} />
+        <Numero rotulo="Postados" valor={p.postados} destino={{ parte: "editados", filtro: "postados", recorte: "postados" }} aoAbrir={aoAbrir} />
+        <Numero rotulo="Faltam postar" valor={p.faltaPostar} destino={{ parte: "editados", filtro: "nao_postados", recorte: null }} aoAbrir={aoAbrir} />
+        <Numero rotulo="Produtos" valor={p.produtos} destino={{ parte: "editados", filtro: "", recorte: "editados" }} aoAbrir={aoAbrir} />
+        <Numero rotulo="Aprovação" valor={p.aprovacao === null ? "—" : <>{Math.round(p.aprovacao * 100)}%<small className="caption acv-base">dos revisados</small></>} destino={{ parte: "editados", filtro: "", recorte: "editados" }} aoAbrir={aoAbrir} />
       </div>
 
       <Card>

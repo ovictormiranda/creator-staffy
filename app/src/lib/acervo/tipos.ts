@@ -7,6 +7,8 @@ export interface SessaoA {
   tipo: string;
   status: string;
   produto: string;
+  /** 22: para o nome do produto virar link */
+  produtoId?: string | null;
   criadaEm: string;
   teste: boolean;
   naLixeira: boolean;

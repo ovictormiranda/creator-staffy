@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abrirEdicao, barradosDoJob, rotuloEdicao, contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
+import { abrirEdicao, doPeriodo, barradosDoJob, rotuloEdicao, contadores, detalheDoPedido, edicoes, estadoDaGravacao, filtrar, intervalo, lerPeriodo, mover, normalizar, painel } from "./regras";
 import type { Acervo, BrutoA, JobA, SessaoA, VideoA } from "./tipos";
 
 const sessao = (o: Partial<SessaoA> = {}): SessaoA => ({ id: "s1", tipo: "normal", status: "bruto", produto: "Saia Midí", criadaEm: "2026-12-01T12:00:00Z", teste: false, naLixeira: false, detalhe: "", ...o });
@@ -190,5 +190,29 @@ describe("13: edições PRO, PRO MAX parado e PRO MAX pelo Mac", () => {
     ]);
     expect(r.atual).toBe("pro");
     expect(r.paradas).toEqual([{ id: "max", numero: 2, status: "precisa_ajuda", nivel: "pro_max" }]);
+  });
+});
+
+describe("doPeriodo (22)", () => {
+  const ss = [{ id: "s1", tipo: "normal", status: "validado", produto: "Kit", criadaEm: "2026-11-01T12:00:00Z", teste: false, naLixeira: false, detalhe: "" }];
+  const a = {
+    sessoes: ss,
+    brutos: [
+      { id: "b1", sessaoId: "s1", nome: "a", tamanho: 1, duracaoS: 60, status: "enviado", criadoEm: "2026-12-02T15:00:00Z", apagado: false, take: false },
+      { id: "b2", sessaoId: "s1", nome: "b", tamanho: 1, duracaoS: 60, status: "enviado", criadoEm: "2026-11-02T15:00:00Z", apagado: false, take: false },
+    ],
+    jobs: [{ id: "j1", sessaoId: "s1", status: "pronto", etapa: null, progresso: null, iniciadoEm: null, proximaEm: null, criadoEm: "2026-12-03T15:00:00Z", terminadoEm: "2026-12-03T16:00:00Z", motivo: null, log: [], barrados: [], nivel: "pro", custoIaUsd: 0 }],
+    videos: [
+      { id: "v1", sessaoId: "s1", jobId: "j1", n: 1, nome: null, status: "aprovado", motivo: null, postadoEm: "2026-12-04T12:00:00-03:00", headline: "", legenda: "", hashtags: "", temArquivo: true, temCapa: false, criadoEm: "2026-12-03T16:00:00Z" },
+      { id: "v2", sessaoId: "s1", jobId: "j1", n: 2, nome: null, status: "aprovado", motivo: null, postadoEm: "2026-11-20T12:00:00-03:00", headline: "", legenda: "", hashtags: "", temArquivo: true, temCapa: false, criadoEm: "2026-12-03T16:00:00Z" },
+    ],
+  } as unknown as Parameters<typeof painel>[0];
+  const dez = { tipo: "mes" as const, ref: "2026-12-03" };
+  it("recorte bate com os números do painel", () => {
+    const p = painel(a, dez);
+    expect(doPeriodo(a, dez, "brutos").brutos.map((b) => b.id)).toEqual(["b1"]);
+    expect(doPeriodo(a, dez, "editados").videos).toHaveLength(p.editados);
+    expect(doPeriodo(a, dez, "postados").videos.map((v) => v.id)).toEqual(["v1"]);
+    expect(doPeriodo(a, dez, "postados").videos).toHaveLength(p.postados);
   });
 });

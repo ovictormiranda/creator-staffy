@@ -25,6 +25,7 @@ function montar(o: { papel?: string; limite?: boolean; resposta?: string | Error
     curadoria: vi.fn(async () => curadoriaExemplo()),
     edicoesDaDona: vi.fn(async () => [{ antes: "da dona antes", depois: "da dona depois" }]),
     historico: vi.fn(async () => ["Gancho de outro produto"]),
+    historicoDoProduto: vi.fn(async () => ["Gancho já gravado deste produto"]),
     gravarRoteiro: vi.fn(async () => {}),
     chamar: vi.fn(async () => {
       if (o.resposta instanceof Error) throw o.resposta;
@@ -123,7 +124,9 @@ describe("roteiro", () => {
     const r = await tratarIa("roteiro", pedido("roteiro", { produtoId: P, novo: true }), d);
     expect(r.status).toBe(200);
     expect(d.chamar).toHaveBeenCalled();
-    expect(d.historico).toHaveBeenCalledWith(C, "");
+    expect(d.historicoDoProduto).toHaveBeenCalledWith(C, P);
+    // os ganchos deste produto entram no prompt mesmo fora dos roteiros recentes
+    expect(JSON.stringify(vi.mocked(d.chamar).mock.calls[0][1])).toContain("Gancho já gravado deste produto");
     expect(d.gravarRoteiro).toHaveBeenCalledWith(C, P, "ia", expect.anything());
   });
   it("gera, grava com origem ia e usa o modelo do roteiro com 45 s", async () => {

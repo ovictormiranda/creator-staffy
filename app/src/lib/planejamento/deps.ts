@@ -39,8 +39,8 @@ export function depsPlanejamentoReais(): DepsPlanejamento {
     },
     async voltar(creatorId, item) {
       const sb = await criarClienteServidor();
-      const { error } = await sb.from("planejamento").insert({ id: item.itemId, creator_id: creatorId, produto_id: item.produtoId, sessao_id: item.sessaoId });
-      if (error && error.code !== "23505") throw new Error(`não deu para devolver (${error.code ?? "?"})`);
+      const { error } = await sb.rpc("voltar_item_planejamento", { p_creator: creatorId, p_item: item.itemId, p_produto: item.produtoId, p_sessao: item.sessaoId });
+      if (error) throw new Error(`não deu para devolver (${error.code ?? "?"})`);
     },
     log: childLogger({ rota: "api/planejamento" }),
   };

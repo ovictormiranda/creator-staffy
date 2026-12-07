@@ -28,6 +28,8 @@ export interface DepsIa {
   edicoesDaDona(creatorId: string): Promise<{ antes: string; depois: string }[]>;
   /** 18: frases dos roteiros recentes dela em outros produtos. */
   historico(creatorId: string, excetoProdutoId: string): Promise<string[]>;
+  /** 24: ganchos, módulos e CTAs das curadorias deste produto (ciclo novo não repete o que ela já gravou). */
+  historicoDoProduto(creatorId: string, produtoId: string): Promise<string[]>;
   gravarRoteiro(creatorId: string, produtoId: string, origem: "ia", conteudo: RoteiroProduto): Promise<void>;
   chamar(modelo: string, prompt: string, limiteMs: number, maxTokens: number): Promise<string>;
   modelos: { item: string; roteiro: string };
@@ -65,12 +67,14 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
       // 09: a curadoria da IA já está sendo montada em segundo plano; não gera outra
       if (produto.montandoIa) return json(409, { erro: "montando" });
       if (!(await deps.registrar(creator.id, "roteiro"))) return json(429, { erro: "limite" });
-      const [cur, historico, edicoes] = await Promise.all([
+      const [cur, deOutros, doProduto, edicoes] = await Promise.all([
         deps.curadoria(creator.id, produto.nicho),
-        // ciclo novo: os ganchos deste produto também entram no histórico (não repetir o que ela já gravou)
-        deps.historico(creator.id, novo ? "" : produto.id),
+        deps.historico(creator.id, produto.id),
+        // ciclo novo: as curadorias deste produto também entram (não repetir o que ela já gravou)
+        novo ? deps.historicoDoProduto(creator.id, produto.id) : Promise.resolve([]),
         deps.edicoesDaDona(creator.id),
       ]);
+      const historico = [...new Set([...doProduto, ...deOutros])].slice(0, 80);
       etapa = "chamar";
       let conteudo: RoteiroProduto;
       try {

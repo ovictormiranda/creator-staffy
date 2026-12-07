@@ -93,10 +93,10 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome, ante
   }, []);
 
   return (
-    <section className="prep-espera" aria-live="polite">
+    <section className="prep-espera">
       {estado.t === "escolher" ? (
         <>
-          <p className="h3">Como vai ser a curadoria desta gravação?</p>
+          <h1 className="h3">Como vai ser a curadoria desta gravação?</h1>
           <p className="body">O seu Staffy pode montar ganchos novos para {produtoNome}, sem repetir os que você já gravou, ou você usa uma curadoria anterior.</p>
           <div className="prep-plano-botoes">
             <Button size="auto" variant="primary" onClick={() => (setNovo(true), void comIa(true))}>
@@ -110,6 +110,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome, ante
           </div>
         </>
       ) : null}
+      <div aria-live="polite">
       {estado.t === "abrindo" ? <p className="body">Abrindo a curadoria de {produtoNome}…</p> : null}
       {estado.t === "montando" ? (
         <>
@@ -141,6 +142,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome, ante
           </Button>
         </>
       ) : null}
+      </div>
     </section>
   );
 }

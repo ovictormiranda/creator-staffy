@@ -1106,6 +1106,7 @@ export type Database = {
       nova_amostra: { Args: { p_produto: string; p_controle: string; p_recebido?: string | null }; Returns: string }
       mudar_amostra: { Args: { p_amostra: string; p_controle: string; p_recebido?: string | null }; Returns: undefined }
       remover_amostra: { Args: { p_amostra: string }; Returns: undefined }
+      voltar_item_planejamento: { Args: { p_creator: string; p_item: string; p_produto: string; p_sessao: string | null }; Returns: undefined }
       bater_ponto: { Args: { p_sessao: string; p_etapa: string }; Returns: boolean }
       definir_amostra: {
         Args: { p_produto: string; p_controle: string; p_recebido?: string | null }

@@ -52,3 +52,20 @@ export async function historicoDaCreator(sb: Cliente, creatorId: string, excetoP
     }));
   return historicoDeRoteiros(conteudos);
 }
+
+/** 24: frases das curadorias deste produto (as mais recentes primeiro), para o ciclo novo não repetir. */
+export async function historicoDoProduto(sb: Cliente, creatorId: string, produtoId: string): Promise<string[]> {
+  const { data } = await sb
+    .from("roteiros")
+    .select("conteudo")
+    .eq("creator_id", creatorId)
+    .eq("produto_id", produtoId)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(5);
+  const conteudos = (data ?? [])
+    .map((r) => r.conteudo as unknown as Partial<RoteiroProduto>)
+    .filter((c) => c && typeof c === "object")
+    .map((c) => ({ ganchos: Array.isArray(c.ganchos) ? c.ganchos : [], modulos: Array.isArray(c.modulos) ? c.modulos : [], ctas: Array.isArray(c.ctas) ? c.ctas : [] }));
+  return historicoDeRoteiros(conteudos);
+}

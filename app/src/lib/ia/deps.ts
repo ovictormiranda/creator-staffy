@@ -5,7 +5,7 @@ import { curadoria, roteiroAtual } from "@/lib/preparacao/consultas";
 import { depsMontagemReais, depsSessaoReais } from "@/lib/preparacao/deps";
 import { juntar } from "@/lib/preparacao/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { edicoesDaDona, historicoDaCreator } from "@/lib/curadoria/servidor";
+import { edicoesDaDona, historicoDaCreator, historicoDoProduto } from "@/lib/curadoria/servidor";
 import { chamarClaude } from "./claude";
 import type { DepsIa } from "./rotas";
 
@@ -37,6 +37,9 @@ export function depsIaReais(): DepsIa {
     curadoria,
     async edicoesDaDona(creatorId) {
       return edicoesDaDona(await criarClienteServidor(), creatorId);
+    },
+    async historicoDoProduto(creatorId, produtoId) {
+      return historicoDoProduto(await criarClienteServidor(), creatorId, produtoId);
     },
     async historico(creatorId, exceto) {
       return historicoDaCreator(await criarClienteServidor(), creatorId, exceto);

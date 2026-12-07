@@ -79,8 +79,38 @@ BEGIN
   END IF;
 END $$;
 
--- Avisos por amostra: a entrega ligada àquela amostra conta; a sem ligação (e o vídeo postado pelo app) conta para
--- qualquer amostra recebida até aquele dia.
+-- Amostra cumprida — mesma regra do app (lib/produtos/amostras.ts situacoesDoProduto): a entrega ligada à amostra
+-- conta (feita depois do recebimento); a sem ligação e o vídeo postado pelo app vão, em ordem de data, para a amostra
+-- recebida mais antiga ainda sem entrega, recebida até aquele dia.
+CREATE FUNCTION privado.amostra_cumprida(p_amostra uuid) RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
+DECLARE c uuid; p uuid; feitas uuid[]; e record; alvo uuid;
+BEGIN
+  SELECT creator_id, produto_id INTO c, p FROM public.amostras WHERE id = p_amostra;
+  IF c IS NULL THEN RETURN false; END IF;
+  SELECT coalesce(array_agg(DISTINCT a.id), '{}') INTO feitas
+    FROM public.amostras a JOIN public.amostra_entregas x ON x.amostra_id = a.id AND x.deleted_at IS NULL
+   WHERE a.creator_id = c AND a.produto_id = p AND a.deleted_at IS NULL AND a.controle = 'prazo' AND x.feito_em >= a.recebido_em;
+  FOR e IN
+    SELECT dia, id FROM (
+      SELECT x.feito_em AS dia, x.id::text AS id FROM public.amostra_entregas x
+       WHERE x.creator_id = c AND x.produto_id = p AND x.deleted_at IS NULL
+         AND (x.amostra_id IS NULL OR NOT EXISTS (SELECT 1 FROM public.amostras o WHERE o.id = x.amostra_id AND o.deleted_at IS NULL AND o.produto_id = p))
+      UNION ALL
+      SELECT (v.postado_em AT TIME ZONE 'America/Sao_Paulo')::date, v.id::text FROM public.videos v JOIN public.sessoes s ON s.id = v.sessao_id
+       WHERE s.creator_id = c AND s.produto_id = p AND v.deleted_at IS NULL AND v.postado_em IS NOT NULL
+    ) t ORDER BY dia, id
+  LOOP
+    SELECT a.id INTO alvo FROM public.amostras a
+     WHERE a.creator_id = c AND a.produto_id = p AND a.deleted_at IS NULL AND a.controle = 'prazo'
+       AND a.recebido_em <= e.dia AND NOT (a.id = ANY (feitas))
+     ORDER BY a.recebido_em, a.id LIMIT 1;
+    IF alvo IS NOT NULL THEN feitas := feitas || alvo; END IF;
+  END LOOP;
+  RETURN p_amostra = ANY (feitas);
+END $$;
+REVOKE ALL ON FUNCTION privado.amostra_cumprida(uuid) FROM public, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.avisos_amostra_pendentes(p_agora timestamptz DEFAULT now()) RETURNS TABLE (
   amostra_id uuid, produto_id uuid, produto text, marco int, vence_em date, destinatarios uuid[])
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
@@ -100,23 +130,14 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
       WHERE m.creator_id = d.creator_id AND m.papel IN ('dona', 'operador')), '{}')
   FROM devidas d
   WHERE NOT EXISTS (SELECT 1 FROM privado.avisos_amostra x WHERE x.amostra_id = d.id AND x.marco = d.faltam)
-    AND NOT EXISTS (SELECT 1 FROM public.amostra_entregas e
-      WHERE e.creator_id = d.creator_id AND e.produto_id = d.produto_id AND e.deleted_at IS NULL
-        AND (e.amostra_id = d.id OR (e.amostra_id IS NULL AND e.feito_em >= d.recebido_em)))
-    AND NOT EXISTS (SELECT 1 FROM public.videos v JOIN public.sessoes s ON s.id = v.sessao_id
-      WHERE s.creator_id = d.creator_id AND s.produto_id = d.produto_id AND v.deleted_at IS NULL
-        AND v.postado_em IS NOT NULL AND (v.postado_em AT TIME ZONE 'America/Sao_Paulo')::date >= d.recebido_em
-        -- vídeo do app já usado por uma amostra mais antiga ainda em aberto não conta duas vezes
-        AND NOT EXISTS (SELECT 1 FROM public.amostras o WHERE o.creator_id = d.creator_id AND o.produto_id = d.produto_id
-          AND o.deleted_at IS NULL AND o.controle = 'prazo' AND o.recebido_em < d.recebido_em
-          AND NOT EXISTS (SELECT 1 FROM public.amostra_entregas e2 WHERE e2.amostra_id = o.id AND e2.deleted_at IS NULL)))
+    AND NOT privado.amostra_cumprida(d.id)
   ORDER BY d.vence, d.nome
 $$;
 
 -- ---------------------------------------------------------------- planejamento: um item por ciclo
 ALTER TABLE public.planejamento
   ADD COLUMN id uuid NOT NULL DEFAULT gen_random_uuid(),
-  ADD COLUMN sessao_id uuid REFERENCES public.sessoes (id);
+  ADD COLUMN sessao_id uuid REFERENCES public.sessoes (id) ON DELETE SET NULL;
 ALTER TABLE public.planejamento DROP CONSTRAINT planejamento_pkey;
 ALTER TABLE public.planejamento ADD PRIMARY KEY (id);
 CREATE UNIQUE INDEX planejamento_sessao_unica ON public.planejamento (sessao_id) WHERE sessao_id IS NOT NULL;
@@ -129,8 +150,36 @@ UPDATE public.planejamento pl SET sessao_id = (
      AND s.na_lixeira_em IS NULL AND NOT s.is_teste AND s.tipo <> 'avulso'
    ORDER BY s.created_at DESC LIMIT 1);
 
-DROP FUNCTION public.ordenar_planejamento(uuid, uuid[]);
-DROP FUNCTION public.tirar_do_planejamento(uuid, uuid);
+-- O app só muda a posição; inserir só produto da própria creator (a ligação com a gravação é do banco).
+REVOKE INSERT, UPDATE ON public.planejamento FROM authenticated;
+GRANT INSERT (creator_id, produto_id, posicao) ON public.planejamento TO authenticated;
+GRANT UPDATE (posicao) ON public.planejamento TO authenticated;
+DROP POLICY planejamento_escrever ON public.planejamento;
+CREATE POLICY planejamento_escrever ON public.planejamento FOR INSERT TO authenticated
+  WITH CHECK (creator_id IN (SELECT privado.minhas_creators_escrita())
+    AND EXISTS (SELECT 1 FROM public.produtos p WHERE p.id = produto_id AND p.creator_id = planejamento.creator_id AND p.deleted_at IS NULL));
+
+-- As de antes (um item por produto) continuam valendo até o app novo entrar no ar: agem no item mais antigo.
+CREATE OR REPLACE FUNCTION public.ordenar_planejamento(p_creator uuid, p_produtos uuid[]) RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
+BEGIN
+  IF p_creator NOT IN (SELECT privado.minhas_creators_escrita()) THEN
+    RAISE EXCEPTION 'sem permissão' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  UPDATE public.planejamento pl SET posicao = x.i - 1
+    FROM unnest(p_produtos) WITH ORDINALITY AS x(produto_id, i)
+   WHERE pl.creator_id = p_creator AND pl.produto_id = x.produto_id;
+END $$;
+CREATE OR REPLACE FUNCTION public.tirar_do_planejamento(p_creator uuid, p_produto uuid) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF p_creator NOT IN (SELECT privado.minhas_creators_escrita()) THEN
+    RAISE EXCEPTION 'sem permissão' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  DELETE FROM public.planejamento WHERE id = (SELECT id FROM public.planejamento
+    WHERE creator_id = p_creator AND produto_id = p_produto ORDER BY adicionado_em, posicao LIMIT 1);
+  RETURN FOUND;
+END $$;
 
 CREATE FUNCTION public.ordenar_planejamento_itens(p_creator uuid, p_itens uuid[]) RETURNS void
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
@@ -155,18 +204,39 @@ END $$;
 REVOKE ALL ON FUNCTION public.ordenar_planejamento_itens(uuid, uuid[]), public.tirar_item_planejamento(uuid, uuid) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.ordenar_planejamento_itens(uuid, uuid[]), public.tirar_item_planejamento(uuid, uuid) TO authenticated;
 
--- Gravação nova: liga no item mais antigo do produto sem gravação (ou com a gravação apagada/na lixeira); sem item
--- livre, entra no fim da lista. Teste e avulso não entram.
+-- Desfazer a remoção: o item volta com o mesmo id e, se a gravação ainda não estiver em outro item, ligado a ela.
+CREATE FUNCTION public.voltar_item_planejamento(p_creator uuid, p_item uuid, p_produto uuid, p_sessao uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE s uuid := NULL;
+BEGIN
+  IF p_creator NOT IN (SELECT privado.minhas_creators_escrita())
+     OR NOT EXISTS (SELECT 1 FROM public.produtos WHERE id = p_produto AND creator_id = p_creator AND deleted_at IS NULL) THEN
+    RAISE EXCEPTION 'sem permissão' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_sessao IS NOT NULL AND EXISTS (SELECT 1 FROM public.sessoes WHERE id = p_sessao AND creator_id = p_creator AND produto_id = p_produto)
+     AND NOT EXISTS (SELECT 1 FROM public.planejamento WHERE sessao_id = p_sessao) THEN
+    s := p_sessao;
+  END IF;
+  INSERT INTO public.planejamento (id, creator_id, produto_id, posicao, sessao_id)
+  VALUES (p_item, p_creator, p_produto, coalesce((SELECT max(posicao) + 1 FROM public.planejamento WHERE creator_id = p_creator), 0), s)
+  ON CONFLICT (id) DO NOTHING;
+END $$;
+REVOKE ALL ON FUNCTION public.voltar_item_planejamento(uuid, uuid, uuid, uuid) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.voltar_item_planejamento(uuid, uuid, uuid, uuid) TO authenticated;
+
+-- Gravação nova (ou restaurada da lixeira sem item): liga no item livre do produto que está mais acima na lista (sem
+-- gravação ou com a gravação apagada/na lixeira); sem item livre, entra no fim. Teste e avulso não entram.
 CREATE OR REPLACE FUNCTION privado.entrar_no_planejamento() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE livre uuid;
 BEGIN
-  IF NEW.produto_id IS NULL OR NEW.is_teste OR NEW.tipo = 'avulso' OR NEW.deleted_at IS NOT NULL THEN RETURN NEW; END IF;
+  IF NEW.produto_id IS NULL OR NEW.is_teste OR NEW.tipo = 'avulso' OR NEW.deleted_at IS NOT NULL OR NEW.na_lixeira_em IS NOT NULL THEN RETURN NEW; END IF;
+  IF EXISTS (SELECT 1 FROM public.planejamento WHERE sessao_id = NEW.id) THEN RETURN NEW; END IF;
   SELECT pl.id INTO livre FROM public.planejamento pl
     LEFT JOIN public.sessoes s ON s.id = pl.sessao_id
    WHERE pl.creator_id = NEW.creator_id AND pl.produto_id = NEW.produto_id
      AND (pl.sessao_id IS NULL OR s.deleted_at IS NOT NULL OR s.na_lixeira_em IS NOT NULL)
-   ORDER BY pl.adicionado_em, pl.posicao LIMIT 1 FOR UPDATE OF pl;
+   ORDER BY pl.posicao, pl.adicionado_em LIMIT 1 FOR UPDATE OF pl;
   IF livre IS NOT NULL THEN
     UPDATE public.planejamento SET sessao_id = NEW.id WHERE id = livre;
   ELSE
@@ -176,3 +246,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+
+CREATE TRIGGER voltar_ao_planejamento AFTER UPDATE OF na_lixeira_em ON public.sessoes
+  FOR EACH ROW WHEN (OLD.na_lixeira_em IS NOT NULL AND NEW.na_lixeira_em IS NULL)
+  EXECUTE FUNCTION privado.entrar_no_planejamento();

@@ -11,8 +11,16 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE c uuid; t timestamptz := now();
 BEGIN
   SELECT creator_id INTO c FROM public.produtos
-   WHERE id = p_produto AND deleted_at IS NULL AND creator_id IN (SELECT privado.minhas_creators_escrita());
+   WHERE id = p_produto AND deleted_at IS NULL AND creator_id IN (SELECT privado.minhas_creators_escrita())
+     FOR UPDATE;
   IF c IS NULL THEN RAISE EXCEPTION 'sem permissão' USING ERRCODE = 'insufficient_privilege'; END IF;
+  -- como em lixeira_bruto_so_dona (que aqui não dispara: a função roda como dona do banco)
+  IF NOT privado.dona_da_creator(c) AND EXISTS (
+    SELECT 1 FROM public.brutos b JOIN public.sessoes s ON s.id = b.sessao_id
+     WHERE s.produto_id = p_produto AND s.na_lixeira_em IS NULL AND s.deleted_at IS NULL
+       AND b.status = 'enviado' AND b.na_lixeira_em IS NULL AND b.arquivo_apagado_em IS NULL) THEN
+    RAISE EXCEPTION 'só a dona apaga vídeos brutos' USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.jobs j JOIN public.sessoes s ON s.id = j.sessao_id
               WHERE s.produto_id = p_produto AND s.na_lixeira_em IS NULL AND s.deleted_at IS NULL
                 AND j.deleted_at IS NULL AND j.status IN ('na_fila', 'processando')) THEN
@@ -32,14 +40,33 @@ DECLARE c uuid; t timestamptz := now();
 BEGIN
   SELECT creator_id INTO c FROM public.sessoes
    WHERE id = p_sessao AND deleted_at IS NULL AND na_lixeira_em IS NULL
-     AND creator_id IN (SELECT privado.minhas_creators_escrita());
+     AND creator_id IN (SELECT privado.minhas_creators_escrita())
+     FOR UPDATE;
   IF c IS NULL THEN RAISE EXCEPTION 'sem permissão' USING ERRCODE = 'insufficient_privilege'; END IF;
+  IF NOT privado.dona_da_creator(c) AND EXISTS (
+    SELECT 1 FROM public.brutos b WHERE b.sessao_id = p_sessao AND b.status = 'enviado' AND b.na_lixeira_em IS NULL AND b.arquivo_apagado_em IS NULL) THEN
+    RAISE EXCEPTION 'só a dona apaga vídeos brutos' USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.jobs WHERE sessao_id = p_sessao AND deleted_at IS NULL AND status IN ('na_fila', 'processando')) THEN
     RAISE EXCEPTION 'edicao_andando' USING ERRCODE = 'P0001';
   END IF;
   UPDATE public.sessoes SET na_lixeira_em = t WHERE id = p_sessao;
   RETURN t;
 END $$;
+
+-- Sessão com edição na fila ou processando não vai para a lixeira por nenhum caminho do app (UPDATE direto ou
+-- função); só a rotina (service_role) passa.
+CREATE FUNCTION privado.lixeira_sem_edicao() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF current_user <> 'service_role' AND NEW.na_lixeira_em IS NOT NULL AND OLD.na_lixeira_em IS NULL AND EXISTS (
+    SELECT 1 FROM public.jobs j WHERE j.sessao_id = NEW.id AND j.deleted_at IS NULL AND j.status IN ('na_fila', 'processando')) THEN
+    RAISE EXCEPTION 'edicao_andando' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER lixeira_sem_edicao BEFORE UPDATE OF na_lixeira_em ON public.sessoes
+  FOR EACH ROW EXECUTE FUNCTION privado.lixeira_sem_edicao();
 
 -- Restaurar: só dentro dos 30 dias; produto traz de volta as sessões que saíram com ele (mesmo instante).
 -- false = não havia o que restaurar (já restaurado, fora do prazo ou não está na lixeira).

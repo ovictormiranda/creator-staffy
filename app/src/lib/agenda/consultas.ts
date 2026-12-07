@@ -4,6 +4,7 @@ import { paraJson, type ItemJson } from "./json";
 import { montarPeriodo, type ExcecaoAgenda, type SerieAgenda } from "./periodo";
 import type { StatusOcorrencia } from "./recorrencia";
 import type { TipoCompromisso } from "./rotas";
+import { semProdutoNaLixeira } from "./lixeira";
 import { paraUtc, somarDias } from "./tempo";
 
 /** Itens da agenda entre `de` e `ate` (datas locais, inclusive), lidos com o RLS de quem está logado. */
@@ -23,7 +24,7 @@ export async function carregarItens(creatorId: string, de: string, ate: string):
     // Ocorrências movidas para dentro da janela (a série original pode estar fora dela).
     supabase.from("compromisso_ocorrencias").select("compromisso_id").eq("creator_id", creatorId).lt("novo_inicio", fimJanela).gt("novo_fim", inicioJanela),
     supabase.from("agenda").select("dia, itens").eq("creator_id", creatorId).is("deleted_at", null).gte("dia", de).lte("dia", ate),
-    supabase.from("produtos").select("id, legado_id").eq("creator_id", creatorId),
+    supabase.from("produtos").select("id, legado_id, deleted_at").eq("creator_id", creatorId),
     supabase.from("sessoes").select("id, legado_id, status").eq("creator_id", creatorId),
   ]);
   for (const r of [c, movidas, a, p, s]) if (r.error) throw new Error("não deu para ler a agenda");
@@ -34,7 +35,9 @@ export async function carregarItens(creatorId: string, de: string, ate: string):
     if (extra.error) throw new Error("não deu para ler a agenda");
     linhas.push(...(extra.data ?? []));
   }
-  const series: (SerieAgenda & { observacao: string | null })[] = linhas.map((x) => ({
+  const naLixeira = new Set((p.data ?? []).filter((x) => x.deleted_at).map((x) => x.id));
+  const vivas = semProdutoNaLixeira(linhas, naLixeira);
+  const series: (SerieAgenda & { observacao: string | null })[] = vivas.map((x) => ({
     id: x.id,
     tipo: x.tipo as TipoCompromisso,
     titulo: x.titulo,

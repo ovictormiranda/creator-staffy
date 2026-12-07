@@ -29,7 +29,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
     );
   }
   const supabase = await criarClienteServidor();
-  const { data: produto } = await supabase.from("produtos").select("nome").eq("id", produtoId).maybeSingle();
+  const { data: produto } = await supabase.from("produtos").select("nome").eq("id", produtoId).is("deleted_at", null).maybeSingle();
   if (!produto) notFound();
   return (
     <main className="app-pagina prep-pagina">

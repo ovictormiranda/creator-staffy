@@ -1,4 +1,5 @@
 import "server-only";
+import { semProdutoNaLixeira } from "@/lib/agenda/lixeira";
 import webpush from "web-push";
 import { serverEnvParcial } from "@/lib/env.server";
 import { childLogger } from "@/lib/logger";
@@ -39,7 +40,7 @@ function depsDisparo(): DepsDisparo {
     ...pushReal(),
     async series() {
       const limite = new Date(Date.now() - 2 * 86_400_000).toISOString();
-      const colunas = "id, criado_por, titulo, inicio, fim, dia_inteiro, rrule, aviso_min";
+      const colunas = "id, criado_por, produto_id, titulo, inicio, fim, dia_inteiro, rrule, aviso_min";
       const [base, movidas] = await Promise.all([
         admin.from("compromissos").select(colunas).not("aviso_min", "is", null).is("deleted_at", null).or(`rrule.not.is.null,inicio.gt.${limite}`),
         // Compromissos únicos adiados para perto de agora (a data original pode ser antiga).
@@ -53,7 +54,15 @@ function depsDisparo(): DepsDisparo {
         if (extra.error) throw new Error("não deu para ler os compromissos");
         data.push(...(extra.data ?? []));
       }
-      return data.map((x) => ({ id: x.id, criadoPor: x.criado_por, titulo: x.titulo, inicio: new Date(x.inicio), fim: new Date(x.fim), diaInteiro: x.dia_inteiro, rrule: x.rrule, avisoMin: x.aviso_min! }));
+      // 20: produto na lixeira não avisa
+      const produtos = [...new Set(data.map((x) => x.produto_id).filter((x): x is string => !!x))];
+      let naLixeira = new Set<string>();
+      if (produtos.length) {
+        const lixo = await admin.from("produtos").select("id").in("id", produtos).not("deleted_at", "is", null);
+        if (lixo.error) throw new Error("não deu para ler os produtos");
+        naLixeira = new Set((lixo.data ?? []).map((x) => x.id));
+      }
+      return semProdutoNaLixeira(data, naLixeira).map((x) => ({ id: x.id, criadoPor: x.criado_por, titulo: x.titulo, inicio: new Date(x.inicio), fim: new Date(x.fim), diaInteiro: x.dia_inteiro, rrule: x.rrule, avisoMin: x.aviso_min! }));
     },
     async excecoes(ids) {
       const { data, error } = await admin.from("compromisso_ocorrencias").select("compromisso_id, inicio_original, novo_inicio, novo_fim, status").in("compromisso_id", ids);

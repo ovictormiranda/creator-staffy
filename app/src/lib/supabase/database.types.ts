@@ -903,6 +903,12 @@ export type Database = {
           },
         ]
       }
+      trabalho: {
+        Row: { id: number; creator_id: string; sessao_id: string; etapa: string; inicio: string; fim: string }
+        Insert: { id?: never; creator_id: string; sessao_id: string; etapa: string; inicio: string; fim: string }
+        Update: { id?: never; creator_id?: string; sessao_id?: string; etapa?: string; inicio?: string; fim?: string }
+        Relationships: []
+      }
       videos: {
         Row: {
           job_id: string | null
@@ -1097,6 +1103,7 @@ export type Database = {
       lixeira: { Args: { p_creator: string }; Returns: { tipo: string; id: string; nome: string; excluido_em: string }[] }
       ordenar_planejamento: { Args: { p_creator: string; p_produtos: string[] }; Returns: undefined }
       tirar_do_planejamento: { Args: { p_creator: string; p_produto: string }; Returns: boolean }
+      bater_ponto: { Args: { p_sessao: string; p_etapa: string }; Returns: boolean }
       definir_amostra: {
         Args: { p_produto: string; p_controle: string; p_recebido?: string | null }
         Returns: undefined

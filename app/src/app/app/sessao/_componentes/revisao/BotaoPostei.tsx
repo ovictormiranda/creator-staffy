@@ -26,7 +26,9 @@ export function BotaoPostei({ video, aoMudar, aoAviso }: Props) {
     const antes = video.postadoEm ?? null;
     aoMudar(novo ? dataDoPost(novo) : null);
     try {
-      await postar([video.id], novo);
+      const r = await postar([video.id], novo);
+      // o servidor não mudou nada (papel, status): volta como estava
+      if (r && typeof r === "object" && "mudaram" in r && r.mudaram === 0) throw new Error("nada mudou");
     } catch {
       aoMudar(antes);
       aoAviso("Não consegui marcar. Tente de novo.");

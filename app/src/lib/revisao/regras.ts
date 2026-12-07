@@ -59,7 +59,7 @@ export function proximoPendente(vs: VideoRev[], idx: number): number | null {
 
 export function contagens(vs: (VideoRev & { postadoEm?: string | null })[]): { aprovados: number; reprovados: number; pendentes: number; postados: number } {
   const n = (st: VideoRev["status"]) => vs.filter((v) => v.status === st).length;
-  return { aprovados: n("aprovado"), reprovados: n("reprovado"), pendentes: n("pendente"), postados: vs.filter((v) => !!v.postadoEm).length };
+  return { aprovados: n("aprovado"), reprovados: n("reprovado"), pendentes: n("pendente"), postados: vs.filter((v) => v.status === "aprovado" && !!v.postadoEm).length };
 }
 
 export const copiarLegenda = (v: VideoRev): string => `${atual(v.textos.legenda)}\n\n${atual(v.textos.hashtags)}`;

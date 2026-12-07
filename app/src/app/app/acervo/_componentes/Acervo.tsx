@@ -35,7 +35,7 @@ function paraUrl(e: Inicial): string {
   if (e.filtro) q.set("filtro", e.filtro);
   if (e.sessao) q.set("sessao", e.sessao);
   if (e.recorte) q.set("recorte", e.recorte);
-  if (e.parte === "painel" || e.recorte) {
+  {
     q.set("p", e.periodo.tipo);
     if (e.periodo.tipo === "de") {
       q.set("d", e.periodo.de);
@@ -99,7 +99,7 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
       {e.parte !== "painel" && e.recorte ? (
         <div className="acv-recorte" role="status">
           <span className="caption">{tituloDoPeriodo(e.periodo)}</span>
-          <Button size="sm" variant="secondary" onClick={() => mudar({ recorte: null })}>
+          <Button size="auto" variant="secondary" onClick={() => mudar({ recorte: null })}>
             Ver tudo
           </Button>
         </div>
@@ -111,7 +111,7 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
           filtro={e.filtro}
           sinalEm={sinalEm}
           agoraIso={agoraIso}
-          aoFiltrar={(filtro) => mudar({ filtro })}
+          aoFiltrar={(filtro) => mudar({ filtro, recorte: null })}
           aoVerResultado={(sessao) => mudar({ parte: "editados", filtro: "", sessao })}
           aoAjustar={ajustar}
         />
@@ -122,7 +122,7 @@ export function Acervo({ acervo, papel, hoje, sinalEm, agoraIso, inicial }: Prop
           hoje={hoje}
           filtro={e.filtro}
           sessao={e.sessao}
-          aoFiltrar={(filtro) => mudar({ filtro })}
+          aoFiltrar={(filtro) => mudar({ filtro, recorte: null })}
           aoTirarSessao={() => mudar({ sessao: null })}
           aoMarcar={(ids, iso) => setMarcas((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, iso])) }))}
           operador={papel === "operador"}

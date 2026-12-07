@@ -26,7 +26,7 @@ describe("painel clicável (22)", () => {
     const u = userEvent.setup();
     const troca = vi.spyOn(window.history, "replaceState");
     painelDe();
-    await u.click(screen.getByRole("button", { name: "Ver Postados" }));
+    await u.click(screen.getByRole("button", { name: /^Postados/ }));
     const url = String(troca.mock.calls.at(-1)?.[2]);
     expect(url).toContain("parte=editados");
     expect(url).toContain("filtro=postados");
@@ -37,11 +37,27 @@ describe("painel clicável (22)", () => {
     await u.click(screen.getByRole("button", { name: "Ver tudo" }));
     expect(screen.getAllByRole("article")).toHaveLength(2);
   });
+  it("revisão: os números são botões de verdade, com o valor no nome", () => {
+    painelDe();
+    const b = screen.getByRole("button", { name: /^Postados\s*1$/ });
+    expect(b.tagName).toBe("BUTTON");
+    expect(b.querySelector("div")).toBeNull();
+  });
+  it("revisão: trocar o filtro tira o recorte; Ver tudo mantém o período na URL; botão com 44 px", async () => {
+    const u = userEvent.setup();
+    const troca = vi.spyOn(window.history, "replaceState");
+    painelDe();
+    await u.click(screen.getByRole("button", { name: /^Postados/ }));
+    expect(screen.getByRole("button", { name: "Ver tudo" })).not.toHaveClass("cs-btn-sm");
+    await u.click(screen.getByRole("button", { name: "Não postados" }));
+    expect(String(troca.mock.calls.at(-1)?.[2])).not.toContain("recorte");
+    expect(String(troca.mock.calls.at(-1)?.[2])).toContain("p=mes");
+  });
   it("faltam postar abre os não postados sem recorte", async () => {
     const u = userEvent.setup();
     const troca = vi.spyOn(window.history, "replaceState");
     painelDe();
-    await u.click(screen.getByRole("button", { name: "Ver Faltam postar" }));
+    await u.click(screen.getByRole("button", { name: /^Faltam postar/ }));
     const url = String(troca.mock.calls.at(-1)?.[2]);
     expect(url).toContain("filtro=nao_postados");
     expect(url).not.toContain("recorte");

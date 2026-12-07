@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, DatePicker, SegmentedControl, StatCard } from "@/design-system";
+import { Card, DatePicker, SegmentedControl } from "@/design-system";
 import { intervalo, mover, painel, type Periodo } from "@/lib/acervo/regras";
 import type { Acervo } from "@/lib/acervo/tipos";
 import { Barras, BarrasDeitadas } from "./Graficos";
@@ -28,8 +28,10 @@ type Destino = { parte: "brutos" | "editados"; filtro: string; recorte: "brutos"
 /** 22: um número do painel que abre a lista dos itens que ele conta. */
 function Numero({ rotulo, valor, destino, aoAbrir }: { rotulo: string; valor: React.ReactNode; destino: Destino; aoAbrir: (d: Destino) => void }) {
   return (
-    <button type="button" className="acv-card-botao" aria-label={`Ver ${rotulo}`} onClick={() => aoAbrir(destino)}>
-      <StatCard label={rotulo} value={valor} />
+    // botão com o visual do StatCard (o StatCard é um div e não pode ficar dentro de um botão)
+    <button type="button" className="cs-card cs-stat acv-card-botao" onClick={() => aoAbrir(destino)}>
+      <span className="cs-stat-label">{rotulo}</span>
+      <span className="cs-stat-value">{valor}</span>
     </button>
   );
 }

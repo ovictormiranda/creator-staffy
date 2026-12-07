@@ -9,8 +9,9 @@ interface Props {
   aoEscolher(i: number): void;
 }
 
+const postado = (x: Props["videos"][number]) => x.status === "aprovado" && !!x.postadoEm;
 const estado = (x: Props["videos"][number]) =>
-  x.postadoEm ? ", postado" : x.status === "aprovado" ? ", aprovado, falta postar" : x.status === "reprovado" ? ", reprovado" : "";
+  postado(x) ? ", postado" : x.status === "aprovado" ? ", aprovado, falta postar" : x.status === "reprovado" ? ", reprovado" : "";
 
 /** 19: todas as bolinhas à vista (quebram linha), alvos de 44 px; lilás = falta postar, verde com ✓ = postado. */
 export function FileiraVideos({ videos, idx, aoEscolher }: Props) {
@@ -22,11 +23,11 @@ export function FileiraVideos({ videos, idx, aoEscolher }: Props) {
           type="button"
           aria-current={i === idx ? "true" : undefined}
           aria-label={`Vídeo ${i + 1}${estado(x)}`}
-          className={`rev-bolinha ${x.postadoEm ? "rev-postado" : `rev-${x.status}`}`}
+          className={`rev-bolinha ${postado(x) ? "rev-postado" : `rev-${x.status}`}`}
           onClick={() => aoEscolher(i)}
         >
           {i + 1}
-          {x.postadoEm ? <Icon name="check" size="sm" className="rev-bolinha-ok" /> : null}
+          {postado(x) ? <Icon name="check" size="sm" className="rev-bolinha-ok" /> : null}
         </button>
       ))}
     </nav>

@@ -257,6 +257,21 @@ describe("Revisao", () => {
     expect(b3.querySelector("[aria-hidden='true']")).not.toBeNull();
   });
 
+  it("19 (revisão): postado e depois reprovado mostra reprovado e não conta como postado", () => {
+    montar("validando", [video(1, { status: "reprovado", motivo: "x", postadoEm: "2026-12-05T12:00:00-03:00" }), video(2, { status: "aprovado" })]);
+    expect(screen.getByText("Total 2 · Aprovados 1 · Reprovados 1 · Postados 0")).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Vídeos da sessão" });
+    expect(within(nav).getByRole("button", { name: "Vídeo 1, reprovado" })).toHaveClass("rev-reprovado");
+  });
+  it("19 (revisão): servidor que não marcou nada desfaz e avisa", async () => {
+    const u = userEvent.setup();
+    cliente.postar.mockResolvedValueOnce({ mudaram: 0 });
+    montar("validando", [video(1, { status: "aprovado" })]);
+    await u.click(screen.getByRole("button", { name: "Marquei que postei" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Marcar como postado" }));
+    expect(await screen.findByText("Não consegui marcar. Tente de novo.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Marquei que postei" })).toBeEnabled();
+  });
   it("19: Marquei que postei fica desabilitado até aprovar, com a dica", () => {
     montar();
     expect(screen.getByRole("button", { name: "Marquei que postei" })).toBeDisabled();

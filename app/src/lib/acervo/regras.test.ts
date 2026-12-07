@@ -210,7 +210,11 @@ describe("doPeriodo (22)", () => {
   const dez = { tipo: "mes" as const, ref: "2026-12-03" };
   it("recorte bate com os números do painel", () => {
     const p = painel(a, dez);
-    expect(doPeriodo(a, dez, "brutos").brutos.map((b) => b.id)).toEqual(["b1"]);
+    // o recorte limita as gravações às que mandaram bruto no período; os arquivos ficam todos (o estado usa tudo)
+    const outra = { ...ss[0], id: "s2", produto: "Boné" };
+    const r = doPeriodo({ ...a, sessoes: [...ss, outra] }, dez, "brutos");
+    expect(r.sessoes.map((s) => s.id)).toEqual(["s1"]);
+    expect(r.brutos).toHaveLength(2);
     expect(doPeriodo(a, dez, "editados").videos).toHaveLength(p.editados);
     expect(doPeriodo(a, dez, "postados").videos.map((v) => v.id)).toEqual(["v1"]);
     expect(doPeriodo(a, dez, "postados").videos).toHaveLength(p.postados);

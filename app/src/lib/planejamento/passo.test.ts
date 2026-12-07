@@ -34,6 +34,12 @@ describe("passoDoPlanejamento (21)", () => {
     const antiga = s({ status: "validado", total: 30, aprovados: 30, criadaEm: "2026-12-01T12:00:00Z" });
     expect(passoDoPlanejamento("p", { temRoteiro: true }, [antiga], ADD).passo).toBe("gravar");
   });
+  it("gravação que já andava antes de entrar na lista continua de onde está", () => {
+    const antes = s({ id: "s7", status: "bruto", criadaEm: "2026-12-01T12:00:00Z" });
+    expect(passoDoPlanejamento("p", { temRoteiro: true }, [antes], ADD)).toMatchObject({ passo: "enviar", href: "/app/sessao/s7" });
+    const fechou = s({ id: "s8", status: "validado", total: 3, aprovados: 3, criadaEm: "2026-12-02T12:00:00Z" });
+    expect(passoDoPlanejamento("p", { temRoteiro: true }, [antes, fechou], ADD).passo).toBe("gravar");
+  });
   it("sessão na lixeira não conta; vale a mais recente", () => {
     const lixo = s({ id: "s9", status: "bruto", naLixeira: true, criadaEm: "2026-12-06T12:00:00Z" });
     const viva = s({ id: "s2", status: "bruto", criadaEm: "2026-12-05T12:00:00Z" });

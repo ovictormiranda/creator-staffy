@@ -71,6 +71,23 @@ describe("Planejamento (21)", () => {
   });
 });
 
+describe("Planejamento: remover sem arrastar e desfazer (21)", () => {
+  it("botão Remover tira da lista; Desfazer devolve na mesma posição", async () => {
+    render(<Planejamento itens={itens} produtos={produtos} podeEditar />);
+    await userEvent.click(screen.getByRole("button", { name: "Remover Bermuda" }));
+    expect(corpo()).toEqual({ acao: "remover", produtoId: "b" });
+    expect(screen.queryByText("Bermuda")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(corpo(1)).toEqual({ acao: "adicionar", produtoIds: ["b"] });
+    expect(corpo(2)).toEqual({ acao: "ordenar", produtoIds: ["a", "b", "c"] });
+    expect(screen.getByText("Bermuda")).toBeInTheDocument();
+  });
+  it("mentora não vê Remover", () => {
+    render(<Planejamento itens={itens} produtos={produtos} podeEditar={false} />);
+    expect(screen.queryByRole("button", { name: /^Remover/ })).toBeNull();
+  });
+});
+
 describe("SeletorProdutos (21)", () => {
   const abrir = async () => {
     render(<Planejamento itens={itens} produtos={produtos} podeEditar />);

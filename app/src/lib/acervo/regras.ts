@@ -266,7 +266,10 @@ export function doPeriodo(a: Acervo, p: Periodo, recorte: "brutos" | "editados" 
   const { de, ate } = intervalo(p);
   const dentro = (iso: string | null) => !!iso && diaDoPost(iso) >= de && diaDoPost(iso) <= ate;
   const fim = new Map(a.jobs.map((j) => [j.id, j.terminadoEm]));
-  if (recorte === "brutos") return { ...a, brutos: a.brutos.filter((b) => b.status === "enviado" && dentro(b.criadoEm)) };
+  if (recorte === "brutos") {
+    const com = new Set(a.brutos.filter((b) => b.status === "enviado" && dentro(b.criadoEm)).map((b) => b.sessaoId));
+    return { ...a, sessoes: a.sessoes.filter((s) => com.has(s.id)) };
+  }
   if (recorte === "postados") return { ...a, videos: a.videos.filter((v) => dentro(v.postadoEm)) };
   return { ...a, videos: a.videos.filter((v) => dentro((v.jobId && fim.get(v.jobId)) || v.criadoEm)) };
 }

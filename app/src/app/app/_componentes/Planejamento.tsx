@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button, Card } from "@/design-system";
+import { Button, Card, IconButton, Toast } from "@/design-system";
 import { planejar } from "@/lib/planejamento/cliente";
 import type { ItemPlanejado } from "@/lib/planejamento/passo";
 import { LinhaArrastavel } from "./LinhaArrastavel";
@@ -12,11 +12,12 @@ import "./planejamento.css";
 
 export type ItemPlanejamento = ItemPlanejado;
 
-function Linha({ item }: { item: ItemPlanejamento }) {
+function Linha({ item, aoRemover }: { item: ItemPlanejamento; aoRemover?: () => void }) {
   const p = item.passo;
   return (
     <div className="planej-linha">
       <span className="planej-nome">{item.nome}</span>
+      {aoRemover ? <IconButton icon="trash" label={`Remover ${item.nome}`} size="auto" className="planej-remover" onClick={aoRemover} /> : null}
       {p.passo === "editando" ? (
         <span className="planej-selo caption">Em edição</span>
       ) : (
@@ -40,18 +41,30 @@ export function Planejamento({ itens, produtos, podeEditar }: { itens: ItemPlane
     setLista(itens);
   }
 
-  async function mudar(nova: ItemPlanejamento[], pedido: Parameters<typeof planejar>[0]) {
+  const [desfazer, setDesfazer] = useState<{ id: string; lista: ItemPlanejamento[] } | null>(null);
+
+  async function mudar(nova: ItemPlanejamento[], pedido: Parameters<typeof planejar>[0]): Promise<boolean> {
     const antes = lista;
     setLista(nova);
     setErro("");
-    if (!(await planejar(pedido))) {
-      setLista(antes);
-      setErro("Não consegui salvar. Tente de novo.");
-    }
+    setDesfazer(null);
+    if (await planejar(pedido)) return true;
+    setLista(antes);
+    setErro("Não consegui salvar. Tente de novo.");
+    return false;
   }
   const reordenar = (ids: string[]) =>
     mudar(ids.map((id) => lista.find((x) => x.produtoId === id)!).filter(Boolean), { acao: "ordenar", produtoIds: ids });
-  const remover = (id: string) => mudar(lista.filter((x) => x.produtoId !== id), { acao: "remover", produtoId: id });
+  async function remover(id: string) {
+    const antes = lista;
+    if (await mudar(lista.filter((x) => x.produtoId !== id), { acao: "remover", produtoId: id })) setDesfazer({ id, lista: antes });
+  }
+  async function voltar(d: { id: string; lista: ItemPlanejamento[] }) {
+    setDesfazer(null);
+    setLista(d.lista);
+    const ok = (await planejar({ acao: "adicionar", produtoIds: [d.id] })) && (await planejar({ acao: "ordenar", produtoIds: d.lista.map((x) => x.produtoId) }));
+    if (!ok) setErro("Não consegui devolver. Adicione de novo pelo botão.");
+  }
   const adicionar = podeEditar ? (
     <Button variant="secondary" size="sm" icon="plus" onClick={() => setSeletor(true)}>
       Adicionar produtos
@@ -80,8 +93,8 @@ export function Planejamento({ itens, produtos, podeEditar }: { itens: ItemPlane
           aoReordenar={reordenar}
           render={(x) =>
             podeEditar ? (
-              <LinhaArrastavel acao={{ rotulo: "Remover", icone: "trash", aoAcionar: () => remover(x.produtoId) }}>
-                <Linha item={x} />
+              <LinhaArrastavel acao={{ rotulo: "Remover", icone: "trash", aoAcionar: () => void remover(x.produtoId) }}>
+                <Linha item={x} aoRemover={() => void remover(x.produtoId)} />
               </LinhaArrastavel>
             ) : (
               <Linha item={x} />
@@ -93,6 +106,11 @@ export function Planejamento({ itens, produtos, podeEditar }: { itens: ItemPlane
         <p className="body-sm planej-erro" role="alert">
           {erro}
         </p>
+      ) : null}
+      {desfazer ? (
+        <div className="aviso-fixo">
+          <Toast tone="info" message="Saiu do planejamento." action="Desfazer" onAction={() => void voltar(desfazer)} onClose={() => setDesfazer(null)} />
+        </div>
       ) : null}
       {seletor ? <SeletorProdutos produtos={produtos} jaEstao={new Set(lista.map((x) => x.produtoId))} aoFechar={() => setSeletor(false)} /> : null}
     </Card>

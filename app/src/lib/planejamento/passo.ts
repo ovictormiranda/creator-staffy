@@ -6,12 +6,14 @@ export type Passo =
   | { passo: "editando"; rotulo: "Em edição" }
   | { passo: "concluido" };
 
-/** Só valem as gravações vivas criadas depois que o produto entrou na lista; a mais recente manda. */
+/**
+ * A gravação viva mais recente manda (sessões de teste não contam). Se ela é de antes de o produto entrar na lista e
+ * já fechou o ciclo, começa um ciclo novo; se ainda andava, continua dela.
+ */
 export function passoDoPlanejamento(produtoId: string, p: { temRoteiro: boolean }, sessoes: ResumoSessao[], adicionadoEm: string): Passo {
   const desde = Date.parse(adicionadoEm);
-  const atual = sessoes
-    .filter((s) => !s.naLixeira && Date.parse(s.criadaEm) >= desde)
-    .sort((a, b) => Date.parse(b.criadaEm) - Date.parse(a.criadaEm))[0];
+  const ultima = sessoes.filter((s) => !s.naLixeira && !s.teste).sort((a, b) => Date.parse(b.criadaEm) - Date.parse(a.criadaEm))[0];
+  const atual = ultima && (Date.parse(ultima.criadaEm) >= desde || etapaDaSessao(ultima) !== "finalizado") ? ultima : undefined;
   if (!atual) {
     return p.temRoteiro
       ? { passo: "gravar", rotulo: "Iniciar gravação", href: `/app/sessao/nova?produto=${produtoId}` }

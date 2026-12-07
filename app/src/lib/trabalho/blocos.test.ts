@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blocosDaSessao, duracao, porDia, type SessaoTempo } from "./blocos";
+import { blocosDaSessao, duracao, juntarBlocos, porDia, type SessaoTempo } from "./blocos";
 
 const T = (iso: string) => Date.parse(iso);
 const H = 3_600_000;
@@ -31,11 +31,9 @@ describe("blocosDaSessao (23)", () => {
     const b = blocosDaSessao(s, [{ sessaoId: "s1", etapa: "gravacao", inicio: "2026-12-05T10:00:00Z", fim: "2026-12-05T10:05:00Z" }]);
     expect(b.map((x) => [x.etapa, x.fim - x.inicio, x.aproximado])).toEqual([["gravacao", H, false]]);
   });
-  it("etapa aberta: pausa aberta fecha o trecho; sem pausa, vai até a última atualização", () => {
+  it("etapa aberta: pausa aberta fecha o trecho", () => {
     const a = blocosDaSessao(sessao({ val_ini: T("2026-12-05T13:00:00Z"), pausas: { val: [[T("2026-12-05T13:10:00Z"), null]] } }), []);
     expect(a.map((x) => x.fim - x.inicio)).toEqual([10 * M]);
-    const b = blocosDaSessao(sessao({ val_ini: T("2026-12-05T22:30:00Z") }), []);
-    expect(b.map((x) => x.fim - x.inicio)).toEqual([30 * M]);
   });
 });
 
@@ -43,7 +41,7 @@ describe("revisão final (23)", () => {
   it("ponto chegou no meio da etapa: o guardado antes do primeiro ponto conta (aproximado), depois não", () => {
     const s = sessao({ prep_ini: T("2026-12-05T10:00:00Z"), prep_fim: T("2026-12-05T14:00:00Z") });
     const b = blocosDaSessao(s, [{ sessaoId: "s1", etapa: "curadoria", inicio: "2026-12-05T12:00:00Z", fim: "2026-12-05T12:30:00Z" }]);
-    expect(b.map((x) => [x.fim - x.inicio, x.aproximado])).toEqual([[2 * H, true], [30 * M, false]]);
+    expect(b.map((x) => [x.fim - x.inicio, x.aproximado])).toEqual([[H, true], [30 * M, false]]);
   });
   it("gravação do intervalo guardado é registro ao vivo: nunca aproximado; curadoria do guardado sempre é", () => {
     const b = blocosDaSessao(sessao({ prep_ini: T("2026-12-05T10:00:00Z"), prep_fim: T("2026-12-05T10:30:00Z"), rec_ini: T("2026-12-05T11:00:00Z"), rec_fim: T("2026-12-05T11:30:00Z") }), []);
@@ -55,6 +53,23 @@ describe("revisão final (23)", () => {
       { sessaoId: "s2", produtoId: null, etapa: "curadoria" as const, inicio: T("2026-12-05T13:30:00Z"), fim: T("2026-12-05T15:00:00Z"), aproximado: true },
     ];
     expect(porDia(b, "2026-12-05", "2026-12-05")["2026-12-05"]).toEqual({ total: 2 * H, gravacao: H, curadoria: H, revisao: 0 });
+  });
+});
+
+describe("teste no staging (23)", () => {
+  it("passado sem fim conhecido (sem prep_fim e sem pausa aberta) não vira bloco; com fim, até 1 h", () => {
+    expect(blocosDaSessao(sessao({ prep_ini: T("2026-12-05T10:00:00Z") }, { atualizadaEm: "2026-12-05T13:00:00Z" }), [])).toEqual([]);
+    const b = blocosDaSessao(sessao({ val_ini: T("2026-12-05T10:00:00Z"), val_fim: T("2026-12-05T13:00:00Z") }), []);
+    expect(b.map((x) => x.fim - x.inicio)).toEqual([H]);
+  });
+  it("juntarBlocos: mesma sessão e etapa com intervalo de até 10 min viram um; menos de 1 min some", () => {
+    const base = { sessaoId: "s1", produtoId: null, etapa: "curadoria" as const, aproximado: true };
+    const r = juntarBlocos([
+      { ...base, inicio: T("2026-12-05T10:00:00Z"), fim: T("2026-12-05T10:01:00Z") },
+      { ...base, inicio: T("2026-12-05T10:03:00Z"), fim: T("2026-12-05T10:05:00Z") },
+      { ...base, sessaoId: "s2", inicio: T("2026-12-05T11:00:00Z"), fim: T("2026-12-05T11:00:20Z") },
+    ]);
+    expect(r.map((x) => [x.sessaoId, x.fim - x.inicio])).toEqual([["s1", 5 * M]]);
   });
 });
 

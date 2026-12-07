@@ -4,11 +4,11 @@ import { duracao, ETAPAS_TRABALHO, ROTULO_ETAPA_TRABALHO, type TotalDia } from "
 
 /** 23: "Trabalhado" do período, com a divisão por etapa. */
 export function ResumoTrabalho({ total, periodo }: { total: TotalDia; periodo: "no dia" | "na semana" | "no mês" }) {
-  const partes = ETAPAS_TRABALHO.filter((e) => total[e] > 0).map((e) => `${ROTULO_ETAPA_TRABALHO[e]} ${duracao(total[e])}`);
+  const partes = ETAPAS_TRABALHO.filter((e) => total[e] >= 60_000).map((e) => `${ROTULO_ETAPA_TRABALHO[e]} ${duracao(total[e])}`);
   return (
     <section className="ag-trabalho" aria-label="Trabalhado">
       <span className="caption">Trabalhado {periodo}</span>
-      {total.total > 0 ? (
+      {total.total >= 60_000 ? (
         <>
           <b className="ag-trabalho-total">{duracao(total.total)}</b>
           <span className="caption">{partes.join(" · ")}</span>

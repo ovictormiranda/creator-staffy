@@ -29,14 +29,32 @@ export interface Ponto {
 }
 
 const MAX_TRECHO = 3 * 3_600_000;
+/** curadoria/revisão do passado: a tela não pausava com o celular bloqueado, então cada trecho vale no máximo 1 h */
+const MAX_APROXIMADO = 3_600_000;
+const JUNTAR = 10 * 60_000;
 const CHAVE: Record<EtapaTrabalho, "prep" | "rec" | "val"> = { curadoria: "prep", gravacao: "rec", revisao: "val" };
 const num = (v: unknown) => (typeof v === "number" && v > 0 ? v : null);
 
-/** Trechos de uma etapa guardada: do início ao fim, sem as pausas; aberta termina na pausa aberta ou na última atualização. */
-function trechos(ini: number, fimEtapa: number | null, pausas: Pausa[], ultima: number): [number, number][] {
+/**
+ * Trechos de uma etapa guardada: do início ao fim, sem as pausas; aberta termina na pausa aberta ou, se `adivinhar`,
+ * na última atualização (sem isso, o último trecho sem fim conhecido fica de fora).
+ */
+function trechos(ini: number, fimEtapa: number | null, pausas: Pausa[], ultima: number, adivinhar: boolean): [number, number][] {
   const ordenadas = [...pausas].sort((a, b) => a[0] - b[0]);
   const aberta = ordenadas.find((p) => p[1] === null);
-  const fim = fimEtapa ?? (aberta ? aberta[0] : Math.max(ini, ultima));
+  const sabido = fimEtapa ?? (aberta ? aberta[0] : null);
+  const fim = sabido ?? (adivinhar ? Math.max(ini, ultima) : -Infinity);
+  if (fim === -Infinity) {
+    // só os trechos fechados por pausas
+    const r: [number, number][] = [];
+    let de = ini;
+    for (const [p0, p1] of ordenadas) {
+      if (p1 === null) break;
+      if (p0 > de) r.push([de, p0]);
+      de = Math.max(de, p1);
+    }
+    return r.map(([a, b]) => [a, Math.min(b, a + MAX_TRECHO)]);
+  }
   const r: [number, number][] = [];
   let de = ini;
   for (const [p0, p1] of ordenadas) {
@@ -63,12 +81,26 @@ export function blocosDaSessao(s: SessaoTempo, pontos: Ponto[]): Bloco[] {
     const k = CHAVE[etapa];
     const ini = num(s.t[`${k}_ini`]);
     if (!ini) continue;
-    for (const [a, b0] of trechos(ini, num(s.t[`${k}_fim`]), s.t.pausas?.[k] ?? [], ultima)) {
-      const b = Math.min(b0, corte);
+    const gravacao = etapa === "gravacao";
+    for (const [a, b0] of trechos(ini, num(s.t[`${k}_fim`]), s.t.pausas?.[k] ?? [], ultima, gravacao)) {
+      const b = Math.min(b0, corte, gravacao ? Infinity : a + MAX_APROXIMADO);
       if (b > a) r.push({ sessaoId: s.id, produtoId: s.produtoId, etapa, inicio: a, fim: b, aproximado: etapa !== "gravacao" });
     }
   }
   return r.sort((a, b) => a.inicio - b.inicio);
+}
+
+/** Para mostrar: junta blocos da mesma sessão e etapa separados por até 10 min; some o que tiver menos de 1 min. */
+export function juntarBlocos(blocos: Bloco[]): Bloco[] {
+  const r: Bloco[] = [];
+  for (const b of [...blocos].sort((x, y) => x.sessaoId.localeCompare(y.sessaoId) || x.etapa.localeCompare(y.etapa) || x.inicio - y.inicio)) {
+    const u = r[r.length - 1];
+    if (u && u.sessaoId === b.sessaoId && u.etapa === b.etapa && b.inicio - u.fim <= JUNTAR) {
+      u.fim = Math.max(u.fim, b.fim);
+      u.aproximado = u.aproximado && b.aproximado;
+    } else r.push({ ...b });
+  }
+  return r.filter((b) => b.fim - b.inicio >= 60_000).sort((x, y) => x.inicio - y.inicio);
 }
 
 export interface TotalDia {

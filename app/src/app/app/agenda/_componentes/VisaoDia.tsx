@@ -2,7 +2,7 @@
 
 import { Button } from "@/design-system";
 import type { ItemJson } from "@/lib/agenda/json";
-import { duracao, porDia, ROTULO_ETAPA_TRABALHO, type Bloco } from "@/lib/trabalho/blocos";
+import { duracao, juntarBlocos, porDia, ROTULO_ETAPA_TRABALHO, type Bloco } from "@/lib/trabalho/blocos";
 import { hora } from "../../_componentes/rotulos";
 import { classesItem } from "./VisaoSemana";
 
@@ -17,7 +17,7 @@ export function VisaoDia({ dia, itens, agora, aoAbrir, aoCriar, blocos = [], nom
   const ligadas = new Set(doDia.map((i) => i.sessaoId).filter((x): x is string => !!x));
   const daGravacao = (b: Bloco) => b.etapa === "gravacao" && ligadas.has(b.sessaoId);
   const feito = (sessaoId: string) => porDia(blocosDoDia.filter((b) => daGravacao(b) && b.sessaoId === sessaoId), dia, dia)[dia].total;
-  const soltos = blocosDoDia.filter((b) => !daGravacao(b));
+  const soltos = juntarBlocos(blocosDoDia.filter((b) => !daGravacao(b)));
   const linhas = [
     ...doDia.map((i) => ({ chave: i.chave, quando: i.inicio && !i.diaInteiro ? Date.parse(i.inicio) : 0, item: i, bloco: null as Bloco | null })),
     ...soltos.map((b, n) => ({ chave: `t${n}`, quando: b.inicio, item: null as ItemJson | null, bloco: b })),

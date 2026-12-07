@@ -10,6 +10,7 @@ import { salvarNoIphone } from "@/lib/revisao/salvar";
 import { tempoRevisao } from "@/lib/preparacao/acoes";
 import { mmss } from "../formato";
 import { CampoTexto } from "./CampoTexto";
+import { BotaoPostei } from "./BotaoPostei";
 import { Decisao } from "./Decisao";
 import { FileiraVideos } from "./FileiraVideos";
 import { useFila } from "./useFila";
@@ -369,6 +370,10 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
         </Button>
       ) : null}
       {st === "validado" ? <p className="body">Revisão concluída. Os aprovados estão na aba Vídeos, prontos para postar.</p> : null}
+
+      {v && podeEditar ? (
+        <BotaoPostei key={`postei-${v.id}`} video={v} aoMudar={(postadoEm) => mudar(v.id, (x) => ({ ...x, postadoEm }))} aoAviso={setAviso} />
+      ) : null}
 
       <div className="rev-rodape">
         {aviso ? <Toast tone="info" message={aviso} onClose={() => setAviso(null)} /> : null}

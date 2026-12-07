@@ -9,7 +9,7 @@ import { postar } from "@/lib/revisao/cliente";
 import { dataDoPost, diaDoPost } from "@/lib/revisao/regras";
 import { salvarNoIphone } from "@/lib/revisao/salvar";
 import { chamarOperador } from "./Barrados";
-import { Postei } from "./Postei";
+import { Postei } from "../../_componentes/Postei";
 import "./editados.css";
 
 const FILTROS = [

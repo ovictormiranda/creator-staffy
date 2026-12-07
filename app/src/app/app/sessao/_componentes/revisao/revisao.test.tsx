@@ -257,6 +257,43 @@ describe("Revisao", () => {
     expect(b3.querySelector("[aria-hidden='true']")).not.toBeNull();
   });
 
+  it("19: Marquei que postei fica desabilitado até aprovar, com a dica", () => {
+    montar();
+    expect(screen.getByRole("button", { name: "Marquei que postei" })).toBeDisabled();
+    expect(screen.getByText("Aprove o vídeo para marcar como postado.")).toBeInTheDocument();
+  });
+  it("19: aprovado abre a data com hoje e chama postar", async () => {
+    const u = userEvent.setup();
+    montar("validando", [video(1, { status: "aprovado" })]);
+    await u.click(screen.getByRole("button", { name: "Marquei que postei" }));
+    const dialogo = await screen.findByRole("dialog");
+    await u.click(within(dialogo).getByRole("button", { name: "Marcar como postado" }));
+    expect(cliente.postar).toHaveBeenCalledWith(["v1"], expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+    expect(await screen.findByRole("button", { name: /^Postado em \d{2}\/\d{2}$/ })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Vídeos da sessão" }).querySelector(".rev-postado")).not.toBeNull();
+  });
+  it("19: postado permite trocar a data ou desmarcar", async () => {
+    const u = userEvent.setup();
+    montar("validando", [video(1, { status: "aprovado", postadoEm: "2026-12-05T12:00:00-03:00" })]);
+    await u.click(screen.getByRole("button", { name: "Postado em 05/12" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Desmarcar" }));
+    expect(cliente.postar).toHaveBeenCalledWith(["v1"], null);
+    expect(await screen.findByRole("button", { name: "Marquei que postei" })).toBeEnabled();
+  });
+  it("19: mentora não vê o botão de postado", () => {
+    montar("validando", [video(1, { status: "aprovado" })], false);
+    expect(screen.queryByRole("button", { name: "Marquei que postei" })).not.toBeInTheDocument();
+  });
+  it("19: falha ao marcar volta o estado e avisa", async () => {
+    const u = userEvent.setup();
+    cliente.postar.mockRejectedValueOnce(new Error("x"));
+    montar("validando", [video(1, { status: "aprovado" })]);
+    await u.click(screen.getByRole("button", { name: "Marquei que postei" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Marcar como postado" }));
+    expect(await screen.findByText("Não consegui marcar. Tente de novo.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Marquei que postei" })).toBeEnabled();
+  });
+
   it("bloco Postar com salvar e copiar", () => {
     montar();
     const postar = screen.getByRole("group", { name: "Postar" });

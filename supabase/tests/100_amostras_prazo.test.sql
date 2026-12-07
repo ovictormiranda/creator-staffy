@@ -21,8 +21,7 @@ BEGIN
   ASSERT (SELECT controle FROM amostras WHERE produto_id = p[9]) = 'antigo', 'padrão antigo';
   erro := testes.falha(format('UPDATE amostras SET controle = ''prazo'' WHERE produto_id = %L', p[9]));
   ASSERT erro IS NOT NULL, 'prazo sem data falha';
-  erro := testes.falha(format('INSERT INTO amostras (creator_id, produto_id, status) VALUES (%L, %L, ''tenho'')', ca, p[9]));
-  ASSERT erro IS NOT NULL, 'uma amostra ativa por produto';
+  -- 24: um produto pode ter várias amostras (a regra "uma por produto" saiu)
 
   -- definir_amostra: cria a linha, grava status, recusa futuro/vazio e quem não tem escrita
   PERFORM testes.como(dona);

@@ -16,6 +16,14 @@ function Linha({ item, aoRemover }: { item: ItemPlanejamento; aoRemover?: () => 
   const p = item.passo;
   return (
     <div className="planej-linha">
+      <span className="planej-foto" aria-hidden="true">
+        {item.foto ? (
+          // eslint-disable-next-line @next/next/no-img-element -- link temporário do R2 (redireciona), sem otimização do Next
+          <img src={item.foto} alt="" loading="lazy" />
+        ) : (
+          item.nome.slice(0, 1)
+        )}
+      </span>
       <span className="planej-nome">{item.nome}</span>
       {aoRemover ? <IconButton icon="trash" label={`Remover ${item.nome}`} size="auto" className="planej-remover" onClick={aoRemover} /> : null}
       {p.passo === "editando" ? (
@@ -54,15 +62,19 @@ export function Planejamento({ itens, produtos, podeEditar }: { itens: ItemPlane
     return false;
   }
   const reordenar = (ids: string[]) =>
-    mudar(ids.map((id) => lista.find((x) => x.produtoId === id)!).filter(Boolean), { acao: "ordenar", produtoIds: ids });
+    mudar(ids.map((id) => lista.find((x) => x.id === id)!).filter(Boolean), { acao: "ordenar", itemIds: ids });
   async function remover(id: string) {
     const antes = lista;
-    if (await mudar(lista.filter((x) => x.produtoId !== id), { acao: "remover", produtoId: id })) setDesfazer({ id, lista: antes });
+    if (await mudar(lista.filter((x) => x.id !== id), { acao: "remover", itemId: id })) setDesfazer({ id, lista: antes });
   }
   async function voltar(d: { id: string; lista: ItemPlanejamento[] }) {
     setDesfazer(null);
     setLista(d.lista);
-    const ok = (await planejar({ acao: "adicionar", produtoIds: [d.id] })) && (await planejar({ acao: "ordenar", produtoIds: d.lista.map((x) => x.produtoId) }));
+    const item = d.lista.find((x) => x.id === d.id);
+    const ok =
+      !!item &&
+      (await planejar({ acao: "voltar", itemId: item.id, produtoId: item.produtoId, sessaoId: item.sessaoId })) &&
+      (await planejar({ acao: "ordenar", itemIds: d.lista.map((x) => x.id) }));
     if (!ok) setErro("Não consegui devolver. Adicione de novo pelo botão.");
   }
   const adicionar = podeEditar ? (
@@ -87,14 +99,14 @@ export function Planejamento({ itens, produtos, podeEditar }: { itens: ItemPlane
       ) : (
         <ListaOrdenavel
           itens={lista}
-          chave={(x) => x.produtoId}
+          chave={(x) => x.id}
           nome={(x) => x.nome}
           fixa={!podeEditar}
           aoReordenar={reordenar}
           render={(x) =>
             podeEditar ? (
-              <LinhaArrastavel acao={{ rotulo: "Remover", icone: "trash", aoAcionar: () => void remover(x.produtoId) }}>
-                <Linha item={x} aoRemover={() => void remover(x.produtoId)} />
+              <LinhaArrastavel acao={{ rotulo: "Remover", icone: "trash", aoAcionar: () => void remover(x.id) }}>
+                <Linha item={x} aoRemover={() => void remover(x.id)} />
               </LinhaArrastavel>
             ) : (
               <Linha item={x} />

@@ -13,3 +13,5 @@
 .planej-seletor-nome:disabled { cursor: default; color: var(--muted); }
 .planej-seletor-nome small { color: var(--muted); }
 .planej-remover { flex-shrink: 0; margin-left: auto; }
+.planej-foto { flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius-sm); overflow: hidden; display: grid; place-items: center; background: var(--fill-subtle); color: var(--muted); font-weight: 600; }
+.planej-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }

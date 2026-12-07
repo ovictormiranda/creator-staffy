@@ -1,8 +1,9 @@
 // 21: chamadas da tela para o planejamento.
 export type PedidoPlanejamento =
   | { acao: "adicionar"; produtoIds: string[] }
-  | { acao: "remover"; produtoId: string }
-  | { acao: "ordenar"; produtoIds: string[] };
+  | { acao: "remover"; itemId: string }
+  | { acao: "ordenar"; itemIds: string[] }
+  | { acao: "voltar"; itemId: string; produtoId: string; sessaoId: string | null };
 
 export async function planejar(pedido: PedidoPlanejamento): Promise<boolean> {
   try {

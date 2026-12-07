@@ -12,7 +12,7 @@ interface Props {
   aoFechar(): void;
 }
 
-/** 21: pesquisar e adicionar — tocar no nome adiciona um (com confirmação); marcar vários adiciona de uma vez. */
+/** 21/24: pesquisar e adicionar (quem já está na lista entra de novo como outro ciclo) — tocar no nome adiciona um (com confirmação); marcar vários adiciona de uma vez. */
 export function SeletorProdutos({ produtos, jaEstao, aoFechar }: Props) {
   const router = useRouter();
   const [busca, setBusca] = useState("");
@@ -84,8 +84,8 @@ export function SeletorProdutos({ produtos, jaEstao, aoFechar }: Props) {
           const ja = jaEstao.has(p.id);
           return (
             <li key={p.id}>
-              <Checkbox aria-label={`Marcar ${p.nome}`} checked={ja || marcados.includes(p.id)} disabled={ja} onChange={() => alternar(p.id)} />
-              <button type="button" className="planej-seletor-nome" disabled={ja} onClick={() => setConfirmar(p)}>
+              <Checkbox aria-label={`Marcar ${p.nome}`} checked={marcados.includes(p.id)} onChange={() => alternar(p.id)} />
+              <button type="button" className="planej-seletor-nome" onClick={() => setConfirmar(p)}>
                 {p.nome}
                 {ja ? <small className="caption">já está no planejamento</small> : null}
               </button>

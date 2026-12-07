@@ -8,9 +8,9 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 
 const itens: ItemPlanejamento[] = [
-  { produtoId: "a", nome: "Regata", passo: { passo: "curadoria", rotulo: "Fazer curadoria", href: "/app/produtos/a#sec-curadoria" } },
-  { produtoId: "b", nome: "Bermuda", passo: { passo: "editando", rotulo: "Em edição" } },
-  { produtoId: "c", nome: "Tênis", passo: { passo: "revisar", rotulo: "Iniciar revisão", href: "/app/sessao/s3" } },
+  { id: "ia", sessaoId: null, produtoId: "a", nome: "Regata", foto: "/api/media/foto/fa", passo: { passo: "curadoria", rotulo: "Fazer curadoria", href: "/app/sessao/nova?produto=a&ciclo=novo" } },
+  { id: "ib", sessaoId: null, produtoId: "b", nome: "Bermuda", foto: null, passo: { passo: "editando", rotulo: "Em edição" } },
+  { id: "ic", sessaoId: "s3", produtoId: "c", nome: "Tênis", foto: null, passo: { passo: "revisar", rotulo: "Iniciar revisão", href: "/app/sessao/s3" } },
 ];
 const produtos = [
   { id: "a", nome: "Regata" },
@@ -38,7 +38,9 @@ describe("Planejamento (21)", () => {
     const card = screen.getByRole("region", { name: "O que vem a seguir" });
     const linhas = within(card).getAllByRole("listitem");
     expect(linhas.map((l) => within(l).getByText(/Regata|Bermuda|Tênis/).textContent)).toEqual(["Regata", "Bermuda", "Tênis"]);
-    expect(within(card).getByRole("link", { name: "Fazer curadoria" })).toHaveAttribute("href", "/app/produtos/a#sec-curadoria");
+    expect(within(card).getByRole("link", { name: "Fazer curadoria" })).toHaveAttribute("href", "/app/sessao/nova?produto=a&ciclo=novo");
+    // 24: foto do produto (a mesma da página do produto)
+    expect(linhas[0].querySelector("img")).toHaveAttribute("src", "/api/media/foto/fa");
     expect(within(card).getByRole("link", { name: "Iniciar revisão" })).toHaveAttribute("href", "/app/sessao/s3");
     expect(within(card).getByText("Em edição")).toBeInTheDocument();
     expect(within(card).queryByRole("link", { name: "Em edição" })).toBeNull();
@@ -57,7 +59,7 @@ describe("Planejamento (21)", () => {
     render(<Planejamento itens={itens} produtos={produtos} podeEditar />);
     screen.getByRole("button", { name: "Mover Tênis" }).focus();
     await userEvent.keyboard("{ArrowUp}");
-    expect(corpo()).toEqual({ acao: "ordenar", produtoIds: ["a", "c", "b"] });
+    expect(corpo()).toEqual({ acao: "ordenar", itemIds: ["ia", "ic", "ib"] });
   });
   it("arrastar para a esquerda remove da lista", async () => {
     render(<Planejamento itens={itens} produtos={produtos} podeEditar />);
@@ -66,7 +68,7 @@ describe("Planejamento (21)", () => {
     fireEvent.pointerMove(frente, { pointerId: 1, clientX: 160, clientY: 30 });
     fireEvent.pointerMove(frente, { pointerId: 1, clientX: 70, clientY: 30 });
     fireEvent.pointerUp(frente, { pointerId: 1, clientX: 70, clientY: 30 });
-    expect(corpo()).toEqual({ acao: "remover", produtoId: "a" });
+    expect(corpo()).toEqual({ acao: "remover", itemId: "ia" });
     expect(screen.queryByText("Regata")).toBeNull();
   });
 });
@@ -75,11 +77,11 @@ describe("Planejamento: remover sem arrastar e desfazer (21)", () => {
   it("botão Remover tira da lista; Desfazer devolve na mesma posição", async () => {
     render(<Planejamento itens={itens} produtos={produtos} podeEditar />);
     await userEvent.click(screen.getByRole("button", { name: "Remover Bermuda" }));
-    expect(corpo()).toEqual({ acao: "remover", produtoId: "b" });
+    expect(corpo()).toEqual({ acao: "remover", itemId: "ib" });
     expect(screen.queryByText("Bermuda")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
-    expect(corpo(1)).toEqual({ acao: "adicionar", produtoIds: ["b"] });
-    expect(corpo(2)).toEqual({ acao: "ordenar", produtoIds: ["a", "b", "c"] });
+    expect(corpo(1)).toEqual({ acao: "voltar", itemId: "ib", produtoId: "b", sessaoId: null });
+    expect(corpo(2)).toEqual({ acao: "ordenar", itemIds: ["ia", "ib", "ic"] });
     expect(screen.getByText("Bermuda")).toBeInTheDocument();
   });
   it("mentora não vê Remover", () => {
@@ -94,9 +96,9 @@ describe("SeletorProdutos (21)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Adicionar produtos" }));
     return screen.getByRole("dialog");
   };
-  it("pesquisa e marca os que já estão na lista", async () => {
+  it("pesquisa; quem já está na lista pode entrar de novo (outro ciclo)", async () => {
     const d = await abrir();
-    expect(within(d).getByRole("checkbox", { name: /Regata/ })).toBeDisabled();
+    expect(within(d).getByRole("checkbox", { name: /Regata/ })).toBeEnabled();
     expect(within(d).getAllByText("já está no planejamento")).toHaveLength(3);
     await userEvent.type(within(d).getByRole("searchbox"), "bone");
     expect(within(d).getByText("Boné azul")).toBeInTheDocument();

@@ -16,11 +16,11 @@ BEGIN
 
   PERFORM testes.como(dona);
   INSERT INTO planejamento (creator_id, produto_id, posicao) VALUES (ca, p1, 0), (ca, p2, 1), (ca, p3, 2);
-  PERFORM public.ordenar_planejamento(ca, ARRAY[p3, p1, p2]);
+  PERFORM public.ordenar_planejamento_itens(ca, ARRAY(SELECT id FROM planejamento WHERE creator_id = ca ORDER BY array_position(ARRAY[p3, p1, p2], produto_id)));
   SELECT string_agg(produto_id::text, ',' ORDER BY posicao) INTO ordem FROM planejamento WHERE creator_id = ca;
   ASSERT ordem = p3::text || ',' || p1::text || ',' || p2::text, 'ordem nova: ' || ordem;
-  ASSERT public.tirar_do_planejamento(ca, p2), 'tirou';
-  ASSERT public.tirar_do_planejamento(ca, p2) = false, 'tirar 2x';
+  ASSERT public.tirar_item_planejamento(ca, (SELECT id FROM planejamento WHERE produto_id = p2)), 'tirou';
+  ASSERT public.tirar_item_planejamento(ca, gen_random_uuid()) = false, 'tirar o que não existe';
   RESET ROLE;
 
   PERFORM testes.como(mentora);
@@ -28,9 +28,9 @@ BEGIN
   ASSERT n = 2, 'mentora vê';
   erro := testes.falha(format($q$INSERT INTO planejamento (creator_id, produto_id, posicao) VALUES (%L, %L, 9)$q$, ca, p2));
   ASSERT erro IS NOT NULL, 'mentora não adiciona';
-  BEGIN PERFORM public.ordenar_planejamento(ca, ARRAY[p1, p3]); erro := 'passou'; EXCEPTION WHEN OTHERS THEN erro := SQLERRM; END;
+  BEGIN PERFORM public.ordenar_planejamento_itens(ca, ARRAY(SELECT id FROM planejamento WHERE creator_id = ca)); erro := 'passou'; EXCEPTION WHEN OTHERS THEN erro := SQLERRM; END;
   ASSERT erro LIKE '%permiss%', 'mentora não ordena';
-  BEGIN PERFORM public.tirar_do_planejamento(ca, p1); erro := 'passou'; EXCEPTION WHEN OTHERS THEN erro := SQLERRM; END;
+  BEGIN PERFORM public.tirar_item_planejamento(ca, (SELECT id FROM planejamento WHERE produto_id = p1)); erro := 'passou'; EXCEPTION WHEN OTHERS THEN erro := SQLERRM; END;
   ASSERT erro LIKE '%permiss%', 'mentora não tira';
   RESET ROLE;
 

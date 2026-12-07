@@ -12,6 +12,7 @@ const montar = (papel: "dona" | "mentora" = "dona"): DepsPlanejamento => ({
   adicionar: vi.fn(async () => 2),
   remover: vi.fn(async () => true),
   ordenar: vi.fn(async () => {}),
+  voltar: vi.fn(async () => {}),
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 });
 
@@ -20,14 +21,18 @@ describe("rota do planejamento (21)", () => {
     const d = montar();
     expect((await tratarPlanejamento(pedido({ acao: "adicionar", produtoIds: [A, B] }), d)).status).toBe(200);
     expect(d.adicionar).toHaveBeenCalledWith("c", [A, B]);
-    expect((await tratarPlanejamento(pedido({ acao: "remover", produtoId: A }), d)).status).toBe(200);
+    expect((await tratarPlanejamento(pedido({ acao: "remover", itemId: A }), d)).status).toBe(200);
     expect(d.remover).toHaveBeenCalledWith("c", A);
-    expect((await tratarPlanejamento(pedido({ acao: "ordenar", produtoIds: [B, A] }), d)).status).toBe(200);
+    expect((await tratarPlanejamento(pedido({ acao: "ordenar", itemIds: [B, A] }), d)).status).toBe(200);
     expect(d.ordenar).toHaveBeenCalledWith("c", [B, A]);
+    expect((await tratarPlanejamento(pedido({ acao: "voltar", itemId: A, produtoId: B, sessaoId: null }), d)).status).toBe(200);
+    expect(d.voltar).toHaveBeenCalledWith("c", { itemId: A, produtoId: B, sessaoId: null });
   });
   it("mentora → 403; lista vazia ou repetida → 400", async () => {
     expect((await tratarPlanejamento(pedido({ acao: "adicionar", produtoIds: [A] }), montar("mentora"))).status).toBe(403);
     expect((await tratarPlanejamento(pedido({ acao: "adicionar", produtoIds: [] }), montar())).status).toBe(400);
-    expect((await tratarPlanejamento(pedido({ acao: "ordenar", produtoIds: [A, A] }), montar())).status).toBe(400);
+    expect((await tratarPlanejamento(pedido({ acao: "ordenar", itemIds: [A, A] }), montar())).status).toBe(400);
+    // 24: o mesmo produto pode entrar de novo (outro ciclo), mas não duas vezes no mesmo pedido
+    expect((await tratarPlanejamento(pedido({ acao: "adicionar", produtoIds: [A, A] }), montar())).status).toBe(400);
   });
 });

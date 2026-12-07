@@ -1,4 +1,4 @@
-// 21: qual o próximo passo de um produto do planejamento "O que vem a seguir".
+// 21/24: o próximo passo de cada item do "O que vem a seguir". Cada item é um ciclo, ligado à sua gravação.
 import { etapaDaSessao, type ResumoSessao } from "@/lib/produtos/etapas";
 
 export type Passo =
@@ -6,25 +6,15 @@ export type Passo =
   | { passo: "editando"; rotulo: "Em edição" }
   | { passo: "concluido" };
 
-/**
- * A gravação viva mais recente manda (sessões de teste não contam). Se ela é de antes de o produto entrar na lista e
- * já fechou o ciclo, começa um ciclo novo; se ainda andava, continua dela.
- */
-export function passoDoPlanejamento(produtoId: string, p: { temRoteiro: boolean }, sessoes: ResumoSessao[], adicionadoEm: string): Passo {
-  const desde = Date.parse(adicionadoEm);
-  const ultima = sessoes.filter((s) => !s.naLixeira && !s.teste).sort((a, b) => Date.parse(b.criadaEm) - Date.parse(a.criadaEm))[0];
-  const atual = ultima && (Date.parse(ultima.criadaEm) >= desde || etapaDaSessao(ultima) !== "finalizado") ? ultima : undefined;
-  if (!atual) {
-    return p.temRoteiro
-      ? { passo: "gravar", rotulo: "Iniciar gravação", href: `/app/sessao/nova?produto=${produtoId}` }
-      : { passo: "curadoria", rotulo: "Fazer curadoria", href: `/app/produtos/${produtoId}#sec-curadoria` };
-  }
-  const href = `/app/sessao/${atual.id}`;
-  switch (etapaDaSessao(atual)) {
+/** Sem gravação viva ligada, o ciclo começa por uma curadoria nova; com gravação, segue a etapa dela. */
+export function passoDoItem(produtoId: string, sessao: ResumoSessao | undefined): Passo {
+  if (!sessao || sessao.naLixeira) return { passo: "curadoria", rotulo: "Fazer curadoria", href: `/app/sessao/nova?produto=${produtoId}&ciclo=novo` };
+  const href = `/app/sessao/${sessao.id}`;
+  switch (etapaDaSessao(sessao)) {
     case "curadoria":
-      return p.temRoteiro ? { passo: "gravar", rotulo: "Iniciar gravação", href } : { passo: "curadoria", rotulo: "Continuar curadoria", href };
+      return sessao.status === "preparando" ? { passo: "curadoria", rotulo: "Continuar curadoria", href } : { passo: "gravar", rotulo: "Iniciar gravação", href };
     case "gravacao":
-      return atual.status === "bruto" ? { passo: "enviar", rotulo: "Enviar para edição", href } : { passo: "gravar", rotulo: "Continuar gravação", href };
+      return sessao.status === "bruto" ? { passo: "enviar", rotulo: "Enviar para edição", href } : { passo: "gravar", rotulo: "Continuar gravação", href };
     case "edicao":
       return { passo: "editando", rotulo: "Em edição" };
     case "revisao":
@@ -34,24 +24,24 @@ export function passoDoPlanejamento(produtoId: string, p: { temRoteiro: boolean 
   }
 }
 
-export interface LinhaPlanejamento { produtoId: string; posicao: number; adicionadoEm: string }
-export interface ItemPlanejado { produtoId: string; nome: string; passo: Exclude<Passo, { passo: "concluido" }> }
+export interface LinhaPlanejamento { id: string; produtoId: string; sessaoId: string | null; posicao: number }
+export interface ItemPlanejado { id: string; sessaoId: string | null; produtoId: string; nome: string; foto: string | null; passo: Exclude<Passo, { passo: "concluido" }> }
 
-/** Lista na ordem gravada; produto que saiu (lixeira) some; os que fecharam o ciclo voltam em `concluidos` para sair do banco. */
+/** Lista na ordem gravada; produto que saiu (lixeira) some; itens que fecharam o ciclo voltam em `concluidos`. */
 export function montarPlanejamento(
   linhas: LinhaPlanejamento[],
-  nomes: Record<string, string>,
-  roteiros: Set<string>,
+  produtos: Record<string, { nome: string; foto: string | null }>,
   resumos: ResumoSessao[],
 ): { itens: ItemPlanejado[]; concluidos: string[] } {
+  const porId = new Map(resumos.map((r) => [r.id, r]));
   const itens: ItemPlanejado[] = [];
   const concluidos: string[] = [];
-  for (const l of [...linhas].sort((a, b) => a.posicao - b.posicao)) {
-    const nome = nomes[l.produtoId];
-    if (!nome) continue;
-    const passo = passoDoPlanejamento(l.produtoId, { temRoteiro: roteiros.has(l.produtoId) }, resumos.filter((r) => r.produtoId === l.produtoId), l.adicionadoEm);
-    if (passo.passo === "concluido") concluidos.push(l.produtoId);
-    else itens.push({ produtoId: l.produtoId, nome, passo });
+  for (const l of [...linhas].sort((a, b) => a.posicao - b.posicao || a.id.localeCompare(b.id))) {
+    const p = produtos[l.produtoId];
+    if (!p) continue;
+    const passo = passoDoItem(l.produtoId, l.sessaoId ? porId.get(l.sessaoId) : undefined);
+    if (passo.passo === "concluido") concluidos.push(l.id);
+    else itens.push({ id: l.id, sessaoId: l.sessaoId, produtoId: l.produtoId, nome: p.nome, foto: p.foto, passo });
   }
   return { itens, concluidos };
 }

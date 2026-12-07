@@ -641,6 +641,12 @@ export type Database = {
           },
         ]
       }
+      planejamento: {
+        Row: { creator_id: string; produto_id: string; posicao: number; adicionado_em: string }
+        Insert: { creator_id: string; produto_id: string; posicao?: number; adicionado_em?: string }
+        Update: { creator_id?: string; produto_id?: string; posicao?: number; adicionado_em?: string }
+        Relationships: []
+      }
       produtos: {
         Row: {
           created_at: string
@@ -651,6 +657,7 @@ export type Database = {
           id: string
           is_teste: boolean
           legado_id: string | null
+          na_lixeira_em: string | null
           nicho: string | null
           nome: string
           slug: string
@@ -1084,6 +1091,12 @@ export type Database = {
         Args: { p_job: string }
         Returns: boolean
       }
+      excluir_produto: { Args: { p_produto: string }; Returns: string }
+      excluir_sessao: { Args: { p_sessao: string }; Returns: string }
+      restaurar: { Args: { p_tipo: string; p_id: string }; Returns: boolean }
+      lixeira: { Args: { p_creator: string }; Returns: { tipo: string; id: string; nome: string; excluido_em: string }[] }
+      ordenar_planejamento: { Args: { p_creator: string; p_produtos: string[] }; Returns: undefined }
+      tirar_do_planejamento: { Args: { p_creator: string; p_produto: string }; Returns: boolean }
       definir_amostra: {
         Args: { p_produto: string; p_controle: string; p_recebido?: string | null }
         Returns: undefined

@@ -1,10 +1,13 @@
 import type { Logger } from "pino";
 import { z } from "zod";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
-import { juntarRoteiroIa } from "@/lib/preparacao/roteiro";
+import { escolherExemplos } from "@/lib/curadoria/exemplos";
+import { gerarCuradoria, IaInutil } from "@/lib/curadoria/gerar";
+import { TIPOS, tipoDoPlaybook } from "@/lib/curadoria/playbook";
+import { promptGanchoUnico } from "@/lib/curadoria/prompts";
 import { atual } from "@/lib/preparacao/regras";
 import type { Curadoria, RoteiroProduto, Sessao } from "@/lib/preparacao/tipos";
-import { itemGancho, itemTexto, lerJson, promptItem, promptRoteiro, type TipoItem } from "./prompts";
+import { itemGancho, itemTexto, lerJson, promptItem, type TipoItem } from "./prompts";
 
 export type TipoIa = TipoItem | "roteiro";
 export const TIPOS_IA: readonly TipoIa[] = ["gancho", "modulo", "cta", "roteiro"];
@@ -23,6 +26,8 @@ export interface DepsIa {
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
   /** Últimas edições de texto feitas por quem é dona da creator (o "jeito dela"). */
   edicoesDaDona(creatorId: string): Promise<{ antes: string; depois: string }[]>;
+  /** 18: frases dos roteiros recentes dela em outros produtos. */
+  historico(creatorId: string, excetoProdutoId: string): Promise<string[]>;
   gravarRoteiro(creatorId: string, produtoId: string, origem: "ia", conteudo: RoteiroProduto): Promise<void>;
   chamar(modelo: string, prompt: string, limiteMs: number, maxTokens: number): Promise<string>;
   modelos: { item: string; roteiro: string };
@@ -58,12 +63,22 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
       // 09: a curadoria da IA já está sendo montada em segundo plano; não gera outra
       if (produto.montandoIa) return json(409, { erro: "montando" });
       if (!(await deps.registrar(creator.id, "roteiro"))) return json(429, { erro: "limite" });
-      const cur = await deps.curadoria(creator.id, produto.nicho);
+      const [cur, historico, edicoes] = await Promise.all([
+        deps.curadoria(creator.id, produto.nicho),
+        deps.historico(creator.id, produto.id),
+        deps.edicoesDaDona(creator.id),
+      ]);
       etapa = "chamar";
-      const texto = await deps.chamar(deps.modelos.roteiro, promptRoteiro({ nome: produto.nome, nicho: produto.nicho, refs: [], exemplos: cur.exemplos }), LIMITE_ROTEIRO_MS, 8000);
-      const conteudo = juntarRoteiroIa(lerJson(texto), produto, cur);
-      if (conteudo.origem !== "ia") {
-        deps.log.warn({ evento: "ia_inutil", tipo, tamanho: texto.length, ms: Date.now() - t0 });
+      let conteudo: RoteiroProduto;
+      try {
+        // 18: o mesmo redator da curadoria, numa chamada só (sem crítico: não cabe nos 45 s)
+        ({ conteudo } = await gerarCuradoria(
+          { produto, imagens: [], curadoria: cur, historico, edicoes, comCritico: false, ganchos: 20, limiteRedatorMs: LIMITE_ROTEIRO_MS },
+          { chamar: (m, p, l, t) => deps.chamar(m, p, l, t), modelo: deps.modelos.roteiro, log: deps.log },
+        ));
+      } catch (e) {
+        if (!(e instanceof IaInutil)) throw e;
+        deps.log.warn({ evento: "ia_inutil", tipo, tamanho: e.tamanho, ms: Date.now() - t0 });
         return json(502, { erro: "ia" });
       }
       etapa = "gravar";
@@ -78,9 +93,26 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
     const s = ctx.sessao;
     const kind = KIND[tipo];
     const atuais = kind === "modulos" ? s.modulos.map((m) => m.texto) : s[kind].map((sl) => atual(sl as { hist: { texto: string }[]; i: number }).texto);
-    const [cur, edicoes] = await Promise.all([deps.curadoria(creator.id, ctx.roteiro.nicho), deps.edicoesDaDona(creator.id)]);
+    const [cur, edicoes, historico] = await Promise.all([
+      deps.curadoria(creator.id, ctx.roteiro.nicho),
+      deps.edicoesDaDona(creator.id),
+      tipo === "gancho" ? deps.historico(creator.id, s.produto_id ?? "") : Promise.resolve([]),
+    ]);
     etapa = "chamar";
-    const texto = await deps.chamar(deps.modelos.item, promptItem(tipo, { produto: ctx.roteiro, atuais, exemplos: cur.exemplos, edicoes }), LIMITE_ITEM_MS, 1000);
+    const prompt =
+      tipo === "gancho"
+        ? promptGanchoUnico({
+            nome: ctx.roteiro.nome,
+            nicho: ctx.roteiro.nicho,
+            contexto: ctx.roteiro.contexto ?? [],
+            atuais,
+            historico,
+            exemplos: escolherExemplos(ctx.roteiro.nicho, cur, `${s.id}|${atuais.length}`),
+            edicoes,
+            tiposFaltando: tiposFaltando(s.ganchos.map((sl) => (atual(sl as { hist: { tipo?: string }[]; i: number }) as { tipo?: string }).tipo ?? "")),
+          })
+        : promptItem(tipo, { produto: ctx.roteiro, atuais, exemplos: cur.exemplos, edicoes });
+    const texto = await deps.chamar(deps.modelos.item, prompt, LIMITE_ITEM_MS, 1000);
     const lidoIa = (tipo === "gancho" ? itemGancho : itemTexto).safeParse(lerJson(texto));
     if (!lidoIa.success) return json(502, { erro: "ia" });
     deps.log.info({ evento: "ia_item", tipo });
@@ -89,4 +121,12 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
     deps.log.warn({ evento: "ia_falha", tipo, etapa, erro: e instanceof Error ? e.name : "?", mensagem: e instanceof Error ? e.message.slice(0, 300) : String(e), ms: Date.now() - t0 });
     return json(502, { erro: "ia" });
   }
+}
+
+/** 18: tipos do playbook com menos de 2 ganchos no roteiro; se nenhum faltar, todos. */
+function tiposFaltando(tiposAtuais: string[]): string[] {
+  const conta = new Map<string, number>();
+  for (const t of tiposAtuais) conta.set(tipoDoPlaybook(t), (conta.get(tipoDoPlaybook(t)) ?? 0) + 1);
+  const faltam = TIPOS.map((t) => t.nome).filter((n) => (conta.get(n) ?? 0) < 2);
+  return faltam.length ? faltam : TIPOS.map((t) => t.nome);
 }

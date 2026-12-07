@@ -47,6 +47,17 @@ describe("roteiroDoBanco", () => {
 
 describe("juntarRoteiroIa", () => {
   const produto = { nome: "Blusa canelada", nicho: "Moda" };
+  it("completa com o banco só abaixo de 16, põe os alternativos da IA na frente e devolve curtos vazio", () => {
+    const ia = { ganchos: Array.from({ length: 15 }, (_, i) => ({ texto: `g${i}` })), modulos: ["M: \"x\""], ctas: ["c"] };
+    const r = juntarRoteiroIa(ia, produto, curadoriaComTemplates(), { ganchosAlt: [{ texto: "alt ia", origem: "ia" }], ctasAlt: ["cta alt"] });
+    expect(r.ganchos).toHaveLength(16);
+    expect(r.ganchos[15].origem).toBe("banco");
+    expect(r.ganchos_alt[0].texto).toBe("alt ia");
+    expect(r.ctas_alt).toEqual(["cta alt"]);
+    expect(r.curtos).toEqual([]);
+    const r16 = juntarRoteiroIa({ ...ia, ganchos: Array.from({ length: 16 }, (_, i) => ({ texto: `g${i}` })) }, produto, curadoriaComTemplates());
+    expect(r16.ganchos.every((g) => g.origem === "ia")).toBe(true);
+  });
   it("3 ganchos válidos completam até 16 com o banco; itens sem texto saem", () => {
     const r = juntarRoteiroIa(
       { nome: "Blusa", substantivo: "essa blusa", contexto: ["dica"], ganchos: [{ tipo: "A", texto: "g1" }, { texto: "g2" }, { texto: "g3" }, { headline: "sem texto" }], modulos: ["Tecido: \"x\""], ctas: ["cta ia"] },

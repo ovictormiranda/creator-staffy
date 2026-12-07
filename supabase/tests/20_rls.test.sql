@@ -76,7 +76,7 @@ BEGIN
   ASSERT erro LIKE '%permission denied%', 'dona não deveria alterar job';
 
   -- referências: lê as globais, não as de B, e não grava
-  ASSERT (SELECT count(*) FROM referencias) = 1, 'dona de A deveria ver só a referência global';
+  ASSERT (SELECT count(*) FILTER (WHERE creator_id IS NOT NULL) FROM referencias) = 0 AND (SELECT count(*) FILTER (WHERE creator_id IS NULL) FROM referencias) >= 1, 'dona de A deveria ver só as referências globais';
   erro := testes.falha($q$INSERT INTO referencias (tipo, chave) VALUES ('template', 'x')$q$);
   ASSERT erro LIKE '%permission denied%' OR erro LIKE '%row-level security%', 'dona não grava referências';
 
@@ -107,7 +107,7 @@ BEGIN
   PERFORM testes.como(operador);
   ASSERT (SELECT count(DISTINCT creator_id) FROM produtos) = 2, 'operador vê A e B';
   INSERT INTO produtos (creator_id, slug, nome) VALUES (cb, 'op', 'Op');
-  ASSERT (SELECT count(*) FROM referencias) = 2, 'operador vê a global e a de B';
+  ASSERT (SELECT count(*) FROM referencias WHERE chave IN ('global1', 'so_de_b')) = 2, 'operador vê a global e a de B';
 
   ---------------------------------------------------------------- estranho: nada além das globais
   PERFORM testes.como(estranho);
@@ -116,7 +116,7 @@ BEGIN
     ASSERT n = 0, format('estranho viu %s linhas em %s', n, t);
   END LOOP;
   ASSERT (SELECT count(*) FROM creators) = 0, 'estranho não vê creators';
-  ASSERT (SELECT count(*) FROM referencias) = 1, 'estranho vê só a referência global';
+  ASSERT (SELECT count(*) FILTER (WHERE creator_id IS NOT NULL) FROM referencias) = 0 AND (SELECT count(*) FILTER (WHERE creator_id IS NULL) FROM referencias) >= 1, 'estranho vê só as referências globais';
 
   ---------------------------------------------------------------- anon: nada
   PERFORM testes.como_anon();

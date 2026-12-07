@@ -110,8 +110,20 @@ export interface Template {
   link?: string;
   nichos: string;
 }
+/** Gancho real de referência: tipo, fala, headline, views, @creator e link do vídeo (18). */
+export interface Exemplo {
+  t: string;
+  g: string;
+  h?: string;
+  v?: number;
+  c?: string;
+  l?: string;
+}
+
 export interface Curadoria {
-  exemplos: { t: string; g: string; h?: string }[];
+  exemplos: Exemplo[];
+  /** 18: exemplos globais de todos os nichos (para completar nicho sem banco). */
+  exemplosDeTodos: Exemplo[];
   modulosBase: string[];
   templates: Template[];
   ctax: string[];

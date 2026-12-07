@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { curadoria, roteiroAtual } from "@/lib/preparacao/consultas";
+import { curadoriaParaCliente } from "@/lib/preparacao/cliente";
 import { juntar } from "@/lib/preparacao/sessao";
 import { detalhesDaSessao } from "@/lib/acervo/consultas";
 import { jobDaSessao } from "@/lib/jobs/consultas";
@@ -50,7 +51,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
     return <Aviso titulo="Produto sem roteiro" texto="Este produto ainda não tem roteiro. Inicie a curadoria pela página do produto ou pela agenda." />;
   }
   const roteiro = rot?.conteudo ?? { nome: String(sessao.produto_nome ?? "Vídeo avulso"), nicho: "Moda", contexto: [], ganchos: [], ganchos_alt: [], modulos: [], ctas: [], ctas_alt: [] };
-  const cur = rot ? await curadoria(creator.id, roteiro.nicho) : { exemplos: [], modulosBase: [], templates: [], ctax: [], formatos: {} };
+  const cur = rot ? await curadoria(creator.id, roteiro.nicho) : { exemplos: [], exemplosDeTodos: [], modulosBase: [], templates: [], ctax: [], formatos: {} };
   const pedida = (await searchParams).edicao;
   const rev = ["gravado", "validando", "validado"].includes(sessao.status)
     ? await videosDaSessao(linha.id, (Array.isArray(pedida) ? pedida[0] : pedida) ?? null)
@@ -61,7 +62,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   return (
     <Preparacao
       inicial={{ sessao, updatedAt: linha.updated_at }}
-      ctx={{ roteiro, curadoria: cur }}
+      ctx={{ roteiro, curadoria: curadoriaParaCliente(cur) }}
       produto={{ nome: String(sessao.produto_nome || produto?.nome || roteiro.nome), fotoUrl: typeof foto === "string" ? `/api/media/capa/${foto}` : null, curadoria: !!produto?.curadoria_profunda }}
       podeEditar={creator.papel !== "mentora"}
       videos={rev.videos}

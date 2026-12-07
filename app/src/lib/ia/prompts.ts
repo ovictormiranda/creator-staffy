@@ -1,4 +1,4 @@
-// Prompts da ✨ IA, portados do protótipo (gerarIA e gerarRoteiro, app.js:101-111 e 653-660). Montados só no
+// Prompts da IA, portados do protótipo (gerarIA e gerarRoteiro, app.js:101-111 e 653-660). Montados só no
 // servidor: o navegador nunca manda texto de prompt.
 import { z } from "zod";
 import { temTamanhos } from "@/lib/preparacao/produtos";
@@ -55,6 +55,7 @@ export interface ContextoRoteiro {
   fotos?: number;
 }
 
+/** Prompt de curadoria de antes do plano 18 — fica só para o comparativo (scripts/comparar-curadoria.mts). */
 export function promptRoteiro(c: ContextoRoteiro): string {
   const vids = c.refs.map((r) => "- " + r.autor + " (" + (r.views ?? 0) + " views): " + (r.ini ?? "")).join("\n");
   const ex = c.exemplos

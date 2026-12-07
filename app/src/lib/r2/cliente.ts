@@ -64,7 +64,8 @@ export function criarR2(cfg: ConfigR2, buscar: typeof fetch = fetch): R2 {
 
   async function pedir(metodo: string, u: URL, opcoes: { corpo?: string | Uint8Array<ArrayBuffer>; cabecalhos?: Record<string, string>; aceitar404?: boolean } = {}) {
     const req = await aws.sign(u.toString(), { method: metodo, body: opcoes.corpo, headers: opcoes.cabecalhos });
-    const resp = await buscar(req);
+    // o corpo vai como bytes (tamanho conhecido): dentro de um Request ele vira fluxo sem Content-Length e o R2 responde 411
+    const resp = await buscar(req.url, { method: metodo, headers: req.headers, body: opcoes.corpo });
     if (resp.status === 404 && opcoes.aceitar404) return resp;
     if (!resp.ok) throw new ErroR2(metodo, resp.status);
     return resp;

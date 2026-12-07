@@ -37,6 +37,18 @@ describe("cliente do R2", () => {
     await expect(ruim.r2.guardar("k", new Uint8Array([1]), "image/jpeg")).rejects.toThrow();
   });
 
+  it("guardar manda o corpo com tamanho conhecido (sem tamanho o R2 responde 411)", async () => {
+    let enviado: unknown = null;
+    const buscar = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
+      enviado = entrada instanceof Request ? entrada.body : init?.body;
+      return new Response("");
+    }) as typeof fetch;
+    const corpo = new TextEncoder().encode("jpeg!") as Uint8Array<ArrayBuffer>;
+    await criarR2(CFG, buscar).guardar("c/a/produtos/p/f.jpg", corpo, "image/jpeg");
+    expect(enviado).toBeInstanceOf(Uint8Array);
+    expect((enviado as Uint8Array).byteLength).toBe(5);
+  });
+
   it("assinarParte devolve URL pré-assinada por 900 s, sem chamar a rede", async () => {
     const { r2, pedidos } = falso(() => new Response(""));
     const url = new URL(await r2.assinarParte("c/a/raw/s/b.mov", "up/1", 3));

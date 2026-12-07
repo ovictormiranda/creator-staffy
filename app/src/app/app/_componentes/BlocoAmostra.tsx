@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, DatePicker } from "@/design-system";
 import type { AmostraComSituacao } from "@/lib/produtos/amostras";
 import { SeloAmostra } from "../produtos/_componentes/SeloAmostra";
+import "./amostras.css";
 import { useAmostra } from "./useAmostra";
 
 type Aberto = { tipo: "recebi" } | { tipo: "entrega"; entrega: "video" | "live" } | null;

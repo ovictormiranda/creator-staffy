@@ -10,12 +10,15 @@ import { LIMIAR_AVISO } from "@/lib/espaco/medir";
 import { contadoresDoEstudio, montarProdutos } from "@/lib/estudio/hoje";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { fraseDoDia } from "@/lib/frase/servidor";
+import { amostrasDoEstudio } from "@/lib/planejamento/amostras";
 import { planejamentoDaCreator } from "@/lib/planejamento/servidor";
-import { resumosDaCreator } from "@/lib/produtos/consultas";
+import { situacoesPorProduto } from "@/lib/produtos/amostras";
+import { consultasAmostras, resumosDaCreator } from "@/lib/produtos/consultas";
 import { porDia } from "@/lib/trabalho/blocos";
 import { trabalhoDoPeriodo } from "@/lib/trabalho/consultas";
 import { FraseDoDia } from "./_componentes/FraseDoDia";
 import { HojeCliente } from "./_componentes/HojeCliente";
+import { MinhasAmostras } from "./_componentes/MinhasAmostras";
 import { Planejamento } from "./_componentes/Planejamento";
 import { diaPorExtenso } from "./_componentes/rotulos";
 
@@ -37,17 +40,19 @@ async function Conteudo() {
   const agora = new Date();
   const hoje = hojeLocal(agora);
   const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7));
-  const [dados, itens, frase, usado, resumos, blocos] = await Promise.all([
+  const [dados, itens, frase, usado, resumos, blocos, am] = await Promise.all([
     consultasHoje(creator.id),
     carregarItens(creator.id, segunda, somarDias(segunda, 6)),
     fraseDoDia(creator.id, hoje),
     creator.papel === "mentora" ? Promise.resolve(0) : espacoUsado(),
     resumosDaCreator(creator.id),
     trabalhoDoPeriodo(creator.id, segunda, somarDias(segunda, 6)),
+    consultasAmostras(creator.id),
   ]);
   const horasSemana = Object.fromEntries(Object.entries(porDia(blocos, segunda, somarDias(segunda, 6))).map(([d, t]) => [d, t.total]));
   const podeEditar = creator.papel !== "mentora";
   const plano = await planejamentoDaCreator(creator.id, resumos, podeEditar);
+  const minhasAmostras = amostrasDoEstudio(situacoesPorProduto(am.amostras, am.entregas, hoje), plano.porProduto, plano.itens);
   const produtos = montarProdutos(dados.produtos, dados.amostras, dados.sessoes, dados.videos);
   const { semana, resto } = diaPorExtenso(hoje);
   return (
@@ -70,6 +75,7 @@ async function Conteudo() {
         horasSemana={horasSemana}
       />
       <Planejamento itens={plano.itens} produtos={plano.produtos} podeEditar={podeEditar} />
+      <MinhasAmostras itens={minhasAmostras} produtos={plano.produtos} hoje={hoje} podeEditar={podeEditar} />
     </main>
   );
 }

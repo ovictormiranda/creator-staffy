@@ -1,0 +1,2 @@
+/* 16/24: bloco de uma amostra (página do produto e Estúdio) */
+.amostra-bloco { display: flex; flex-direction: column; gap: var(--space-2); }

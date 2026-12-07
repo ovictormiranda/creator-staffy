@@ -44,6 +44,11 @@ describe("Estúdio (17)", () => {
     expect(screen.getByText("gravadas / planejadas")).toBeInTheDocument();
     expect(screen.queryByText("·")).toBeNull();
   });
+  it("23: horas trabalhadas em cada dia e na semana", () => {
+    render(<HojeCliente {...base} semana={semana} horasSemana={{ "2026-11-30": 90 * 60_000 }} contadores={zeros} />);
+    expect(screen.getByLabelText("Trabalhado em 30/11: 1 h 30 min")).toBeInTheDocument();
+    expect(screen.getByText(/· 1 h 30 min trabalhados$/)).toBeInTheDocument();
+  });
   it("sem o carrossel Meus produtos (o O que vem a seguir e a aba Produtos cobrem)", () => {
     const produtos = [{ id: "p", nome: "Regata", fotoVideoId: null, sessoes: 1, videos: 0, aprovados: 0, postados: 0 }];
     render(<HojeCliente {...base} produtos={produtos} contadores={zeros} />);

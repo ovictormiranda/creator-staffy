@@ -6,6 +6,8 @@ import { Button, Card } from "@/design-system";
 import type { ItemJson } from "@/lib/agenda/json";
 import type { CardProduto } from "@/lib/estudio/hoje";
 import { linkPreparacao } from "@/lib/preparacao/links";
+import { duracao } from "@/lib/trabalho/blocos";
+import { HorasDoDia } from "../agenda/_componentes/Trabalho";
 import { FichaCompromisso, type NovoCompromisso } from "./FichaCompromisso";
 import { classeTipo, hora, SEMANA_CURTA } from "./rotulos";
 import { useAgora } from "./useAgora";
@@ -22,6 +24,8 @@ interface Props {
   /** Para escolher o produto de um compromisso novo. */
   produtos: Pick<CardProduto, "id" | "nome">[];
   podeEditar: boolean;
+  /** 23: ms trabalhados por dia da semana. */
+  horasSemana?: Record<string, number>;
 }
 
 /** Cartão de número; vira link quando há para onde ir (07h: os contadores sempre levam ao Acervo). */
@@ -46,12 +50,13 @@ function Cartao({ href, titulo, numero, legenda }: { href: string | null; titulo
 
 type Ficha = { item?: ItemJson; novo?: NovoCompromisso } | null;
 
-export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, espacoCheio = false, produtos, podeEditar }: Props) {
+export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, espacoCheio = false, produtos, podeEditar, horasSemana = {} }: Props) {
   const agora = useAgora(agoraIso);
   const [ficha, setFicha] = useState<Ficha>(null);
   const opcoes = produtos.map((p) => ({ id: p.id, nome: p.nome }));
   const totalProg = semana.reduce((s, d) => s + d.programadas, 0);
   const totalFeitas = semana.reduce((s, d) => s + d.feitas, 0);
+  const totalHoras = Object.values(horasSemana).reduce((a, b) => a + b, 0);
 
   return (
     <>
@@ -132,11 +137,13 @@ export function HojeCliente({ hoje, agoraIso, itensHoje, semana, contadores, esp
                   {SEMANA_CURTA[(i + 1) % 7]}
                   <b>{Number(d.dia.slice(8))}</b>
                   <span className="caption">{d.programadas ? `${d.feitas}/${d.programadas}` : "\u00a0"}</span>
+                  <HorasDoDia dia={d.dia} ms={horasSemana[d.dia] ?? 0} />
                 </Link>
               ))}
             </div>
             <p className="caption">
               {totalFeitas} de {totalProg} gravações feitas
+              {totalHoras > 0 ? ` · ${duracao(totalHoras)} trabalhados` : ""}
             </p>
           </Card>
         </div>

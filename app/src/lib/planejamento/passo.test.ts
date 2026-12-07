@@ -15,8 +15,10 @@ describe("passoDoPlanejamento (21)", () => {
   it("com roteiro e sem sessão → Iniciar gravação (cria a sessão)", () => {
     expect(passoDoPlanejamento("p", { temRoteiro: true }, [], ADD)).toEqual({ passo: "gravar", rotulo: "Iniciar gravação", href: "/app/sessao/nova?produto=p" });
   });
-  it("sessão em curadoria ou gravando → Iniciar gravação na sessão", () => {
-    expect(passoDoPlanejamento("p", { temRoteiro: true }, [s({ status: "gravando" })], ADD)).toMatchObject({ passo: "gravar", href: "/app/sessao/s1" });
+  it("sessão em curadoria → Iniciar gravação na sessão; gravando → Continuar gravação", () => {
+    expect(passoDoPlanejamento("p", { temRoteiro: true }, [s({ status: "pronto" })], ADD)).toMatchObject({ passo: "gravar", rotulo: "Iniciar gravação", href: "/app/sessao/s1" });
+    expect(passoDoPlanejamento("p", { temRoteiro: true }, [s({ status: "gravando" })], ADD)).toMatchObject({ passo: "gravar", rotulo: "Continuar gravação", href: "/app/sessao/s1" });
+    expect(passoDoPlanejamento("p", { temRoteiro: false }, [s({ status: "preparando" })], ADD)).toMatchObject({ passo: "curadoria", rotulo: "Continuar curadoria" });
   });
   it("bruto gravado → Enviar para edição", () => {
     expect(passoDoPlanejamento("p", { temRoteiro: true }, [s({ status: "bruto" })], ADD)).toMatchObject({ passo: "enviar", rotulo: "Enviar para edição", href: "/app/sessao/s1" });

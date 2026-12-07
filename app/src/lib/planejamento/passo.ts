@@ -22,9 +22,9 @@ export function passoDoPlanejamento(produtoId: string, p: { temRoteiro: boolean 
   const href = `/app/sessao/${atual.id}`;
   switch (etapaDaSessao(atual)) {
     case "curadoria":
-      return p.temRoteiro ? { passo: "gravar", rotulo: "Iniciar gravação", href } : { passo: "curadoria", rotulo: "Fazer curadoria", href };
+      return p.temRoteiro ? { passo: "gravar", rotulo: "Iniciar gravação", href } : { passo: "curadoria", rotulo: "Continuar curadoria", href };
     case "gravacao":
-      return atual.status === "bruto" ? { passo: "enviar", rotulo: "Enviar para edição", href } : { passo: "gravar", rotulo: "Iniciar gravação", href };
+      return atual.status === "bruto" ? { passo: "enviar", rotulo: "Enviar para edição", href } : { passo: "gravar", rotulo: "Continuar gravação", href };
     case "edicao":
       return { passo: "editando", rotulo: "Em edição" };
     case "revisao":

@@ -12,6 +12,8 @@ import { creatorAtual } from "@/lib/estudio/servidor";
 import { fraseDoDia } from "@/lib/frase/servidor";
 import { planejamentoDaCreator } from "@/lib/planejamento/servidor";
 import { resumosDaCreator } from "@/lib/produtos/consultas";
+import { porDia } from "@/lib/trabalho/blocos";
+import { trabalhoDoPeriodo } from "@/lib/trabalho/consultas";
 import { FraseDoDia } from "./_componentes/FraseDoDia";
 import { HojeCliente } from "./_componentes/HojeCliente";
 import { Planejamento } from "./_componentes/Planejamento";
@@ -35,13 +37,15 @@ async function Conteudo() {
   const agora = new Date();
   const hoje = hojeLocal(agora);
   const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7));
-  const [dados, itens, frase, usado, resumos] = await Promise.all([
+  const [dados, itens, frase, usado, resumos, blocos] = await Promise.all([
     consultasHoje(creator.id),
     carregarItens(creator.id, segunda, somarDias(segunda, 6)),
     fraseDoDia(creator.id, hoje),
     creator.papel === "mentora" ? Promise.resolve(0) : espacoUsado(),
     resumosDaCreator(creator.id),
+    trabalhoDoPeriodo(creator.id, segunda, somarDias(segunda, 6)),
   ]);
+  const horasSemana = Object.fromEntries(Object.entries(porDia(blocos, segunda, somarDias(segunda, 6))).map(([d, t]) => [d, t.total]));
   const podeEditar = creator.papel !== "mentora";
   const plano = await planejamentoDaCreator(creator.id, resumos, podeEditar);
   const produtos = montarProdutos(dados.produtos, dados.amostras, dados.sessoes, dados.videos);
@@ -63,6 +67,7 @@ async function Conteudo() {
         espacoCheio={usado > limiteEspacoBytes() * LIMIAR_AVISO}
         produtos={produtos}
         podeEditar={podeEditar}
+        horasSemana={horasSemana}
       />
       <Planejamento itens={plano.itens} produtos={plano.produtos} podeEditar={podeEditar} />
     </main>

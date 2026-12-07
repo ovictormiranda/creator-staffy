@@ -199,3 +199,8 @@
 .selo-amostra[data-tom="amarelo"] .selo-amostra-ponto { background: #e5b800; }
 .selo-amostra[data-estado="cumprido"] .selo-amostra-ponto, .selo-amostra[data-estado="cumprido_atraso"] .selo-amostra-ponto { background: var(--success); }
 .produto-amostra-form { display: grid; gap: var(--space-2); max-width: 360px; }
+/* 23: horas trabalhadas */
+.ag-trabalho { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper); }
+.ag-trabalho-total { font-size: 20px; line-height: 24px; }
+.ag-horas-dia { display: block; color: var(--muted); font-size: 11px; }
+.ag-feito { cursor: default; background: var(--fill-subtle); color: var(--ink); border: 1px dashed var(--line); }

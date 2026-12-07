@@ -7,6 +7,8 @@ import type { ItemJson } from "@/lib/agenda/json";
 import { FichaCompromisso, type NovoCompromisso } from "../../_componentes/FichaCompromisso";
 import { MESES } from "../../_componentes/rotulos";
 import { useAgora } from "../../_componentes/useAgora";
+import { porDia, somar, type Bloco } from "@/lib/trabalho/blocos";
+import { ResumoTrabalho } from "./Trabalho";
 import { VisaoDia } from "./VisaoDia";
 import { VisaoMes } from "./VisaoMes";
 import { VisaoSemana } from "./VisaoSemana";
@@ -26,6 +28,8 @@ interface Props {
   itens: ItemJson[];
   produtos: { id: string; nome: string }[];
   podeEditar: boolean;
+  /** 23: horas trabalhadas do período e o nome de cada produto. */
+  trabalho?: { blocos: Bloco[]; nomes: Record<string, string> };
 }
 
 export function AgendaVista(p: Props) {
@@ -40,6 +44,10 @@ export function AgendaVista(p: Props) {
   }, [visaoNoEndereco, diaAtual, router]);
   const [a, m, d] = p.dia.split("-").map(Number);
   const titulo = p.visao === "dia" ? `${d} de ${MESES[m - 1]}` : `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} de ${a}`;
+  const trabalho = p.trabalho ?? { blocos: [], nomes: {} };
+  const horas = porDia(trabalho.blocos, p.inicio, p.fim);
+  const diasDoPeriodo = p.visao === "dia" ? [p.dia] : p.visao === "mes" ? Object.keys(horas).filter((d) => d.startsWith(p.dia.slice(0, 7))) : Object.keys(horas);
+  const totalPeriodo = somar(diasDoPeriodo.map((d) => horas[d] ?? porDia(trabalho.blocos, d, d)[d]));
   const abrir = (i: ItemJson) => (i.origem === "compromisso" ? setFicha({ item: i }) : undefined);
   const criar = (dia: string, hora: string) => (p.podeEditar ? setFicha({ novo: { tipo: "treino", dia, hora } }) : undefined);
   return (
@@ -78,14 +86,15 @@ export function AgendaVista(p: Props) {
         <span><i className="ag-agora" />agora</span>
         <span><s>adiado ou cancelado</s></span>
       </div>
+      <ResumoTrabalho total={totalPeriodo} periodo={p.visao === "dia" ? "no dia" : p.visao === "semana" ? "na semana" : "no mês"} />
       {p.visao === "semana" ? (
         <div className="ag-rolagem">
-          <VisaoSemana segunda={p.inicio} itens={p.itens} agora={agora} aoAbrir={abrir} aoCriar={criar} />
+          <VisaoSemana segunda={p.inicio} itens={p.itens} agora={agora} aoAbrir={abrir} aoCriar={criar} horas={horas} />
         </div>
       ) : p.visao === "mes" ? (
-        <VisaoMes inicio={p.inicio} fim={p.fim} mes={p.dia.slice(0, 7)} itens={p.itens} agora={agora} aoAbrir={abrir} aoDia={(dia) => ir("dia", dia)} />
+        <VisaoMes inicio={p.inicio} fim={p.fim} mes={p.dia.slice(0, 7)} itens={p.itens} agora={agora} aoAbrir={abrir} aoDia={(dia) => ir("dia", dia)} horas={horas} />
       ) : (
-        <VisaoDia dia={p.dia} itens={p.itens} agora={agora} aoAbrir={abrir} aoCriar={criar} />
+        <VisaoDia dia={p.dia} itens={p.itens} agora={agora} aoAbrir={abrir} aoCriar={criar} blocos={trabalho.blocos} nomes={trabalho.nomes} />
       )}
       {ficha ? <FichaCompromisso key={ficha.item?.chave ?? "novo"} aberto item={ficha.item} novo={ficha.novo} produtos={p.produtos} agora={agora} aoFechar={() => setFicha(null)} podeEditar={p.podeEditar} /> : null}
     </>

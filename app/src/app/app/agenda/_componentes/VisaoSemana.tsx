@@ -2,7 +2,9 @@
 
 import type { ItemJson } from "@/lib/agenda/json";
 import { partesLocais, somarDias } from "@/lib/agenda/tempo";
+import type { TotalDia } from "@/lib/trabalho/blocos";
 import { classeTipo, hora, SEMANA_CURTA } from "../../_componentes/rotulos";
+import { HorasDoDia } from "./Trabalho";
 
 export const HORA_INICIO = 6;
 export const HORA_FIM = 24;
@@ -31,10 +33,11 @@ interface Props {
   agora: Date;
   aoAbrir(i: ItemJson): void;
   aoCriar(dia: string, hora: string): void;
+  horas?: Record<string, TotalDia>;
 }
 
 /** Semana em colunas por dia, com horas de 6h à meia-noite (estilo Google Agenda). */
-export function VisaoSemana({ segunda, itens, agora, aoAbrir, aoCriar }: Props) {
+export function VisaoSemana({ segunda, itens, agora, aoAbrir, aoCriar, horas: trabalhado = {} }: Props) {
   const dias = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i));
   const hoje = partesLocais(agora).dia;
   const horas = Array.from({ length: HORA_FIM - HORA_INICIO }, (_, i) => HORA_INICIO + i);
@@ -44,6 +47,7 @@ export function VisaoSemana({ segunda, itens, agora, aoAbrir, aoCriar }: Props) 
       {dias.map((d) => (
         <div key={d} className="ag-cab" aria-current={d === hoje ? "date" : undefined}>
           {SEMANA_CURTA[(dias.indexOf(d) + 1) % 7]} <b>{Number(d.slice(8))}</b>
+          <HorasDoDia dia={d} ms={trabalhado[d]?.total ?? 0} />
         </div>
       ))}
       <div className="ag-todo-dia-rotulo caption">dia todo</div>

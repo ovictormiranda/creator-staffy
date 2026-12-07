@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Card } from "@/design-system";
 import { exigirUsuario, minhasCreators } from "@/lib/auth/usuario";
@@ -45,6 +46,17 @@ async function Conteudo() {
       {gasto !== null ? <GastoIa usd={gasto} limite={limite} /> : null}
       <TestesDosAparelhos testes={testes} />
       {espaco ? <CardEspaco usadoBytes={espaco.usadoBytes} limiteBytes={espaco.limiteBytes} /> : null}
+      {atual ? (
+        <Card>
+          <h2 className="h3">Lixeira</h2>
+          <p className="body-sm" style={{ color: "var(--text-2)", margin: "var(--space-2) 0 var(--space-3)" }}>
+            Produtos e gravações excluídos ficam 30 dias aqui antes de sair de vez.
+          </p>
+          <Link href="/app/mais/lixeira" className="cs-btn cs-btn-secondary">
+            Abrir a lixeira
+          </Link>
+        </Card>
+      ) : null}
       <Avisos />
       {atual ? <LinkAgenda tokenInicial={token} /> : null}
       <Card>

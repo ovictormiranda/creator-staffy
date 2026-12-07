@@ -10,10 +10,12 @@ import { LIMIAR_AVISO } from "@/lib/espaco/medir";
 import { contadoresDoEstudio, emPreparo, montarProdutos } from "@/lib/estudio/hoje";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { fraseDoDia } from "@/lib/frase/servidor";
+import { planejamentoDaCreator } from "@/lib/planejamento/servidor";
 import { resumosDaCreator } from "@/lib/produtos/consultas";
 import { FraseDoDia } from "./_componentes/FraseDoDia";
 import { CuradoriaEstudio } from "./_componentes/CuradoriaEstudio";
 import { HojeCliente } from "./_componentes/HojeCliente";
+import { Planejamento } from "./_componentes/Planejamento";
 import { diaPorExtenso } from "./_componentes/rotulos";
 
 export const metadata: Metadata = { title: "Estúdio", robots: { index: false, follow: false } };
@@ -41,6 +43,8 @@ async function Conteudo() {
     creator.papel === "mentora" ? Promise.resolve(0) : espacoUsado(),
     resumosDaCreator(creator.id),
   ]);
+  const podeEditar = creator.papel !== "mentora";
+  const plano = await planejamentoDaCreator(creator.id, resumos, podeEditar);
   const produtos = montarProdutos(dados.produtos, dados.amostras, dados.sessoes, dados.videos);
   const sessaoProduto = new Map(dados.sessoes.map((s) => [s.id, s.produtoId]));
   const capasPorProduto: Record<string, string[]> = {};
@@ -72,6 +76,7 @@ async function Conteudo() {
         podeEditar={creator.papel !== "mentora"}
         emPreparo={emPreparo(dados.sessoes)}
       />
+      <Planejamento itens={plano.itens} produtos={plano.produtos} podeEditar={podeEditar} />
       <CuradoriaEstudio resumos={resumos} nomes={nomes} podeEditar={creator.papel !== "mentora"} />
     </main>
   );

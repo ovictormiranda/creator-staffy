@@ -15,6 +15,9 @@ function deps(o: { papel?: string; produto?: boolean } = {}): DepsAmostra {
     creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
     produto: vi.fn(async (id: string) => (id === P && o.produto !== false ? { id: P } : null)),
     definir: vi.fn(async () => {}),
+    nova: vi.fn(async () => "aa"),
+    mudar: vi.fn(async () => true),
+    remover: vi.fn(async () => true),
     entregar: vi.fn(async () => {}),
     desfazer: vi.fn(async () => true),
     hoje: () => "2026-12-18",
@@ -49,7 +52,7 @@ describe("POST /api/produtos/amostra", () => {
     const d = deps();
     const r = await tratarAmostra(pedido({ acao: "entregar", produtoId: P, tipo: "live", feitoEm: "2026-12-18" }), d);
     expect(r.status).toBe(200);
-    expect(d.entregar).toHaveBeenCalledWith(C, P, "live", "2026-12-18");
+    expect(d.entregar).toHaveBeenCalledWith(C, P, "live", "2026-12-18", null);
   });
   it("entrega no futuro é recusada", async () => {
     const r = await tratarAmostra(pedido({ acao: "entregar", produtoId: P, tipo: "video", feitoEm: "2026-12-25" }), deps());
@@ -77,5 +80,29 @@ describe("POST /api/produtos/amostra", () => {
   it("corpo inválido = 400", async () => {
     expect((await tratarAmostra(pedido({ acao: "definir", produtoId: "x", controle: "prazo" }), deps())).status).toBe(400);
     expect((await tratarAmostra(pedido({ acao: "entregar", produtoId: P, tipo: "story", feitoEm: "2026-12-18" }), deps())).status).toBe(400);
+  });
+  describe("24: várias amostras por produto", () => {
+    const A = "88888888-8888-4888-8888-888888888888";
+    it("nova amostra (pedi ou recebi) devolve o id", async () => {
+      const d = deps();
+      const r = await tratarAmostra(pedido({ acao: "nova", produtoId: P, controle: "aguardando" }), d);
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual({ ok: true, id: "aa" });
+      expect(d.nova).toHaveBeenCalledWith(P, "aguardando", null);
+      expect((await tratarAmostra(pedido({ acao: "nova", produtoId: P, controle: "antigo" }), deps())).status).toBe(400);
+      expect((await tratarAmostra(pedido({ acao: "nova", produtoId: P, controle: "prazo" }), deps())).status).toBe(400);
+    });
+    it("mudar e remover mexem numa amostra", async () => {
+      const d = deps();
+      expect((await tratarAmostra(pedido({ acao: "mudar", amostraId: A, controle: "prazo", recebidoEm: "2026-12-10" }), d)).status).toBe(200);
+      expect(d.mudar).toHaveBeenCalledWith(A, "prazo", "2026-12-10");
+      expect((await tratarAmostra(pedido({ acao: "remover", amostraId: A }), d)).status).toBe(200);
+      expect(d.remover).toHaveBeenCalledWith(A);
+    });
+    it("entregar numa amostra específica", async () => {
+      const d = deps();
+      await tratarAmostra(pedido({ acao: "entregar", produtoId: P, amostraId: A, tipo: "live", feitoEm: "2026-12-12" }), d);
+      expect(d.entregar).toHaveBeenCalledWith(C, P, "live", "2026-12-12", A);
+    });
   });
 });

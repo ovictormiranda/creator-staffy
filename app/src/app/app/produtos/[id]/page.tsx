@@ -6,7 +6,7 @@ import { acervoDaCreator } from "@/lib/acervo/consultas";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { roteiroAtual } from "@/lib/preparacao/consultas";
 import { hojeLocal } from "@/lib/agenda/tempo";
-import { situacaoAmostra } from "@/lib/produtos/amostras";
+import { situacoesDoProduto } from "@/lib/produtos/amostras";
 import { consultasAmostras, consultasProdutos } from "@/lib/produtos/consultas";
 import { paginaDoProduto } from "@/lib/produtos/pagina";
 import { PaginaProduto } from "./_componentes/PaginaProduto";
@@ -47,9 +47,8 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
     agora: new Date(),
   });
   const hoje = hojeLocal();
-  const base = am.amostras.find((a) => a.produtoId === id) ?? null;
-  const entregas = am.entregas[id] ?? [];
-  const amostra = { produtoId: id, controle: base?.controle ?? ("antigo" as const), recebidoEm: base?.recebidoEm ?? null, situacao: situacaoAmostra(base, entregas, hoje), entregas, hoje };
+  // 24: todas as amostras do produto, cada uma com o seu prazo (antigo não é amostra)
+  const amostra = { produtoId: id, hoje, amostras: situacoesDoProduto(am.amostras.filter((a) => a.produtoId === id && a.controle !== "antigo"), am.entregas[id] ?? [], hoje) };
   return (
     <main className="app-pagina">
       <PaginaProduto

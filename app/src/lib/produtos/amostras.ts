@@ -5,6 +5,8 @@ import { hojeLocal, somarDias } from "@/lib/agenda/tempo";
 export const PRAZO_PADRAO = 14;
 export type Controle = "prazo" | "aguardando" | "antigo";
 export interface AmostraBase {
+  /** 24: cada amostra tem o seu id (um produto pode ter várias). */
+  id?: string;
   produtoId: string;
   controle: Controle;
   recebidoEm: string | null;
@@ -15,6 +17,8 @@ export interface Entrega {
   tipo: "video" | "live";
   feitoEm: string;
   origem: "manual" | "app";
+  /** 24: entrega marcada numa amostra específica; sem ligação (e vídeo do app) vai para a mais antiga em aberto. */
+  amostraId?: string | null;
 }
 export type EstadoAmostra = "vencido" | "contando" | "aguardando" | "cumprido" | "cumprido_atraso" | "antigo";
 export interface SituacaoAmostra {
@@ -106,13 +110,13 @@ export function ordemAmostras(xs: { situacao: SituacaoAmostra; nome: string }[])
 /** Entregas por produto: as marcadas à mão e os vídeos marcados como postados no app (sessão do produto), no dia
  * de Brasília em que foram postados. */
 export function entregasPorProduto(
-  manuais: { id: string; produtoId: string; tipo: "video" | "live"; feitoEm: string }[],
+  manuais: { id: string; produtoId: string; tipo: "video" | "live"; feitoEm: string; amostraId?: string | null }[],
   sessoes: { id: string; produtoId: string | null }[],
   postados: { id: string; sessaoId: string; postadoEm: string }[],
 ): Record<string, Entrega[]> {
   const out: Record<string, Entrega[]> = {};
   const add = (p: string, x: Entrega) => (out[p] ??= []).push(x);
-  for (const m of manuais) add(m.produtoId, { id: m.id, tipo: m.tipo, feitoEm: m.feitoEm, origem: "manual" });
+  for (const m of manuais) add(m.produtoId, { id: m.id, tipo: m.tipo, feitoEm: m.feitoEm, origem: "manual", ...(m.amostraId ? { amostraId: m.amostraId } : {}) });
   const produtoDa = new Map(sessoes.map((s) => [s.id, s.produtoId]));
   for (const v of postados) {
     const p = produtoDa.get(v.sessaoId);
@@ -120,4 +124,52 @@ export function entregasPorProduto(
   }
   for (const xs of Object.values(out)) xs.sort((a, b) => a.feitoEm.localeCompare(b.feitoEm) || a.id.localeCompare(b.id));
   return out;
+}
+
+export interface AmostraComSituacao {
+  amostra: AmostraBase & { id: string };
+  situacao: SituacaoAmostra;
+  /** As entregas que contaram para esta amostra. */
+  entregas: Entrega[];
+}
+
+/**
+ * 24: situação de cada amostra de um produto. A entrega ligada vai para a sua amostra; a sem ligação (e o vídeo
+ * postado pelo app) vai, em ordem de data, para a amostra recebida mais antiga ainda sem entrega, recebida até o dia.
+ * Ordem: recebidas pela data de recebimento, depois as aguardando.
+ */
+export function situacoesDoProduto(amostras: (AmostraBase & { id: string })[], entregas: Entrega[], hoje: string): AmostraComSituacao[] {
+  const ordem = [...amostras].sort((a, b) => {
+    const ra = a.controle === "prazo" && a.recebidoEm ? a.recebidoEm : "9999";
+    const rb = b.controle === "prazo" && b.recebidoEm ? b.recebidoEm : "9999";
+    return ra.localeCompare(rb) || a.id.localeCompare(b.id);
+  });
+  const deCada = new Map<string, Entrega[]>(ordem.map((a) => [a.id, []]));
+  for (const e of entregas) if (e.amostraId && deCada.has(e.amostraId)) deCada.get(e.amostraId)!.push(e);
+  const cumprida = (a: AmostraBase & { id: string }) => deCada.get(a.id)!.some((e) => !!a.recebidoEm && e.feitoEm >= a.recebidoEm);
+  const soltas = entregas.filter((e) => !e.amostraId || !deCada.has(e.amostraId)).sort((x, y) => x.feitoEm.localeCompare(y.feitoEm) || x.id.localeCompare(y.id));
+  for (const e of soltas) {
+    const alvo = ordem.find((a) => a.controle === "prazo" && a.recebidoEm && a.recebidoEm <= e.feitoEm && !cumprida(a));
+    if (alvo) deCada.get(alvo.id)!.push(e);
+  }
+  return ordem.map((a) => {
+    const es = deCada.get(a.id)!.sort((x, y) => x.feitoEm.localeCompare(y.feitoEm));
+    return { amostra: a, situacao: situacaoAmostra(a, es, hoje), entregas: es };
+  });
+}
+
+/** A amostra que representa o produto nas listas: a mais urgente (mesma ordem do filtro Amostras). */
+export function principal(xs: AmostraComSituacao[]): AmostraComSituacao | null {
+  if (!xs.length) return null;
+  return xs[ordemAmostras(xs.map((x) => ({ situacao: x.situacao, nome: x.amostra.id })))[0]];
+}
+
+/** Em aberto = ainda precisa de vídeo ou live (vencida, contando ou aguardando chegar). */
+export const emAberto = (s: SituacaoAmostra) => s.estado === "vencido" || s.estado === "contando" || s.estado === "aguardando";
+
+/** 24: situação de todas as amostras da creator, por produto. */
+export function situacoesPorProduto(amostras: (AmostraBase & { id: string })[], entregas: Record<string, Entrega[]>, hoje: string): Record<string, AmostraComSituacao[]> {
+  const porProduto: Record<string, (AmostraBase & { id: string })[]> = {};
+  for (const a of amostras) (porProduto[a.produtoId] ??= []).push(a);
+  return Object.fromEntries(Object.entries(porProduto).map(([p, xs]) => [p, situacoesDoProduto(xs, entregas[p] ?? [], hoje)]));
 }

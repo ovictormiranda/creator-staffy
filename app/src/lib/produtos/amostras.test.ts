@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hojeLocal } from "@/lib/agenda/tempo";
-import { entregasPorProduto, ordemAmostras, situacaoAmostra, type AmostraBase, type Entrega } from "./amostras";
+import { entregasPorProduto, ordemAmostras, situacaoAmostra, type AmostraBase, type Entrega, principal, situacoesDoProduto } from "./amostras";
 
 const a = (x: Partial<AmostraBase> = {}): AmostraBase => ({ produtoId: "p1", controle: "prazo", recebidoEm: "2026-12-06", prazoDias: 14, ...x });
 const e = (feitoEm: string, tipo: Entrega["tipo"] = "video", origem: Entrega["origem"] = "manual", id = feitoEm): Entrega => ({ id, tipo, feitoEm, origem });
@@ -84,5 +84,27 @@ describe("entregasPorProduto", () => {
         { id: "v1", tipo: "video", feitoEm: "2026-12-11", origem: "app" },
       ],
     });
+  });
+});
+
+describe("situacoesDoProduto (24: várias amostras por produto)", () => {
+  const A = (id: string, recebidoEm: string | null, controle: "prazo" | "aguardando" = "prazo") => ({ id, produtoId: "p", controle, recebidoEm, prazoDias: 14 });
+  const E = (id: string, feitoEm: string, amostraId: string | null = null, origem: "manual" | "app" = "manual") => ({ id, tipo: "video" as const, feitoEm, origem, amostraId });
+  it("entrega ligada vai para a sua amostra; a sem ligação vai para a recebida mais antiga ainda aberta", () => {
+    const r = situacoesDoProduto([A("a2", "2026-12-03"), A("a1", "2026-12-01"), A("a3", null, "aguardando")], [E("e1", "2026-12-04", "a2"), E("e2", "2026-12-05", null, "app")], "2026-12-06");
+    expect(r.map((x) => [x.amostra.id, x.situacao.estado])).toEqual([["a1", "cumprido"], ["a2", "cumprido"], ["a3", "aguardando"]]);
+  });
+  it("vídeo do app só conta uma vez", () => {
+    const r = situacoesDoProduto([A("a1", "2026-12-01"), A("a2", "2026-12-02")], [E("e1", "2026-12-05", null, "app")], "2026-12-06");
+    expect(r.map((x) => x.situacao.estado)).toEqual(["cumprido", "contando"]);
+  });
+  it("entrega antes do recebimento não serve para aquela amostra", () => {
+    const r = situacoesDoProduto([A("a1", "2026-12-05")], [E("e1", "2026-12-02")], "2026-12-06");
+    expect(r[0].situacao.estado).toBe("contando");
+  });
+  it("principal: a mais urgente em aberto", () => {
+    const r = situacoesDoProduto([A("a1", "2026-11-10"), A("a2", "2026-12-05")], [], "2026-12-06");
+    expect(principal(r)?.amostra.id).toBe("a1");
+    expect(principal([])).toBeNull();
   });
 });

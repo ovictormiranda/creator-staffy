@@ -7,9 +7,10 @@ import type { PaginaProduto as Dados } from "@/lib/produtos/pagina";
 import { EditarProduto } from "./EditarProduto";
 import { FaixaEtapa } from "./FaixaEtapa";
 import { FotosProduto } from "./FotosProduto";
+import { principal } from "@/lib/produtos/amostras";
 import { SeloAmostra } from "../../_componentes/SeloAmostra";
 import { useExclusao } from "../../../_componentes/useExclusao";
-import { SecaoAmostra, type DadosAmostra } from "./SecaoAmostra";
+import { SecaoAmostra, type DadosAmostras } from "./SecaoAmostra";
 import { SecaoBrutosEdicoes } from "./SecaoBrutosEdicoes";
 import { SecaoCuradoria } from "./SecaoCuradoria";
 import "./produto.css";
@@ -21,7 +22,7 @@ interface Props {
   /** 11: fotos que não subiram no cadastro (vem do endereço) */
   fotosFalharam: number;
   /** 16: prazo da amostra (opcional para quem chama sem ela). */
-  amostra?: DadosAmostra;
+  amostra?: DadosAmostras;
 }
 
 /** Tudo de um produto num lugar só: marcas, etapa, placar, curadoria, brutos, edições e textos. */
@@ -47,7 +48,10 @@ export function PaginaProduto({ produto, pagina, podeEditar, fotosFalharam, amos
             {[c.nicho, `desde ${c.desde}`].filter(Boolean).join(" · ")}
           </p>
           <div className="produto-marcas">
-            {amostra && (amostra.situacao.estado === "contando" || amostra.situacao.estado === "vencido") ? <SeloAmostra situacao={amostra.situacao} /> : null}
+            {(() => {
+              const x = amostra ? principal(amostra.amostras) : null;
+              return x && (x.situacao.estado === "contando" || x.situacao.estado === "vencido") ? <SeloAmostra situacao={x.situacao} /> : null;
+            })()}
             {pagina.marcas.gravado ? (
               <Chip tone="outline">Gravado</Chip>
             ) : null}

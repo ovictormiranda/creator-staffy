@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { creatorAtual } from "@/lib/estudio/servidor";
 import { hojeLocal } from "@/lib/agenda/tempo";
-import { situacaoAmostra } from "@/lib/produtos/amostras";
+import { principal, situacoesPorProduto } from "@/lib/produtos/amostras";
 import { consultasAmostras, consultasProdutos } from "@/lib/produtos/consultas";
 import { montarLista } from "@/lib/produtos/lista";
 import { ProdutosCliente } from "./_componentes/ProdutosCliente";
@@ -26,8 +26,12 @@ async function Conteudo() {
     );
   const [d, am] = await Promise.all([consultasProdutos(creator.id), consultasAmostras(creator.id)]);
   const hoje = hojeLocal();
+  // 24: com várias amostras, o produto mostra a mais urgente
   const situacoes = Object.fromEntries(
-    am.amostras.map((a) => [a.produtoId, situacaoAmostra(a, am.entregas[a.produtoId] ?? [], hoje)]),
+    Object.entries(situacoesPorProduto(am.amostras, am.entregas, hoje)).flatMap(([p, xs]) => {
+      const x = principal(xs);
+      return x ? [[p, x.situacao]] : [];
+    }),
   );
   return (
     <main className="app-pagina">

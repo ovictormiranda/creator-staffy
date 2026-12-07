@@ -9,7 +9,12 @@ export interface DepsAmostra {
   /** Produto lido com o RLS. */
   produto(id: string): Promise<{ id: string } | null>;
   definir(produtoId: string, controle: "prazo" | "aguardando" | "antigo", recebidoEm: string | null): Promise<void>;
-  entregar(creatorId: string, produtoId: string, tipo: "video" | "live", feitoEm: string): Promise<void>;
+  entregar(creatorId: string, produtoId: string, tipo: "video" | "live", feitoEm: string, amostraId?: string | null): Promise<void>;
+  /** 24: amostra nova do produto; devolve o id. */
+  nova(produtoId: string, controle: "prazo" | "aguardando", recebidoEm: string | null): Promise<string>;
+  /** false = não achou (ou sem permissão). */
+  mudar(amostraId: string, controle: "prazo" | "aguardando", recebidoEm: string | null): Promise<boolean>;
+  remover(amostraId: string): Promise<boolean>;
   /** false quando a entrega não existe (ou já foi desfeita). */
   desfazer(entregaId: string): Promise<boolean>;
   /** Dia de hoje em Brasília (AAAA-MM-DD). */
@@ -20,7 +25,10 @@ export interface DepsAmostra {
 const dia = z.iso.date();
 const corpo = z.discriminatedUnion("acao", [
   z.object({ acao: z.literal("definir"), produtoId: z.uuid(), controle: z.enum(["prazo", "aguardando", "antigo"]), recebidoEm: dia.optional() }),
-  z.object({ acao: z.literal("entregar"), produtoId: z.uuid(), tipo: z.enum(["video", "live"]), feitoEm: dia }),
+  z.object({ acao: z.literal("entregar"), produtoId: z.uuid(), amostraId: z.uuid().optional(), tipo: z.enum(["video", "live"]), feitoEm: dia }),
+  z.object({ acao: z.literal("nova"), produtoId: z.uuid(), controle: z.enum(["prazo", "aguardando"]), recebidoEm: dia.optional() }),
+  z.object({ acao: z.literal("mudar"), amostraId: z.uuid(), controle: z.enum(["prazo", "aguardando"]), recebidoEm: dia.optional() }),
+  z.object({ acao: z.literal("remover"), amostraId: z.uuid() }),
   z.object({ acao: z.literal("desfazer"), entregaId: z.uuid() }),
 ]);
 
@@ -39,7 +47,20 @@ export async function tratarAmostra(req: Request, deps: DepsAmostra): Promise<Re
       deps.log.info({ evento: "amostra_desfeita" });
       return json(200, { ok: true });
     }
+    if (d.acao === "mudar" || d.acao === "remover") {
+      if (d.acao === "mudar" && d.controle === "prazo" && (!d.recebidoEm || d.recebidoEm > hoje)) return json(400, { erro: "data_invalida" });
+      const ok = d.acao === "mudar" ? await deps.mudar(d.amostraId, d.controle, d.controle === "prazo" ? d.recebidoEm! : null) : await deps.remover(d.amostraId);
+      if (!ok) return json(404, { erro: "nao_encontrado" });
+      deps.log.info({ evento: `amostra_${d.acao}` });
+      return json(200, { ok: true });
+    }
     if (!(await deps.produto(d.produtoId))) return json(404, { erro: "nao_encontrado" });
+    if (d.acao === "nova") {
+      if (d.controle === "prazo" && (!d.recebidoEm || d.recebidoEm > hoje)) return json(400, { erro: "data_invalida" });
+      const id = await deps.nova(d.produtoId, d.controle, d.controle === "prazo" ? d.recebidoEm! : null);
+      deps.log.info({ evento: "amostra_nova", controle: d.controle });
+      return json(200, { ok: true, id });
+    }
     if (d.acao === "definir") {
       if (d.controle === "prazo" && (!d.recebidoEm || d.recebidoEm > hoje)) return json(400, { erro: "data_invalida" });
       await deps.definir(d.produtoId, d.controle, d.controle === "prazo" ? d.recebidoEm! : null);
@@ -47,7 +68,7 @@ export async function tratarAmostra(req: Request, deps: DepsAmostra): Promise<Re
       return json(200, { ok: true });
     }
     if (d.feitoEm > hoje) return json(400, { erro: "data_invalida" });
-    await deps.entregar(creator.id, d.produtoId, d.tipo, d.feitoEm);
+    await deps.entregar(creator.id, d.produtoId, d.tipo, d.feitoEm, d.amostraId ?? null);
     deps.log.info({ evento: "amostra_entregue", tipo: d.tipo });
     return json(200, { ok: true });
   } catch (e) {

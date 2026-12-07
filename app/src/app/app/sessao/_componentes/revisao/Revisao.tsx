@@ -209,7 +209,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
   }
 
   const n = contagens(videos);
-  const resumo = `${n.aprovados}/${videos.length} aprovados${n.reprovados ? ` · ${plural(n.reprovados, "reprovado", "reprovados")}` : ""}`;
+  const resumo = `Total ${videos.length} · Aprovados ${n.aprovados} · Reprovados ${n.reprovados} · Postados ${n.postados}`;
 
   if (st === "gravado") {
     return (

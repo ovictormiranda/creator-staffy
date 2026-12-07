@@ -56,7 +56,7 @@ it("contagens, copiar legenda e texto atual", () => {
     { id: "2", status: "reprovado", textos: {} },
     { id: "3", status: "pendente", textos: {} },
   ];
-  expect(contagens(vs)).toEqual({ aprovados: 1, reprovados: 1, pendentes: 1 });
+  expect(contagens(vs)).toEqual({ aprovados: 1, reprovados: 1, pendentes: 1, postados: 0 });
   expect(copiarLegenda(vs[0])).toBe("Leg\n\n#a #b");
   expect(atual(undefined)).toBe("");
 });

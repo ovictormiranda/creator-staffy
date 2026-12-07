@@ -11,6 +11,8 @@ export interface VideoDaSessao extends VideoRev {
   duracaoS: number | null;
   temArquivo: boolean;
   temCapa: boolean;
+  /** 19: quando ela marcou que postou (null = ainda não). */
+  postadoEm?: string | null;
 }
 
 const STATUS = new Set(["pendente", "aprovado", "reprovado"]);
@@ -35,7 +37,7 @@ export async function videosDaSessao(
   const [{ data }, { data: jobs }] = await Promise.all([
     sb
       .from("videos")
-      .select("id, job_id, n, nome, status, motivo, fala, duracao_s, textos, r2_key, capa_r2_key, arquivo_apagado_em")
+      .select("id, job_id, n, nome, status, motivo, fala, duracao_s, textos, r2_key, capa_r2_key, arquivo_apagado_em, postado_em")
       .eq("sessao_id", sessaoId)
       .is("deleted_at", null)
       .is("na_lixeira_em", null)
@@ -63,6 +65,7 @@ export async function videosDaSessao(
       textos: textosDe(v.textos),
       temArquivo: !!v.r2_key && !v.arquivo_apagado_em,
       temCapa: !!v.capa_r2_key && !v.arquivo_apagado_em,
+      postadoEm: v.postado_em ?? null,
     }));
   return { videos, edicoes: r.edicoes, atual: r.atual, paradas: r.paradas };
 }

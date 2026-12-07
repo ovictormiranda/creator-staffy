@@ -156,7 +156,7 @@ describe("Revisao", () => {
     await u.click(screen.getByRole("button", { name: "Concluir revisão" }));
     expect(cliente.concluirRevisao).toHaveBeenCalledWith("s1");
     expect(recarregar).toHaveBeenCalled();
-    expect(screen.getByText("1/2 aprovados · 1 reprovado")).toBeInTheDocument();
+    expect(screen.getByText("Total 2 · Aprovados 1 · Reprovados 1 · Postados 0")).toBeInTheDocument();
   });
 
   it("cronômetro desconta as pausas e pausa ao sair da tela", async () => {
@@ -235,6 +235,26 @@ describe("Revisao", () => {
     montar();
     expect(screen.getByRole("button", { name: "Concluir revisão" })).toHaveClass("cs-btn-secondary");
     expect(screen.getByRole("button", { name: "Aprovar" })).toHaveClass("cs-btn-primary");
+  });
+
+  it("19: placar com total, aprovados, reprovados e postados", () => {
+    montar("validando", [video(1, { status: "aprovado", postadoEm: "2026-12-05T12:00:00-03:00" }), video(2, { status: "aprovado" }), video(3)]);
+    expect(screen.getByText("Total 3 · Aprovados 2 · Reprovados 0 · Postados 1")).toBeInTheDocument();
+  });
+  it("19: bolinhas quebram linha (sem fileira rolável)", () => {
+    montar();
+    const nav = screen.getByRole("navigation", { name: "Vídeos da sessão" });
+    expect(nav).toHaveClass("rev-bolinhas-grade");
+    expect(nav).not.toHaveAttribute("data-rolavel");
+  });
+  it("19: aprovado sem postar é lilás e postado é verde com ✓", () => {
+    montar("validando", [video(1), video(2, { status: "aprovado" }), video(3, { status: "aprovado", postadoEm: "2026-12-05T12:00:00-03:00" })]);
+    const nav = screen.getByRole("navigation", { name: "Vídeos da sessão" });
+    const b2 = within(nav).getByRole("button", { name: "Vídeo 2, aprovado, falta postar" });
+    const b3 = within(nav).getByRole("button", { name: "Vídeo 3, postado" });
+    expect(b2).toHaveClass("rev-aprovado");
+    expect(b3).toHaveClass("rev-postado");
+    expect(b3.querySelector("[aria-hidden='true']")).not.toBeNull();
   });
 
   it("bloco Postar com salvar e copiar", () => {

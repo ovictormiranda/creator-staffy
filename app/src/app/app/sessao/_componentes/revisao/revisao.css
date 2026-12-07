@@ -2,11 +2,14 @@
 .rev { display: grid; gap: 14px; }
 .rev-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
 .rev-topo .prep-cronometro { margin-left: auto; }
-.rev-bolinhas { display: flex; gap: 6px; overflow-x: auto; padding: 3px; scrollbar-width: none; scroll-padding-inline: 24px; }
-.rev-bolinhas::-webkit-scrollbar { display: none; }
+.rev-bolinhas { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px; }
 .rev-bolinha { flex: none; min-width: 44px; min-height: 44px; border-radius: 99px; border: 1px solid var(--line, #d9d7e6); background: var(--paper, #fff); font-weight: 600; font-size: 13px; line-height: 1; font-family: inherit; }
 .rev-bolinha[aria-current="true"] { outline: 2px solid var(--ink, #0c0a26); outline-offset: 1px; }
-.rev-bolinha.rev-aprovado { background: #d8ff3d; border-color: #b6db1f; }
+/* 19: aprovado e falta postar = lilás; postado = verde com ✓ (o verde é "terminei esse") */
+.rev-bolinha { position: relative; }
+.rev-bolinha.rev-aprovado { background: var(--violet-300); border-color: var(--violet-500); }
+.rev-bolinha.rev-postado { background: var(--acid); border-color: var(--acid); color: var(--on-acid); }
+.rev-bolinha-ok { position: absolute; right: -2px; top: -2px; width: 14px; height: 14px; border-radius: 99px; background: var(--ink); color: var(--acid); padding: 1px; }
 .rev-bolinha.rev-reprovado { background: #ffe1df; border-color: #ff8a80; }
 .rev-video { display: grid; gap: 14px; }
 @media (min-width: 900px) { .rev-video { grid-template-columns: minmax(260px, 360px) 1fr; align-items: start; } }

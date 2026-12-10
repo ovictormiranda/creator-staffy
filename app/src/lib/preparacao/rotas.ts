@@ -99,7 +99,7 @@ const esquemas = {
     eventos: z
       .array(
         z.object({
-          tipo: z.enum(["editar", "trocar", "ia", "plano", "formato_gancho"]),
+          tipo: z.enum(["editar", "trocar", "ia", "plano", "formato_gancho", "conferencia_aceita", "conferencia_recusada"]),
           alvo_tipo: z.string().max(60),
           alvo_id: z.string().max(120),
           antes: z.unknown().optional(),

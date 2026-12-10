@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { curadoriaExemplo, mundoProtipo, roteiroExemplo } from "./__dourado__/fixtures";
 import { aplicar, tempoGravacao, tempoPreparo, type Acao } from "./acoes";
 import type { Sessao } from "./tipos";
+import { assinatura } from "@/lib/conferencia/conferencia";
 
 const prototipo = createRequire(import.meta.url)("./__dourado__/prototipo.cjs");
 const ctx = { roteiro: roteiroExemplo(), curadoria: curadoriaExemplo() };
@@ -238,5 +239,50 @@ describe("gravação (igual ao protótipo)", () => {
     const r = aplicar(limpa(u) as Sessao, { t: "cena", i: 1, texto: "já com a peça, gira" }, ctx);
     expect(r.sessao.beats?.[1].o_que).toBe("já com a peça, gira");
     expect(r.eventos).toEqual([{ tipo: "editar", alvo_tipo: "sessao.beats", alvo_id: "u1#1", antes: "com a peça", depois: "já com a peça, gira" }]);
+  });
+});
+
+describe("conferência (26)", () => {
+  const sessaoBase = () => ({ ...inicio().s, ganchos: [{ hist: [{ texto: "G velho" }], i: 0 }], ctas: [{ hist: [{ texto: "C velho" }], i: 0 }], modulos: [{ texto: "M0", obrig: false }], mod_sel: [0] }) as Sessao;
+  const conf = (s: Sessao) => ({
+    nota: 6, justificativa: "j", criterios: [], variedade: null, problemas: [], em: 1, assinatura: "x", parcial: false,
+    marcas: [{ kind: "ganchos" as const, k: 0, papel: "abre", exige: "teste" }, { kind: "modulos" as const, k: 0, papel: "prova", exige: null }],
+    sugestoes: [
+      { id: "a", kind: "ganchos" as const, k: 0, atual: "G velho", texto: "G novo", porque: "p", ganho: true, estado: "aberta" as const },
+      { id: "b", kind: "modulos" as const, k: null, atual: "", texto: "M novo", porque: "p", ganho: false, estado: "aberta" as const },
+      { id: "c", kind: "ctas" as const, k: 0, atual: "C velho", texto: "C novo", porque: "p", ganho: false, estado: "aberta" as const },
+    ],
+    ...(s ? {} : {}),
+  });
+  it("guarda a conferência e as marcas de papel nos itens", () => {
+    const s0 = sessaoBase();
+    const { sessao } = aplicar(s0, { t: "conferencia", dados: conf(s0) }, ctx);
+    expect(sessao.conferencia).toMatchObject({ nota: 6 });
+    expect(sessao.ganchos[0].hist[0]).toMatchObject({ papel: "abre", exige: "teste" });
+    expect(sessao.modulos[0]).toMatchObject({ papel: "prova" });
+  });
+  it("aceitar vira a versão atual (Anterior volta), módulo novo entra escolhido; recusar só registra; nada muda duas vezes", () => {
+    let s = aplicar(sessaoBase(), { t: "conferencia", dados: conf(sessaoBase()) }, ctx).sessao;
+    let r = aplicar(s, { t: "sugestao", id: "a", aceitar: true }, ctx);
+    s = r.sessao;
+    expect(s.ganchos[0].hist.map((h) => h.texto)).toEqual(["G velho", "G novo"]);
+    expect(s.ganchos[0].i).toBe(1);
+    expect(r.eventos).toEqual([expect.objectContaining({ tipo: "conferencia_aceita", antes: "G velho", depois: "G novo" })]);
+    r = aplicar(s, { t: "sugestao", id: "b", aceitar: true }, ctx);
+    s = r.sessao;
+    expect(s.modulos.map((m) => m.texto)).toEqual(["M0", "M novo"]);
+    expect(s.mod_sel).toEqual([0, 1]);
+    r = aplicar(s, { t: "sugestao", id: "c", aceitar: false }, ctx);
+    s = r.sessao;
+    expect(s.ctas[0].hist).toHaveLength(1);
+    expect(r.eventos).toEqual([expect.objectContaining({ tipo: "conferencia_recusada", antes: "C velho", depois: "C novo" })]);
+    expect((s.conferencia as { sugestoes: { estado: string }[] }).sugestoes.map((x) => x.estado)).toEqual(["aceita", "aceita", "recusada"]);
+    expect(aplicar(s, { t: "sugestao", id: "a", aceitar: true }, ctx).eventos).toEqual([]);
+  });
+  it("aceitar mantém a conferência em dia (as mudanças vieram dela)", () => {
+    const s0 = sessaoBase();
+    let s = aplicar(s0, { t: "conferencia", dados: { ...conf(s0), assinatura: assinatura(s0) } }, ctx).sessao;
+    s = aplicar(s, { t: "sugestao", id: "a", aceitar: true }, ctx).sessao;
+    expect((s.conferencia as { assinatura: string }).assinatura).toBe(assinatura(s));
   });
 });

@@ -3,6 +3,7 @@
 // cada ação devolve a sessão nova, os eventos do DNA e, se for o caso, um aviso para a tela.
 import { CORPO, NM_MAX, atual, corpoDe, ngDe, nvidDe, validarFinal } from "./regras";
 import type { Corpo, Curadoria, ItemGancho, ItemTexto, Kind, Modulo, RoteiroProduto, Sessao } from "./tipos";
+import { assinatura, type Conferencia } from "@/lib/conferencia/conferencia";
 
 export type Acao =
   | { t: "anterior" | "trocar"; kind: Kind; k: number }
@@ -15,10 +16,13 @@ export type Acao =
   | { t: "finalizar" | "ajustar" | "pausar" | "retomar"; agora: number }
   | { t: "gravar" | "voltarPrep" | "terminei" | "aindaGravando"; agora: number }
   | { t: "feito"; k: string; v: boolean }
-  | { t: "cena"; i: number; texto: string };
+  | { t: "cena"; i: number; texto: string }
+  // 26: conferência do roteiro — guardar o resultado e aceitar/recusar uma sugestão
+  | { t: "conferencia"; dados: Conferencia }
+  | { t: "sugestao"; id: string; aceitar: boolean };
 
 export interface EventoNovo {
-  tipo: "editar" | "trocar" | "ia" | "plano" | "formato_gancho";
+  tipo: "editar" | "trocar" | "ia" | "plano" | "formato_gancho" | "conferencia_aceita" | "conferencia_recusada";
   alvo_tipo: string;
   alvo_id: string;
   antes: unknown;
@@ -184,6 +188,57 @@ export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
       sl.hist = sl.hist.slice(0, sl.i + 1);
       sl.hist.push(it);
       sl.i = sl.hist.length - 1;
+      break;
+    }
+    case "conferencia": {
+      s.conferencia = structuredClone(a.dados);
+      for (const m of a.dados.marcas) {
+        const marca = { papel: m.papel, exige: m.exige };
+        if (m.kind === "modulos") {
+          if (s.modulos[m.k]) Object.assign(s.modulos[m.k], marca);
+        } else {
+          const sl = s[m.kind][m.k];
+          if (sl) Object.assign(sl.hist[sl.i], marca);
+        }
+      }
+      break;
+    }
+    case "sugestao": {
+      const c = s.conferencia as Conferencia | undefined;
+      const sg = c?.sugestoes.find((x) => x.id === a.id);
+      if (!c || !sg || sg.estado !== "aberta") return igual();
+      const emDia = c.assinatura === assinatura(entrada);
+      let k = sg.k;
+      if (a.aceitar) {
+        if (sg.kind === "modulos") {
+          if (k === null) {
+            s.modulos.push({ texto: sg.texto, obrig: false, orig: null, origem: "conferencia", hist: [{ texto: sg.texto, origem: "conferencia" }], i: 0 });
+            k = s.modulos.length - 1;
+            if (s.mod_sel.length < NM_MAX) s.mod_sel.push(k);
+          } else {
+            if (!s.modulos[k]) return igual();
+            const m = mHist(s.modulos[k]);
+            m.hist = m.hist.slice(0, m.i + 1);
+            m.hist.push({ texto: sg.texto, origem: "conferencia" });
+            mSet(m, m.hist.length - 1);
+          }
+        } else {
+          const sl = k === null ? undefined : (s[sg.kind][k] as { hist: (ItemGancho | ItemTexto)[]; i: number } | undefined);
+          if (!sl) return igual();
+          const velho = atual(sl);
+          const novo =
+            sg.kind === "ganchos"
+              ? { ...velho, texto: sg.texto, headline: sg.headline ?? String((velho as ItemGancho).headline ?? ""), origem: "conferencia", base: velho.texto }
+              : { texto: sg.texto, origem: "conferencia" };
+          sl.hist = sl.hist.slice(0, sl.i + 1);
+          sl.hist.push(novo);
+          sl.i = sl.hist.length - 1;
+        }
+      }
+      sg.estado = a.aceitar ? "aceita" : "recusada";
+      ev.push({ tipo: a.aceitar ? "conferencia_aceita" : "conferencia_recusada", ...alvo(sg.kind, k ?? undefined), antes: sg.atual || null, depois: sg.texto });
+      // a mudança veio da própria conferência: ela continua valendo
+      if (a.aceitar && emDia) c.assinatura = assinatura(s);
       break;
     }
     case "ia": {

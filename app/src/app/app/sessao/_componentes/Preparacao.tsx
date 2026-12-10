@@ -18,6 +18,7 @@ import { EnvioBruto } from "./EnvioBruto";
 import { Mandado, type DetalhesDaSessao } from "./Mandado";
 import { MudarPlano } from "./MudarPlano";
 import { PainelPlano } from "./PainelPlano";
+import { useConferencia } from "./useConferencia";
 import { RoteiroGravacao } from "./RoteiroGravacao";
 import { GravarPeloApp } from "./gravar/GravarPeloApp";
 import { Revisao } from "./revisao/Revisao";
@@ -115,6 +116,9 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir e ao sair da tela
   }, [podeEditar]);
 
+  // 26: conferência do roteiro — pergunta uma vez antes de gravar, nunca trava
+  const conferencia = useConferencia({ sessao, despachar, salvarAgora, podeEditar });
+
   function comecar() {
     const v = validarFinal(sessao);
     if (!v.ok) {
@@ -127,7 +131,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
       }
       return;
     }
-    despachar({ t: "finalizar", agora: Date.now() });
+    conferencia.antesDeGravar(() => despachar({ t: "finalizar", agora: Date.now() }));
   }
 
   const avisar = (a: string | undefined) => a && setAviso(a);
@@ -204,6 +208,8 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
             sessao={sessao}
             podeEditar={podeEditar}
             aoComecar={comecar}
+            aoConferir={() => void conferencia.conferir()}
+            conferindo={conferencia.conferindo}
             aoMudar={() => {
               setMensagemPlano(null);
               setMudando(true);
@@ -258,6 +264,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
         </div>
       ) : null}
       {rodape}
+      {conferencia.elementos}
     </main>
   );
 }

@@ -71,10 +71,17 @@ describe("Preparacao", () => {
     const u = userEvent.setup();
     montar(sessao({ cen: 2, modo: "mesmo" }));
     await u.click(screen.getByRole("button", { name: "Começar a gravar" }));
+    // 26: sem conferência, pergunta uma vez (nunca trava)
+    expect(screen.getByRole("dialog", { name: "Quer conferir o roteiro antes de gravar?" })).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Gravar assim mesmo" }));
     expect(screen.getByRole("heading", { name: "Curadoria pronta" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Como você vai gravar?" })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Voltar e ajustar" }));
     expect(screen.getByRole("button", { name: "Começar a gravar" })).toBeInTheDocument();
+    // roteiro igual: não pergunta de novo
+    await u.click(screen.getByRole("button", { name: "Começar a gravar" }));
+    expect(screen.queryByRole("dialog", { name: "Quer conferir o roteiro antes de gravar?" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Curadoria pronta" })).toBeInTheDocument();
   });
 
   it("mentora vê o plano sem botões de ação e não salva", () => {

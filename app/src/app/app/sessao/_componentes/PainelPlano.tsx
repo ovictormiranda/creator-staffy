@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@/design-system";
+import { desatualizada, type Conferencia } from "@/lib/conferencia/conferencia";
+import { horaTexto, notaTexto } from "@/lib/conferencia/cliente";
 import { CORPO, MODOS, plano, resumoPlano } from "@/lib/preparacao/regras";
 import type { Sessao } from "@/lib/preparacao/tipos";
 import { lista } from "./formato";
@@ -10,10 +12,14 @@ interface Props {
   podeEditar: boolean;
   aoComecar(): void;
   aoMudar(): void;
+  /** 26: pedir a conferência do roteiro */
+  aoConferir?(): void;
+  conferindo?: boolean;
 }
 
 /** O plano pronto: quantos vídeos, quanto tempo, e o botão de gravar. */
-export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar }: Props) {
+export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar, aoConferir, conferindo = false }: Props) {
+  const conf = sessao.conferencia as Conferencia | undefined;
   const r = resumoPlano(sessao);
   const c = CORPO[r.corpo];
   const cenarios = r.cenarios ?? (sessao.cen_req ? "escolher" : lista(plano(sessao).map((x) => x.nome)));
@@ -38,11 +44,22 @@ export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar }: Props) {
           <i>ganchos</i> {r.ganchos}
         </li>
       </ul>
+      {conf ? (
+        <p className="prep-plano-nota body-sm">
+          {`Nota ${notaTexto(conf.nota)} · conferido às ${horaTexto(conf.em)}`}
+          {desatualizada(conf, sessao) ? " · desatualizada (você mudou o roteiro depois)" : ""}
+        </p>
+      ) : null}
       {podeEditar ? (
         <div className="prep-plano-botoes">
           <Button variant="accent" size="auto" onClick={aoComecar}>
             Começar a gravar
           </Button>
+          {aoConferir ? (
+            <Button variant="secondary" size="auto" disabled={conferindo} onClick={aoConferir}>
+              Conferir roteiro
+            </Button>
+          ) : null}
           <Button variant="ghost" size="auto" className="prep-plano-mudar" onClick={aoMudar}>
             Mudar o plano
           </Button>

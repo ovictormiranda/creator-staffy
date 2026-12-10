@@ -1,0 +1,70 @@
+// 26: POST /api/ia/conferir — avaliador (critérios fixos) e depois sugestor (no jeito dela). O resultado volta para a
+// tela, que guarda na sessão pelo salvamento de sempre.
+import type { Logger } from "pino";
+import { z } from "zod";
+import { json, lerPedidoJson } from "@/lib/http/pedido";
+import { lerJson } from "@/lib/ia/prompts";
+import type { Sessao } from "@/lib/preparacao/tipos";
+import { assinatura, materialDaSessao, montarConferencia, type Sugestoes } from "./conferencia";
+import { promptAvaliador, promptSugestor, respostaAvaliador, respostaSugestor } from "./prompts";
+
+export const LIMITE_AVALIADOR_MS = 50_000;
+export const LIMITE_SUGESTOR_MS = 50_000;
+
+export interface DepsConferir {
+  usuario(): Promise<{ id: string } | null>;
+  creatorAtual(): Promise<{ id: string; papel: "dona" | "mentora" | "operador" } | null>;
+  temIa(): boolean;
+  registrar(creatorId: string, tipo: "conferir"): Promise<boolean>;
+  sessao(id: string): Promise<{ creatorId: string; sessao: Sessao; produto: { nome: string; nicho: string } } | null>;
+  /** Edições dela e os aceites/recusas das conferências (só para o sugestor). */
+  jeitoDela(creatorId: string): Promise<{ antes: string; depois: string; aceitou?: boolean }[]>;
+  chamar(modelo: string, prompt: string, limiteMs: number, maxTokens: number): Promise<string>;
+  modelo: string;
+  agora(): number;
+  log: Pick<Logger, "info" | "warn" | "error">;
+}
+
+const corpo = z.strictObject({ sessaoId: z.uuid() });
+
+export async function tratarConferir(req: Request, deps: DepsConferir): Promise<Response> {
+  const lido = await lerPedidoJson(req, corpo);
+  if (!lido.ok) return lido.resposta;
+  const t0 = deps.agora();
+  try {
+    if (!(await deps.usuario())) return json(401, { erro: "sem_login" });
+    const creator = await deps.creatorAtual();
+    if (!creator) return json(404, { erro: "nao_encontrado" });
+    if (creator.papel === "mentora") return json(403, { erro: "sem_permissao" });
+    if (!deps.temIa()) return json(503, { erro: "sem_ia" });
+    const ctx = await deps.sessao(lido.dados.sessaoId);
+    if (!ctx || ctx.creatorId !== creator.id) return json(404, { erro: "nao_encontrado" });
+    if (!(await deps.registrar(creator.id, "conferir"))) return json(429, { erro: "limite" });
+    const material = materialDaSessao(ctx.sessao);
+
+    let av;
+    try {
+      av = respostaAvaliador.parse(lerJson(await deps.chamar(deps.modelo, promptAvaliador(ctx.produto, material), LIMITE_AVALIADOR_MS, 4_000)));
+    } catch (e) {
+      deps.log.warn({ evento: "conferir_avaliador_falhou", erro: e instanceof Error ? e.message : String(e) });
+      return json(502, { erro: "ia" });
+    }
+
+    let sug: Sugestoes | null = null;
+    if (av.problemas.length || av.faltam.length) {
+      try {
+        const jeito = await deps.jeitoDela(creator.id);
+        sug = respostaSugestor.parse(lerJson(await deps.chamar(deps.modelo, promptSugestor(ctx.produto, material, av.problemas, av.faltam, jeito), LIMITE_SUGESTOR_MS, 4_000)));
+      } catch (e) {
+        deps.log.warn({ evento: "conferir_sugestor_falhou", erro: e instanceof Error ? e.message : String(e) });
+      }
+    } else sug = { sugestoes: [], novosModulos: [] };
+
+    const conferencia = montarConferencia(av, sug, material, deps.agora(), assinatura(ctx.sessao));
+    deps.log.info({ evento: "conferir", nota: conferencia.nota, sugestoes: conferencia.sugestoes.length, parcial: conferencia.parcial, ms: deps.agora() - t0 });
+    return json(200, { conferencia });
+  } catch (e) {
+    deps.log.error({ evento: "conferir_erro", erro: e instanceof Error ? e.message : String(e) });
+    return json(500, { erro: "interno" });
+  }
+}

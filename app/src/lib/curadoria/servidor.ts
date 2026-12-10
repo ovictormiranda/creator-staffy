@@ -69,3 +69,18 @@ export async function historicoDoProduto(sb: Cliente, creatorId: string, produto
     .map((c) => ({ ganchos: Array.isArray(c.ganchos) ? c.ganchos : [], modulos: Array.isArray(c.modulos) ? c.modulos : [], ctas: Array.isArray(c.ctas) ? c.ctas : [] }));
   return historicoDeRoteiros(conteudos);
 }
+
+/** 26: sugestões da conferência que ela aceitou ou recusou (as mais recentes), para o sugestor aprender o jeito dela. */
+export async function decisoesDaConferencia(sb: Cliente, creatorId: string): Promise<{ antes: string; depois: string; aceitou: boolean }[]> {
+  const { data } = await sb
+    .from("eventos")
+    .select("tipo, antes, depois")
+    .eq("creator_id", creatorId)
+    .in("tipo", ["conferencia_aceita", "conferencia_recusada"])
+    .order("criado_em", { ascending: false })
+    .limit(8);
+  return (data ?? [])
+    .map((e) => ({ antes: textoDe(e.antes), depois: textoDe(e.depois), aceitou: e.tipo === "conferencia_aceita" }))
+    .filter((e): e is { antes: string; depois: string; aceitou: boolean } => !!e.antes && !!e.depois)
+    .reverse();
+}

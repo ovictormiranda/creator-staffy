@@ -255,6 +255,15 @@ describe("página do produto", () => {
     expect(screen.queryByRole("link", { name: "Revisar" })).toBeNull();
     expect(screen.getByRole("link", { name: "Ver" })).toHaveAttribute("href", "/app/sessao/s1?edicao=j1");
   });
+  it("28: editar cores da roupa salva só quando mudou", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    render(<PaginaProduto {...props()} produto={{ id: P, nome: "Regata", nicho: "Moda", cores: ["preta"] }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+    await userEvent.type(screen.getByLabelText("Cores (opcional)"), "branca{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, { body: string }])[1].body)).toEqual({ produtoId: P, nome: "Regata", nicho: "Moda", cores: ["preta", "branca"] });
+  });
   it("editar nome e nicho salva", async () => {
     const fetch = vi.fn(
       async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),

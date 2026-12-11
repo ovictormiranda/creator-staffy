@@ -3,7 +3,10 @@
 import { useRef, useState } from "react";
 import { Button, DatePicker, SegmentedControl, TextArea, TextField } from "@/design-system";
 import { hojeLocal } from "@/lib/agenda/tempo";
-import { NICHOS, parecidos } from "@/lib/preparacao/produtos";
+import type { EscolhaFormato } from "@/lib/curadoria/formatos";
+import { NICHOS, parecidos, temTamanhos } from "@/lib/preparacao/produtos";
+import { CampoCores } from "../../_componentes/CampoCores";
+import { SeletorFormato } from "../../_componentes/SeletorFormato";
 import { reduzirImagem } from "@/lib/produtos/reduzir";
 
 interface Props {
@@ -38,6 +41,10 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
   const [nicho, setNicho] = useState<(typeof NICHOS)[number]>("Moda");
   const [parecido, setParecido] = useState<string | null>(null);
   const [descricao, setDescricao] = useState("");
+  // 28: cores (só roupa) e o formato da primeira curadoria do Staffy
+  const [cores, setCores] = useState<string[]>([]);
+  const [formato, setFormato] = useState<EscolhaFormato>({ formato: "livre", coresModo: "parte" });
+  const roupa = temTamanhos(nicho);
   const [fotos, setFotos] = useState<File[]>([]);
   const [avisoFotos, setAvisoFotos] = useState("");
   const [erro, setErro] = useState("");
@@ -73,6 +80,9 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
             ? { descricao: descricao.trim() }
             : {}),
           amostra: controle === "prazo" ? { controle, recebidoEm } : { controle },
+          ...(roupa && cores.length ? { cores } : {}),
+          // Livre com cores em parte é o padrão: só vai quando ela mudou
+          ...(modo === "ia" && (formato.formato !== "livre" || (roupa && cores.length && formato.coresModo !== "parte")) ? { formato } : {}),
         };
         const r = await postar("/api/produtos/novo", corpo);
         if (!r.ok) throw new Error();
@@ -131,6 +141,7 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
         value={nicho}
         onChange={(v) => setNicho(v as (typeof NICHOS)[number])}
       />
+      {roupa ? <CampoCores cores={cores} aoMudar={setCores} /> : null}
       <div className="prod-novo-amostra" role="group" aria-label="Amostra do produto">
         <span className="label">Amostra do produto</span>
         {SITUACOES.map((x) => (
@@ -208,6 +219,7 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
             ))}
             {avisoFotos ? <span className="caption">{avisoFotos}</span> : null}
           </div>
+          <SeletorFormato nicho={nicho} cores={roupa ? cores : []} valor={formato} aoMudar={setFormato} />
         </>
       )}
       <div className="ficha-linha prod-novo-botoes">

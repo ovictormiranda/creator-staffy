@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { limparCores } from "@/lib/curadoria/formatos";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -52,7 +53,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   return (
     <main className="app-pagina">
       <PaginaProduto
-        produto={{ id, nome: produto.nome, nicho: produto.nicho ?? "" }}
+        produto={{ id, nome: produto.nome, nicho: produto.nicho ?? "", cores: limparCores((produto.dados as { cores?: unknown } | null)?.cores) }}
         pagina={pagina}
         podeEditar={creator.papel !== "mentora"}
         amostra={amostra}

@@ -133,6 +133,22 @@ describe("produto novo (09)", () => {
       nome: "Calça pantalona",
     });
   });
+  it("28: roupa pede cores; formato escolhido vai com o produto novo; Beleza não vê cores", async () => {
+    const f = rotas();
+    vi.stubGlobal("fetch", f);
+    const { unmount } = render(<ProdutoNovo produtos={[]} aoCriar={vi.fn()} aoCancelar={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Nome do produto"), "Saia midi");
+    await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
+    await userEvent.type(screen.getByLabelText("Cores (opcional)"), "preto{Enter}verde{Enter}");
+    await userEvent.click(screen.getByRole("radio", { name: /1 peça 3 formas de usar/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Pedir para o seu Staffy criar" }));
+    expect(JSON.parse(f.mock.calls[0][1]!.body as string)).toMatchObject({ cores: ["preto", "verde"], formato: { formato: "tres_formas", coresModo: "parte" } });
+    unmount();
+    render(<ProdutoNovo produtos={[]} aoCriar={vi.fn()} aoCancelar={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Beleza" }));
+    expect(screen.queryByLabelText("Cores (opcional)")).toBeNull();
+    expect(screen.queryByRole("radio", { name: /Provador com corpo real/ })).toBeNull();
+  });
   it("eu mesma: pede a curadoria do banco", async () => {
     const f = rotas();
     vi.stubGlobal("fetch", f);

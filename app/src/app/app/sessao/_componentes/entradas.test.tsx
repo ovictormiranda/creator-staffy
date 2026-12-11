@@ -139,6 +139,20 @@ describe("ciclo novo (24): ganchos novos ou uma curadoria anterior", () => {
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/sessao/S9"));
     expect(chamadas[0]).toBe(`/api/ia/roteiro ${JSON.stringify({ produtoId: P, novo: true })}`);
   });
+  it("28: ganchos novos no formato escolhido (roupa com cores)", async () => {
+    const chamadas: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      chamadas.push(`${url} ${init?.body ?? ""}`);
+      return url === "/api/sessao/criar" ? resp(200, { id: "S9" }) : resp(200, { ok: true });
+    }));
+    render(<Preparando compromissoId={null} inicio={null} produtoId={P} produtoNome="Blusa morcego" anteriores={anteriores} nicho="Moda" cores={["preto", "verde"]} />);
+    expect(screen.getByRole("group", { name: "Formato do vídeo" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: /1 peça 3 ocasiões/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /Não falar/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Pedir ganchos novos ao Staffy" }));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/app/sessao/S9"));
+    expect(chamadas[0]).toBe(`/api/ia/roteiro ${JSON.stringify({ produtoId: P, novo: true, formato: "tres_ocasioes", coresModo: "nao" })}`);
+  });
   it("usar uma curadoria anterior copia aquela e abre", async () => {
     const chamadas: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {

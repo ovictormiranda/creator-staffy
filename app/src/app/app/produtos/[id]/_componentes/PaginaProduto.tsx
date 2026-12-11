@@ -16,7 +16,7 @@ import { SecaoCuradoria } from "./SecaoCuradoria";
 import "./produto.css";
 
 interface Props {
-  produto: { id: string; nome: string; nicho: string };
+  produto: { id: string; nome: string; nicho: string; cores?: string[] };
   pagina: Dados;
   podeEditar: boolean;
   /** 11: fotos que não subiram no cadastro (vem do endereço) */

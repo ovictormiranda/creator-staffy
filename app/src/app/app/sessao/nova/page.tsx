@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { limparCores } from "@/lib/curadoria/formatos";
+import { temTamanhos } from "@/lib/preparacao/produtos";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -30,7 +32,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
     );
   }
   const supabase = await criarClienteServidor();
-  const { data: produto } = await supabase.from("produtos").select("nome").eq("id", produtoId).is("deleted_at", null).maybeSingle();
+  const { data: produto } = await supabase.from("produtos").select("nome, nicho, dados").eq("id", produtoId).is("deleted_at", null).maybeSingle();
   if (!produto) notFound();
   // 24: ciclo novo de um produto que já tem curadoria: ela escolhe entre ganchos novos e uma curadoria anterior
   const anteriores =
@@ -39,7 +41,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
       : [];
   return (
     <main className="app-pagina prep-pagina">
-      <Preparando compromissoId={compromissoId ?? null} inicio={inicio ?? null} produtoId={produtoId} produtoNome={produto.nome} anteriores={anteriores} />
+      <Preparando compromissoId={compromissoId ?? null} inicio={inicio ?? null} produtoId={produtoId} produtoNome={produto.nome} anteriores={anteriores} nicho={produto.nicho ?? "Outro"} cores={temTamanhos(produto.nicho ?? "") ? limparCores((produto.dados as { cores?: unknown } | null)?.cores) : []} />
     </main>
   );
 }

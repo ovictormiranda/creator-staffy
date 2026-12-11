@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/design-system";
+import type { EscolhaFormato } from "@/lib/curadoria/formatos";
+import { SeletorFormato } from "../../_componentes/SeletorFormato";
 
 interface Props {
   compromissoId: string | null;
@@ -11,17 +13,21 @@ interface Props {
   produtoNome: string;
   /** 24: ciclo novo de um produto que já tem curadoria: as curadorias anteriores para escolher (mais nova primeiro). */
   anteriores?: { id: string; dia: string }[];
+  /** 28: para o seletor de formato dos ganchos novos */
+  nicho?: string;
+  cores?: string[];
 }
 type Estado = { t: "escolher" } | { t: "abrindo" } | { t: "montando" } | { t: "ja_montando" } | { t: "falhou" } | { t: "erro"; mensagem: string };
 
 const post = (url: string, corpo: unknown) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
 
 /** Abre a preparação de uma gravação; se o produto não tem roteiro, monta (parecido, IA ou banco) e abre. */
-export function Preparando({ compromissoId, inicio, produtoId, produtoNome, anteriores = [] }: Props) {
+export function Preparando({ compromissoId, inicio, produtoId, produtoNome, anteriores = [], nicho = "Outro", cores = [] }: Props) {
   const router = useRouter();
   const escolher = anteriores.length > 0;
   const [estado, setEstado] = useState<Estado>(escolher ? { t: "escolher" } : { t: "abrindo" });
   const [novo, setNovo] = useState(false);
+  const [formato, setFormato] = useState<EscolhaFormato>({ formato: "livre", coresModo: "parte" });
   const comecou = useRef(false);
 
   async function abrir(): Promise<"sem_roteiro" | "ok"> {
@@ -37,7 +43,8 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome, ante
   async function comIa(cicloNovo = novo) {
     setEstado({ t: "montando" });
     try {
-      const r = await post("/api/ia/roteiro", cicloNovo ? { produtoId, novo: true } : { produtoId });
+      const padrao = formato.formato === "livre" && (!cores.length || formato.coresModo === "parte");
+      const r = await post("/api/ia/roteiro", cicloNovo ? { produtoId, novo: true, ...(padrao ? {} : formato) } : { produtoId });
       // 09: a curadoria da IA já está sendo montada em segundo plano (produto novo); o aviso chega quando ficar pronta
       if (r.status === 409) return setEstado({ t: "ja_montando" });
       if (!r.ok) return setEstado({ t: "falhou" });
@@ -98,6 +105,7 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome, ante
         <>
           <h1 className="h3">Como vai ser a curadoria desta gravação?</h1>
           <p className="body">O seu Staffy pode montar ganchos novos para {produtoNome}, sem repetir os que você já gravou, ou você usa uma curadoria anterior.</p>
+          <SeletorFormato nicho={nicho} cores={cores} valor={formato} aoMudar={setFormato} />
           <div className="prep-plano-botoes">
             <Button size="auto" variant="primary" onClick={() => (setNovo(true), void comIa(true))}>
               Pedir ganchos novos ao Staffy

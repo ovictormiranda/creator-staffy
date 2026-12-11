@@ -65,11 +65,15 @@ export type SessaoNova = Omit<Sessao, "id">;
 /** 28: a sessão herda o formato do roteiro; os de 3 looks começam em 3 a 4 módulos. */
 function doFormato(p: RoteiroProduto): Partial<SessaoNova> {
   const f = formatoDoRoteiro(p as { formato_roteiro?: unknown });
-  if (f === "livre") return {};
+  const cores = limparCores(p.cores_roteiro);
+  const modo = typeof p.cores_modo === "string" ? p.cores_modo : "nao";
+  // Livre com cores (o padrão de roupa) também leva as cores, para o "Reescrever" continuar usando
+  const comCores = cores.length && modo !== "nao" ? { cores_modo: modo, cores_roteiro: cores } : {};
+  if (f === "livre") return comCores;
   return {
     formato_roteiro: f,
-    cores_modo: typeof p.cores_modo === "string" ? p.cores_modo : "nao",
-    cores_roteiro: limparCores(p.cores_roteiro),
+    cores_modo: modo,
+    cores_roteiro: cores,
     ...(ehDeLooks(f) ? { corpo: "34" as const } : {}),
   };
 }

@@ -32,7 +32,7 @@ export const FORMATOS: Record<FormatoK, { nome: string; frase: string; roupa: bo
     frase: "Cada cor da peça com a ocasião e a combinação certas.",
     roupa: true,
     looks: true,
-    instrucoes: 'Todos os ganchos prometem mostrar quando usar cada cor da peça. Os módulos de corpo são um por cor, no formato "Cor <nome>: …", dizendo com o que combinar e onde usar.',
+    instrucoes: 'Todos os ganchos prometem mostrar quando usar cada cor da peça. Os módulos de corpo são um por cor, no formato "Cor <nome>: …", dizendo com o que combinar e onde usar. Com só 2 cores, acrescente um módulo "As duas cores: …" para fechar 3 looks.',
   },
   unboxing: {
     nome: "Unboxing/react",
@@ -83,7 +83,8 @@ export function limparCores(v: unknown): string[] {
   const vistas = new Set<string>();
   for (const x of v) {
     if (typeof x !== "string") continue;
-    const c = x.trim().slice(0, MAX_COR).trim();
+    // sem quebra de linha nem caractere de controle: a cor vai para o pedido ao Staffy
+    const c = x.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_COR).trim();
     if (!c || vistas.has(c.toLowerCase())) continue;
     vistas.add(c.toLowerCase());
     out.push(c);
@@ -98,7 +99,7 @@ export function formatosDoProduto(nicho: string, cores: string[]): FormatoK[] {
 }
 
 export function validarFormato(f: string, nicho: string, cores: string[], modo: string): EscolhaFormato | null {
-  if (!(f in FORMATOS) || !MODOS.includes(modo as CoresModo)) return null;
+  if (!Object.hasOwn(FORMATOS, f) || !MODOS.includes(modo as CoresModo)) return null;
   const formato = f as FormatoK;
   const roupa = temTamanhos(nicho);
   const cs = roupa ? cores : [];
@@ -107,9 +108,9 @@ export function validarFormato(f: string, nicho: string, cores: string[], modo: 
   return { formato, coresModo };
 }
 
-export const ehDeLooks = (f: unknown) => typeof f === "string" && f in FORMATOS && FORMATOS[f as FormatoK].looks;
-export const formatoDoRoteiro = (r: { formato_roteiro?: unknown }): FormatoK =>
-  typeof r.formato_roteiro === "string" && r.formato_roteiro in FORMATOS ? (r.formato_roteiro as FormatoK) : "livre";
+const ehFormato = (f: unknown): f is FormatoK => typeof f === "string" && Object.hasOwn(FORMATOS, f);
+export const ehDeLooks = (f: unknown) => ehFormato(f) && FORMATOS[f].looks;
+export const formatoDoRoteiro = (r: { formato_roteiro?: unknown }): FormatoK => (ehFormato(r.formato_roteiro) ? r.formato_roteiro : "livre");
 
 export function blocoFormato(f: FormatoK, cores: string[], modo: CoresModo): string {
   const linhas: string[] = [];

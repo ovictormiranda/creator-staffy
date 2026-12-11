@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Button, DatePicker, SegmentedControl, TextArea, TextField } from "@/design-system";
 import { hojeLocal } from "@/lib/agenda/tempo";
-import type { EscolhaFormato } from "@/lib/curadoria/formatos";
+import { validarFormato, type EscolhaFormato } from "@/lib/curadoria/formatos";
 import { NICHOS, parecidos, temTamanhos } from "@/lib/preparacao/produtos";
 import { CampoCores } from "../../_componentes/CampoCores";
 import { SeletorFormato } from "../../_componentes/SeletorFormato";
@@ -72,6 +72,8 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
     try {
       // o produto é criado uma vez só, mesmo que ela tente de novo depois de um passo seguinte falhar
       if (!criado.current) {
+        // a escolha pode ter deixado de servir (trocou o nicho, tirou uma cor): o que não serve vira Livre
+        const escolha = validarFormato(formato.formato, nicho, roupa ? cores : [], formato.coresModo);
         const corpo = {
           nome: limpo,
           nicho,
@@ -82,7 +84,7 @@ export function ProdutoNovo({ produtos, aoCriar, aoCancelar }: Props) {
           amostra: controle === "prazo" ? { controle, recebidoEm } : { controle },
           ...(roupa && cores.length ? { cores } : {}),
           // Livre com cores em parte é o padrão: só vai quando ela mudou
-          ...(modo === "ia" && (formato.formato !== "livre" || (roupa && cores.length && formato.coresModo !== "parte")) ? { formato } : {}),
+          ...(modo === "ia" && escolha && (escolha.formato !== "livre" || (roupa && cores.length && escolha.coresModo !== "parte")) ? { formato: escolha } : {}),
         };
         const r = await postar("/api/produtos/novo", corpo);
         if (!r.ok) throw new Error();

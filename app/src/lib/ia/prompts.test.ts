@@ -59,3 +59,11 @@ describe("lerJson", () => {
     expect(lerJson("{quebrado")).toBeNull();
   });
 });
+
+describe("promptItem com formato (28, revisão)", () => {
+  it("o FORMATO vale mais que o formato padrão do pedido", () => {
+    const p = promptItem("modulo", { produto: roteiroExemplo(), atuais: [], exemplos: [], edicoes: [], bloco: "FORMATO DESTA GRAVAÇÃO: 1 peça 3 formas de usar." });
+    expect(p).toMatch(/siga o FORMATO acima/i);
+    expect(promptItem("modulo", { produto: roteiroExemplo(), atuais: [], exemplos: [], edicoes: [] })).not.toMatch(/siga o FORMATO/i);
+  });
+});

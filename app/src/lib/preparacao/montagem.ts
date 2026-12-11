@@ -62,7 +62,10 @@ export async function tratarMontar(req: Request, deps: DepsMontagem): Promise<Re
     if (lido.dados.de === "parecido") {
       const de = produto.parecidoId ? await deps.roteiroAtual(produto.parecidoId) : null;
       if (!de) return json(409, { erro: "sem_parecido" });
-      await deps.gravarRoteiro(q.creator.id, produto.id, "similar", copiarRoteiro(de, produto.nome));
+      // 28: formato e cores são do outro produto (pode nem ser roupa): o parecido começa Livre
+      const sem: Record<string, unknown> = copiarRoteiro(de, produto.nome);
+      for (const k of ["formato_roteiro", "cores_modo", "cores_roteiro"]) delete sem[k];
+      await deps.gravarRoteiro(q.creator.id, produto.id, "similar", sem as RoteiroProduto);
     } else {
       const r = roteiroDoBanco(produto, await deps.curadoria(q.creator.id, produto.nicho));
       if (!normalizarRoteiro(r, produto)) return json(409, { erro: "sem_curadoria" });

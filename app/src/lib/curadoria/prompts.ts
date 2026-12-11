@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { temTamanhos } from "@/lib/preparacao/produtos";
 import type { Exemplo } from "@/lib/preparacao/tipos";
-import { blocoFormato, type CoresModo, type FormatoK } from "./formatos";
+import { blocoFormato, ehDeLooks, type CoresModo, type FormatoK } from "./formatos";
 import { textoPlaybook } from "./playbook";
 import type { Candidato } from "./variedade";
 
@@ -63,6 +63,9 @@ export function promptRedator(e: EntradaRedator): string {
     ...(edicoes ? ["", "COMO ELA EDITA AS SUGESTÕES (escreva já do jeito dela):", edicoes] : []),
     "",
     'PASSO 3 — CORPO E FINAL. 14 módulos de corpo, cada um um atributo real do produto, no formato Atributo: "fala" (a fala começa direto no atributo, 5 a 8 segundos). 6 CTAs curtos e leves que mencionem o "carrinho laranja", diferentes entre si e das frases que ela já recebeu. Nada de fato inventado: o que você não sabe vai em [colchetes].',
+    ...(e.formato && ehDeLooks(e.formato.formato)
+      ? ["Neste formato, comece pelos módulos de look pedidos no FORMATO (no jeito que ele indica) e complete os 14 com atributos reais."]
+      : []),
     ...(temTamanhos(e.nicho) ? ["Os módulos são atributos do produto; NÃO inclua tamanhos (o app adiciona)."] : []),
     "",
     "Responda só com JSON, sem texto em volta:",

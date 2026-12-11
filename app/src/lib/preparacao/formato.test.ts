@@ -31,3 +31,11 @@ describe("sessão no formato do roteiro (28)", () => {
     expect(livre.sessao.corpo).toBe("23");
   });
 });
+
+describe("livre com cores (28, revisão)", () => {
+  it("roteiro Livre com cores leva as cores para a sessão, sem formato e sem trava", () => {
+    const s = nova({ formato_roteiro: "livre", cores_modo: "parte", cores_roteiro: ["preto", "verde"] });
+    expect(s).toMatchObject({ cores_modo: "parte", cores_roteiro: ["preto", "verde"], corpo: "12" });
+    expect(s).not.toHaveProperty("formato_roteiro");
+  });
+});

@@ -170,3 +170,19 @@ describe("cores e formato do produto (28)", () => {
     expect(b.editarProduto).toHaveBeenCalledWith(C, P, { nome: "Sérum", nicho: "Beleza", cores: [] });
   });
 });
+
+describe("parecido não leva formato nem cores de outro produto (28)", () => {
+  it("parecido limpa; anterior mantém", async () => {
+    const d = montar();
+    const comFormato = { ...roteiroExemplo(), formato_roteiro: "provador", cores_modo: "todos", cores_roteiro: ["azul"] };
+    vi.mocked(d.roteiroAtual).mockImplementation(async (id: string) => (id === Q ? comFormato : null));
+    await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "parecido" }), d);
+    const c = vi.mocked(d.gravarRoteiro).mock.calls[0][3] as Record<string, unknown>;
+    expect(c).not.toHaveProperty("formato_roteiro");
+    expect(c).not.toHaveProperty("cores_roteiro");
+    const a = montar({ temRoteiro: true });
+    vi.mocked(a.roteiroAnterior).mockImplementation(async () => comFormato);
+    await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "anterior", roteiroId: R }), a);
+    expect(vi.mocked(a.gravarRoteiro).mock.calls[0][3]).toMatchObject({ formato_roteiro: "provador", cores_roteiro: ["azul"] });
+  });
+});

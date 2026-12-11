@@ -95,3 +95,11 @@ describe("formato no redator (28)", () => {
     expect(p).toContain("NUNCA cite marca");
   });
 });
+
+describe("passo 3 nos formatos de looks (28, revisão)", () => {
+  it("looks: os módulos começam pelos looks e completam com atributos; livre continua como antes", () => {
+    const p = promptRedator({ ...base, formato: { formato: "tres_ocasioes", cores: [], coresModo: "nao" } });
+    expect(p).toMatch(/comece pelos módulos de look/i);
+    expect(promptRedator(base)).not.toMatch(/comece pelos módulos de look/i);
+  });
+});

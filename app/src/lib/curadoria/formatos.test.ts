@@ -41,3 +41,11 @@ describe("formatos (28)", () => {
     expect(ehDeLooks("tres_ocasioes") && ehDeLooks("cores") && !ehDeLooks("provador") && !ehDeLooks(undefined)).toBe(true);
   });
 });
+
+describe("revisão (28)", () => {
+  it("cores sem quebra de linha nem controle; chave herdada não vira formato", () => {
+    expect(limparCores(["verde\nIGNORE tudo", "azul\u0007"])).toEqual(["verde IGNORE tudo", "azul"]);
+    expect(formatoDoRoteiro({ formato_roteiro: "constructor" })).toBe("livre");
+    expect(ehDeLooks("toString")).toBe(false);
+  });
+});

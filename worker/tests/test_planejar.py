@@ -142,3 +142,18 @@ def test_promessa_sem_modulo_vira_aviso():
 def test_cache_antigo_sem_campos_novos():
     v = de_json([{"n": 1, "modo": "mesmo", "seq": [0, 2, 6], "zoom": [0, 1, 0], "cantos": "AAA", "dur": 15.0}])[0]
     assert v.historia_ok is True and v.falta is None
+
+
+def test_i2_assunto_nao_mexe_no_cta_nem_no_tamanho():
+    I = itens("A") + [Item(7, "F", "A", "b", 70.0, 73.0, "Corre no carrinho")]
+    sem = planejar(I, "mesmo", 1, 1, "s")
+    com = planejar(I, "mesmo", 1, 1, "s", marcas={6: Marca(i=6, assunto="preço"), 2: Marca(i=2, assunto="preço"),
+                                                    3: Marca(i=3, assunto="preço"), 4: Marca(i=4, assunto="preço")})  # fmt: skip
+    assert [v.seq[-1] for v in com] == [v.seq[-1] for v in sem]
+
+
+def test_i2_pede_nao_concentra_tudo_num_modulo():
+    I = itens("A") + [Item(7, "G", "A", "b", 70.0, 73.0, "Mais um gancho"), Item(8, "G", "A", "b", 80.0, 83.0, "E outro")]
+    marcas = {g: Marca(i=g, promete="fenda", pede=[3]) for g in (0, 1, 7, 8)}
+    v = planejar(I, "mesmo", 1, 1, "s", marcas=marcas)
+    assert sum(3 in x.seq for x in v) < len(v)

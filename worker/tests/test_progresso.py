@@ -26,7 +26,7 @@ def test_pesos_monotonico_e_limite_de_5s():
     p.avanco(4, 4)  # fim da etapa sempre envia
     assert b.enviados[-1]["pct"] == 28.0
     p.etapa("montar")
-    assert b.enviados[-1]["pct"] == 3 + 25 + 5 + 2 + 1  # 08c: revisar (2) antes de planejar
+    assert b.enviados[-1]["pct"] == 3 + 25 + 5 + 2 + 1 + 1 + 1  # 08c: revisar (2); 27: historia, planejar, revisar_plano
     p.previsao(492)
     assert b.enviados[-1]["previsto_s"] == int(492 * 2.2 + 60)
 

@@ -68,7 +68,7 @@ export interface VisaoProgresso {
 const PASSOS: [string, string[]][] = [
   ["Recebendo o vídeo", ["baixar"]],
   ["Ouvindo o que você falou", ["transcrever"]],
-  ["Montando a estratégia", ["segmentar", "takes", "cenarios", "apertar", "revisar", "planejar"]],
+  ["Montando a estratégia", ["segmentar", "takes", "cenarios", "apertar", "revisar", "historia", "planejar", "revisar_plano"]],
   ["Editando os vídeos", ["agente", "trechos", "montar"]],
   ["Conferindo cada vídeo", ["conferir"]],
   ["Escrevendo headlines e legendas", ["textos"]],

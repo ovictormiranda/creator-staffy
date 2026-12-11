@@ -115,8 +115,11 @@ def planejar(
         c = [x for x in pool if ok(x)] or pool
         if not c:
             return None
-        pede = set(marcas[hook.i].pede) if hook and hook.i in marcas else set()
-        assuntos = {a for y in seq if (a := assunto(y))}
+        # o que cumpre a promessa vem primeiro, mas sem concentrar: só enquanto o uso não passa do mínimo + 1
+        menor = min(use[x.i] for x in c)
+        pede = {i for i in marcas[hook.i].pede if use[i] <= menor + 1} if hook and hook.i in marcas else set()
+        # assunto repetido só pesa no corpo (tamanho e CTA seguem o equilíbrio de uso de sempre)
+        assuntos = {a for y in seq if (a := assunto(y))} if hook else set()
         return min(
             c,
             key=lambda x: (

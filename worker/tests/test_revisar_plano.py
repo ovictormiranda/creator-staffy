@@ -82,3 +82,26 @@ def test_pedir_revisao_prompt():
     r = pedir_revisao(ia, plano(), I, MARCAS)
     assert r.trocas[0].entra == 2 and ia.mt == 4000
     assert "1: G0" in ia.p and "M1 mostra" in ia.p and "promete: teste do amassado" in ia.p
+
+
+def test_i1_troca_no_aleatorio_nao_junta_cenario_com_o_fim():
+    J = [it(0, "G", "Gancho", canto="A"), it(1, "M", "Um", canto="B"), it(2, "M", "Dois", canto="C"),
+         it(3, "M", "Eu visto 36", canto="B"), it(4, "F", "Carrinho", canto="A"), it(5, "M", "Cinco", canto="C")]  # fmt: skip
+    Q = {x.i: x for x in J}
+    mk = {1: Marca(i=1, papel="preco"), 5: Marca(i=5, papel="mostra")}
+    pl = [video_de(1, "aleatorio", [Q[0], Q[1], Q[2], Q[3], Q[4]], mk)]
+    out, _ = aplicar_revisao_plano(pl, J, mk, RevisaoPlano(trocas=[Troca(n=1, sai=2, entra=5)]))
+    cantos = out[0].cantos
+    assert sum(a == b for a, b in zip(cantos, cantos[1:])) == 0
+    assert 5 in out[0].seq
+
+
+def test_m3_anexo_fora_da_lista_de_modulos():
+    class IA:
+        def json(self, p, esquema, imagens=None, max_tokens=800, validar=None):
+            self.p = p
+            return esquema()
+
+    ia = IA()
+    pedir_revisao(ia, plano(), I, MARCAS)
+    assert "M9 " not in ia.p and "M8 " not in ia.p

@@ -1,7 +1,7 @@
 """27 — história do vídeo: uma chamada de IA marca o papel, o assunto e (nos ganchos) a promessa de cada item, com as
 marcas da conferência do roteiro como dica. O código valida tudo; o que não confere é ignorado."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from staffy_worker.itens import TAM, Item
 
@@ -15,6 +15,22 @@ class Marca(BaseModel):
     assunto: str = ""
     promete: str = ""
     pede: list[int] = []
+
+    # a IA às vezes manda null ou "M3": um campo ruim não pode derrubar todas as marcas
+    @field_validator("papel", mode="before")
+    @classmethod
+    def _papel(cls, v):
+        return v if isinstance(v, str) else None
+
+    @field_validator("assunto", "promete", mode="before")
+    @classmethod
+    def _texto(cls, v):
+        return v if isinstance(v, str) else ""
+
+    @field_validator("pede", mode="before")
+    @classmethod
+    def _pede(cls, v):
+        return [x for x in v if isinstance(x, int) and not isinstance(x, bool)] if isinstance(v, list) else []
 
 
 class Marcas(BaseModel):
@@ -74,7 +90,8 @@ JSON compacto: {{"itens":[{{"i":0,"papel":"abre","assunto":"...","promete":"..."
 def marcar_itens(ia, itens: list[Item], dicas: list[dict]) -> dict[int, Marca]:
     r = ia.json(_prompt(itens, dicas), Marcas, max_tokens=6000)
     por_i = {x.i: x for x in itens}
-    modulos = {x.i for x in itens if x.tipo == "M" and not TAM.search(x.texto)}
+    anexos = {x.anexo for x in itens if x.anexo is not None}  # anexo só entra colado no dono
+    modulos = {x.i for x in itens if x.tipo == "M" and not TAM.search(x.texto) and x.i not in anexos}
     out: dict[int, Marca] = {}
     for m in r.itens:
         x = por_i.get(m.i)

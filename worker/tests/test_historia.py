@@ -89,3 +89,16 @@ def test_textos_com_historia():
     assert textos_com_historia({"legenda": 1}, v) == {"legenda": 1}
     falso = Video(1, "mesmo", [0, 1], [0, 1], "AA", 8.0, False, "o gancho promete cores e nenhum módulo do vídeo mostra isso")
     assert textos_com_historia({"legenda": 1}, falso) == {"legenda": 1, "historia": falso.falta}
+
+
+def test_m5_resposta_com_campo_ruim_nao_perde_tudo():
+    ia = IAFalsa({"itens": [{"i": 0, "papel": "abre", "assunto": None, "promete": None, "pede": ["M3", 1, None]},
+                            {"i": 1, "papel": None, "assunto": "tecido"}]})  # fmt: skip
+    m = marcar_itens(ia, ITENS, [])
+    assert m[0].pede == [1] and m[0].assunto == "" and m[1].assunto == "tecido"
+
+
+def test_m2_pede_nao_aponta_para_anexo():
+    its = [it(0, "G", "Gancho"), Item(1, "M", "A", "b", 10.0, 14.0, "Fenda", anexo=2), it(2, "M", "continua"), it(3, "F", "C")]
+    m = marcar_itens(IAFalsa({"itens": [{"i": 0, "promete": "fenda", "pede": [1, 2]}]}), its, [])
+    assert m[0].pede == [1]

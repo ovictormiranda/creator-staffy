@@ -19,6 +19,7 @@ entrega numa ordem natural, o CTA fecha.
 - Não mudar cortes, cenários, zoom, legendas, textos de post, nem o revisor de itens do PRO (08c).
 - Não deixar a IA travar a edição: se ela falhar, vale o plano das regras.
 - Não quebrar a semente: reprocessar o mesmo job com as mesmas marcas dá o mesmo plano.
+- "No máximo 2 chamadas" são 2 pedidos lógicos; cada um pode repetir uma vez se a resposta vier inválida.
 
 ## Restrições
 - Orçamento até R$ 500/mês: no máximo 2 chamadas de IA por edição, texto só (sem imagem), modelo do revisor
@@ -69,7 +70,9 @@ Recebe os vídeos (gancho, corpo, CTA com textos e papéis) e devolve no máximo
 não fere grp/anexo/cenário, e o uso do módulo que entra não passa do uso máximo atual + 1 (não concentra tudo num
 módulo só). Troca aplicada reordena e recalcula zoom/cantos/duração do vídeo. Trocas inválidas são ignoradas com
 aviso no log do job. Pode também marcar `historia_ok=false` com uma frase curta (vira o aviso).
-Determinismo: a resposta do revisor fica cacheada na pasta do job (etapa), então "Tentar de novo" não muda o plano.
+Determinismo: as duas respostas ficam cacheadas na pasta da rodada (etapa), então retomar um job interrompido não
+muda o plano. "Tentar de novo" abre uma rodada nova e pode pedir marcas novas (como já acontece com o revisor PRO).
+Job retomado depois do deploy que já tinha "planejar" feito sem "historia" segue sem as etapas novas.
 
 ### Aviso na revisão
 Vídeo com `historia_ok=false` sobe normalmente com uma frase curta (ex.: "o gancho promete o teste do amassado e

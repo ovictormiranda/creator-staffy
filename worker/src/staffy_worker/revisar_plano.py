@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from staffy_worker.historia import Marca
 from staffy_worker.itens import TAM, Item
-from staffy_worker.planejar import Video, ordenar_corpo, video_de
+from staffy_worker.planejar import Video, _pares_iguais, ordenar_corpo, video_de
 
 FRASE_MAX = 160
 
@@ -45,11 +45,12 @@ def _parte(x: Item, marcas: dict[int, Marca]) -> str:
 def pedir_revisao(ia, plano: list[Video], itens: list[Item], marcas: dict[int, Marca]) -> RevisaoPlano:
     por_i = {x.i: x for x in itens}
     uso = Counter(i for v in plano for i in v.seq)
+    anexos = {x.anexo for x in itens if x.anexo is not None}
     videos = "\n".join(f"{v.n}: " + " | ".join(_parte(por_i[i], marcas) for i in v.seq) for v in plano)
     modulos = "\n".join(
         f"M{x.i} [cenário {x.canto}, usado {uso[x.i]}x]" + (f" {marcas[x.i].papel}" if x.i in marcas and marcas[x.i].papel else "")
         + f' "{x.texto.strip()[:80]}"'
-        for x in itens if _corpo(x) and x.anexo is None
+        for x in itens if _corpo(x) and x.anexo is None and x.i not in anexos
     )  # fmt: skip
     prompt = f"""Você revisa a montagem de vídeos curtos de TikTok Shop. Cada vídeo: gancho (G) + módulos (M) + CTA (F).
 Queremos história: o corpo entrega o que o gancho promete, sem repetir assunto.
@@ -107,7 +108,10 @@ def aplicar_revisao_plano(
             continue
         seq = [por_i[t.entra if i == t.sai else i] for i in v.seq]
         k = next((j for j, x in enumerate(seq[1:], 1) if not _corpo(x) and x.i not in anexos), len(seq))
-        seq = [seq[0], *ordenar_corpo(seq[1:k], marcas, seq[0], v.modo), *seq[k:]]
+        ordenada = [seq[0], *ordenar_corpo(seq[1:k], marcas, seq[0], v.modo), *seq[k:]]
+        # no aleatório, a ordem da história não pode juntar cenário com o tamanho/CTA que já está no fim
+        if v.modo != "aleatorio" or _pares_iguais(ordenada) <= _pares_iguais(seq):
+            seq = ordenada
         por_n[t.n] = video_de(v.n, v.modo, seq, marcas)
         uso[t.sai] -= 1
         uso[t.entra] += 1

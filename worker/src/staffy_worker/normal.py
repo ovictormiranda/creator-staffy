@@ -147,7 +147,9 @@ def fluxo_normal(
 
     # 27: história — marcas dos itens (1 chamada), plano com as marcas, revisão do plano (1 chamada)
     ia_h = deps.ia_revisor or deps.ia
-    r_h = _etapa(deps, job, pasta, "historia", lambda: etapa_historia(ia_h, lista, sessao.get("roteiro")),
+    # job que já tinha plano antes do 27 (retomado depois do deploy): não mexe, os vídeos podem estar montados
+    plano_antigo = pasta.feito("planejar") and not pasta.feito("historia")
+    r_h = {"marcas": [], "aviso": None} if plano_antigo else _etapa(deps, job, pasta, "historia", lambda: etapa_historia(ia_h, lista, sessao.get("roteiro")),
                  lambda r: {"marcas": len(r["marcas"]), "aviso": r["aviso"]})  # fmt: skip
     marcas = marcas_de_json(r_h["marcas"])
     if r_h["aviso"]:

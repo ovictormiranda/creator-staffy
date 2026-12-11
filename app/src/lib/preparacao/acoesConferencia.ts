@@ -1,5 +1,5 @@
 // 26: as ações da conferência do roteiro (guardar o resultado com as marcas; aceitar/recusar uma sugestão).
-import { assinatura, type Conferencia } from "@/lib/conferencia/conferencia";
+import { assinatura, lerConferencia, type Conferencia } from "@/lib/conferencia/conferencia";
 import type { EventoNovo } from "./acoes";
 import { NM_MAX, atual } from "./regras";
 import type { ItemGancho, ItemTexto, Modulo, Sessao } from "./tipos";
@@ -42,7 +42,8 @@ export const MUDOU = "Esse item mudou depois da conferência. Confira de novo pa
 
 /** Aceita ou recusa uma sugestão aberta, mexendo em `s` (cópia de `entrada`). Devolve o evento, um aviso (o item mudou), ou null se nada muda. */
 export function aceitarSugestao(entrada: Sessao, s: Sessao, id: string, aceitar: boolean): EventoNovo | string | null {
-  const c = s.conferencia as Conferencia | undefined;
+  // valida, mas mexe no próprio objeto da sessão (o zod devolve uma cópia)
+  const c = lerConferencia(s.conferencia) ? (s.conferencia as Conferencia) : undefined;
   const sg = c?.sugestoes.find((x) => x.id === id);
   if (!c || !sg || sg.estado !== "aberta") return null;
   const emDia = c.assinatura === assinatura(entrada);

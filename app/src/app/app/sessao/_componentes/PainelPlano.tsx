@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/design-system";
-import { desatualizada, type Conferencia } from "@/lib/conferencia/conferencia";
+import { desatualizada, lerConferencia } from "@/lib/conferencia/conferencia";
 import { FORMATOS, formatoDoRoteiro } from "@/lib/curadoria/formatos";
 import { horaTexto, notaTexto } from "@/lib/conferencia/cliente";
 import { CORPO, MODOS, plano, resumoPlano } from "@/lib/preparacao/regras";
@@ -22,7 +22,7 @@ interface Props {
 
 /** O plano pronto: quantos vídeos, quanto tempo, e o botão de gravar. */
 export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar, aoConferir, aoVerConferencia, conferindo = false }: Props) {
-  const conf = sessao.conferencia as Conferencia | undefined;
+  const conf = lerConferencia(sessao.conferencia) ?? undefined;
   const formato = formatoDoRoteiro(sessao);
   const r = resumoPlano(sessao);
   const c = CORPO[r.corpo];

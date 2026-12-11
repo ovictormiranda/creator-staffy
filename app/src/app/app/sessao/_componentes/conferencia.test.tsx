@@ -75,13 +75,13 @@ describe("ConferenciaPainel (26)", () => {
     const lista = screen.getAllByRole("listitem").filter((li) => li.querySelector(".conf-sug"));
     expect(within(lista[0]).getByText("Mais sobe a nota")).toBeInTheDocument();
     expect(within(lista[0]).getByText("Gancho 2")).toBeInTheDocument();
-    await userEvent.click(within(lista[0]).getByRole("button", { name: "Aceitar" }));
+    await userEvent.click(within(lista[0]).getByRole("button", { name: /^Aceitar/ }));
     expect(aoDecidir).toHaveBeenCalledWith("a", true);
-    await userEvent.click(within(lista[0]).getByRole("button", { name: "Recusar" }));
+    await userEvent.click(within(lista[0]).getByRole("button", { name: /^Recusar/ }));
     expect(aoDecidir).toHaveBeenCalledWith("a", false);
     expect(within(lista[1]).getByText("Módulo novo")).toBeInTheDocument();
     expect(within(lista[1]).getByText("Aceita")).toBeInTheDocument();
-    expect(within(lista[1]).queryByRole("button", { name: "Aceitar" })).toBeNull();
+    expect(within(lista[1]).queryByRole("button", { name: /^Aceitar/ })).toBeNull();
   });
   it("mentora vê sem botões; parcial explica que as sugestões não vieram", () => {
     render(
@@ -98,6 +98,32 @@ describe("ConferenciaPainel (26)", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText("CTA fraco")).toBeInTheDocument();
     expect(screen.getByText(/as sugestões não vieram/)).toBeInTheDocument();
+  });
+});
+
+describe("revisão (29)", () => {
+  it("botões dizem de qual item são e o foco vai para a próxima sugestão", async () => {
+    const aoDecidir = vi.fn();
+    render(<ConferenciaPainel c={conf(sessao())} podeEditar aoDecidir={aoDecidir} />);
+    const aceitar = screen.getByRole("button", { name: "Aceitar sugestão do Gancho 2" });
+    expect(screen.getByRole("button", { name: "Recusar sugestão do Gancho 2" })).toBeInTheDocument();
+    await userEvent.click(aceitar);
+    expect(aoDecidir).toHaveBeenCalledWith("a", true);
+    expect(document.activeElement?.closest(".conf-sug")).not.toBe(aceitar.closest(".conf-sug"));
+  });
+  it("problema sem sugestão aparece em Ainda vale olhar; sem nada, Nada para ajustar", () => {
+    const c = conf(sessao(), { sugestoes: [], problemas: [{ kind: "ctas", k: 0, problema: "CTA fraco" }] });
+    const { unmount } = render(<ConferenciaPainel c={c} podeEditar aoDecidir={vi.fn()} />);
+    expect(screen.getByText("Ainda vale olhar")).toBeInTheDocument();
+    expect(screen.getByText("CTA fraco")).toBeInTheDocument();
+    expect(screen.queryByText(/Nada para ajustar/)).toBeNull();
+    unmount();
+    render(<ConferenciaPainel c={conf(sessao(), { sugestoes: [], problemas: [] })} podeEditar aoDecidir={vi.fn()} />);
+    expect(screen.getByText(/Nada para ajustar/)).toBeInTheDocument();
+  });
+  it("conferência guardada inválida não aparece no plano", () => {
+    render(<PainelPlano sessao={{ ...sessao(), conferencia: { nota: "x" } } as Sessao} podeEditar aoComecar={vi.fn()} aoMudar={vi.fn()} />);
+    expect(screen.queryByText(/conferido às/)).toBeNull();
   });
 });
 

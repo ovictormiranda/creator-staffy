@@ -78,3 +78,19 @@ describe("montarConferencia (26)", () => {
     expect(c.problemas.map((p) => p.k)).toEqual([0, 1]);
   });
 });
+
+describe("lerConferencia (29)", () => {
+  it("só aceita o formato esperado", async () => {
+    const { lerConferencia } = await import("./conferencia");
+    expect(lerConferencia({ nota: "x" })).toBeNull();
+    expect(lerConferencia(null)).toBeNull();
+    const c = montarConferencia(
+      { nota: 6, justificativa: "j", criterios: [{ chave: "ganchos", nota: 6, frase: "f" }], variedade: null, problemas: [{ kind: "ganchos", k: 0, problema: "p", prioridade: 2 }], faltam: [], marcas: [{ kind: "ganchos", k: 0, papel: "abre", exige: null }] },
+      { sugestoes: [{ kind: "ganchos", k: 0, texto: "novo", porque: "p" }], novosModulos: [{ texto: "M", porque: "p" }] },
+      materialDaSessao(sessao()),
+      1000,
+      "sig",
+    );
+    expect(lerConferencia(JSON.parse(JSON.stringify(c)))).toEqual(c);
+  });
+});

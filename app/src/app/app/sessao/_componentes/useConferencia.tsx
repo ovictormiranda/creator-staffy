@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button, Modal } from "@/design-system";
-import { assinatura, desatualizada, type Conferencia } from "@/lib/conferencia/conferencia";
+import { assinatura, desatualizada, lerConferencia } from "@/lib/conferencia/conferencia";
 import { pedirConferencia } from "@/lib/conferencia/cliente";
 import type { Acao } from "@/lib/preparacao/acoes";
 import type { Sessao } from "@/lib/preparacao/tipos";
@@ -21,7 +21,7 @@ export function useConferencia({ sessao, despachar, salvarAgora, podeEditar }: {
   const [erro, setErro] = useState("");
   const [pergunta, setPergunta] = useState<null | (() => void)>(null);
   const [perguntadoEm, setPerguntadoEm] = useState<string | null>(null);
-  const c = sessao.conferencia as Conferencia | undefined;
+  const c = lerConferencia(sessao.conferencia) ?? undefined;
   const emCurso = useRef(false);
 
   async function conferir() {
@@ -67,7 +67,7 @@ export function useConferencia({ sessao, despachar, salvarAgora, podeEditar }: {
       >
         {conferindo ? (
           <p className="body" role="status">
-            O Staffy está conferindo o roteiro. Leva até um minuto.
+            O Staffy está conferindo o roteiro. Leva até 2 minutos.
           </p>
         ) : erro ? (
           <p className="body" role="alert">
@@ -81,7 +81,7 @@ export function useConferencia({ sessao, despachar, salvarAgora, podeEditar }: {
         open={!!pergunta}
         variant="sheet"
         title="Quer conferir o roteiro antes de gravar?"
-        description="O Staffy dá uma nota e sugere ajustes. Leva até um minuto."
+        description="O Staffy dá uma nota e sugere ajustes. Leva até 2 minutos."
         onClose={() => setPergunta(null)}
         actions={[
           <Button key="gravar" variant="secondary" onClick={() => (pergunta?.(), setPergunta(null))}>

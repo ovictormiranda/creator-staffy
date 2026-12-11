@@ -72,10 +72,15 @@ export async function historicoDoProduto(sb: Cliente, creatorId: string, produto
 
 /** 26: sugestões da conferência que ela aceitou ou recusou (as mais recentes), para o sugestor aprender o jeito dela. */
 export async function decisoesDaConferencia(sb: Cliente, creatorId: string): Promise<{ antes: string; depois: string; aceitou: boolean }[]> {
+  // 29: só o que a própria dona decidiu (como em edicoesDaDona); operador testando não ensina o jeito dela
+  const { data: donas } = await sb.from("membros").select("user_id").eq("creator_id", creatorId).eq("papel", "dona");
+  const ids = (donas ?? []).map((d) => d.user_id);
+  if (!ids.length) return [];
   const { data } = await sb
     .from("eventos")
     .select("tipo, antes, depois")
     .eq("creator_id", creatorId)
+    .in("user_id", ids)
     .in("tipo", ["conferencia_aceita", "conferencia_recusada"])
     .order("criado_em", { ascending: false })
     .limit(8);

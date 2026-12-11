@@ -93,3 +93,27 @@ describe("POST /api/ia/conferir (26)", () => {
     expect((await tratarConferir(pedido({ sessaoId: S }), deps({ sessaoAlheia: true }))).status).toBe(404);
   });
 });
+
+describe("prazo total da conferência (29)", () => {
+  it("avaliador demorou: sugestor não roda e vem parcial; com tempo, recebe o que sobra (até 45 s)", async () => {
+    let t = 1000;
+    const lento = deps();
+    lento.agora = () => t;
+    vi.mocked(lento.chamar).mockImplementationOnce(async () => ((t += 100_000), AV));
+    const r = await tratarConferir(pedido({ sessaoId: S }), lento);
+    expect((await r.json()).conferencia.parcial).toBe(true);
+    expect(lento.chamar).toHaveBeenCalledTimes(1);
+    let t2 = 1000;
+    const ok = deps();
+    ok.agora = () => t2;
+    vi.mocked(ok.chamar).mockImplementationOnce(async () => ((t2 += 60_000), AV));
+    await tratarConferir(pedido({ sessaoId: S }), ok);
+    expect(vi.mocked(ok.chamar).mock.calls[1][2]).toBe(45_000);
+    let t3 = 1000;
+    const meio = deps();
+    meio.agora = () => t3;
+    vi.mocked(meio.chamar).mockImplementationOnce(async () => ((t3 += 80_000), AV));
+    await tratarConferir(pedido({ sessaoId: S }), meio);
+    expect(vi.mocked(meio.chamar).mock.calls[1][2]).toBe(30_000);
+  });
+});

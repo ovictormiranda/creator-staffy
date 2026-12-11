@@ -12,6 +12,9 @@ import { promptAvaliador, promptSugestor, respostaAvaliador, respostaSugestor } 
 export const LIMITE_AVALIADOR_MS = 60_000;
 export const LIMITE_SUGESTOR_MS = 45_000;
 const TOKENS_AVALIADOR = 8_000;
+/** 29: prazo das duas chamadas juntas (a função tem 120 s) e o mínimo que vale chamar o sugestor */
+const PRAZO_TOTAL_MS = 110_000;
+const MIN_SUGESTOR_MS = 15_000;
 const TOKENS_SUGESTOR = 6_000;
 
 export interface DepsConferir {
@@ -51,7 +54,7 @@ export async function tratarConferir(req: Request, deps: DepsConferir): Promise<
     let av;
     let bruto: string | null = null;
     try {
-      bruto = await deps.chamar(deps.modelo, promptAvaliador(ctx.produto, material), LIMITE_AVALIADOR_MS, TOKENS_AVALIADOR);
+      bruto = await deps.chamar(deps.modelo, promptAvaliador(ctx.produto, material), Math.min(LIMITE_AVALIADOR_MS, PRAZO_TOTAL_MS), TOKENS_AVALIADOR);
       av = respostaAvaliador.parse(lerJson(bruto));
     } catch (e) {
       // tamanho e fim dizem se a resposta foi cortada (sem gravar o texto dela no log)
@@ -61,14 +64,16 @@ export async function tratarConferir(req: Request, deps: DepsConferir): Promise<
     }
 
     let sug: Sugestoes | null = null;
-    if (av.problemas.length || av.faltam.length) {
+    // 29: as duas chamadas cabem no prazo total da função; sem tempo, vem só a nota (parcial)
+    const resta = PRAZO_TOTAL_MS - (deps.agora() - t0);
+    if ((av.problemas.length || av.faltam.length) && resta >= MIN_SUGESTOR_MS) {
       try {
         const jeito = await deps.jeitoDela(creator.id);
-        sug = respostaSugestor.parse(lerJson(await deps.chamar(deps.modelo, promptSugestor(ctx.produto, material, av.problemas, av.faltam, jeito), LIMITE_SUGESTOR_MS, TOKENS_SUGESTOR)));
+        sug = respostaSugestor.parse(lerJson(await deps.chamar(deps.modelo, promptSugestor(ctx.produto, material, av.problemas, av.faltam, jeito), Math.min(LIMITE_SUGESTOR_MS, resta), TOKENS_SUGESTOR)));
       } catch (e) {
         deps.log.warn({ evento: "conferir_sugestor_falhou", erro: e instanceof Error ? e.message : String(e) });
       }
-    } else sug = { sugestoes: [], novosModulos: [] };
+    } else if (!av.problemas.length && !av.faltam.length) sug = { sugestoes: [], novosModulos: [] };
 
     const conferencia = montarConferencia(av, sug, material, deps.agora(), assinatura(ctx.sessao));
     deps.log.info({ evento: "conferir", nota: conferencia.nota, sugestoes: conferencia.sugestoes.length, parcial: conferencia.parcial, ms: deps.agora() - t0 });

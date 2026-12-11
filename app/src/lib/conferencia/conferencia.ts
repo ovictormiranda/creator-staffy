@@ -1,5 +1,6 @@
 // 26: conferência do roteiro antes de gravar — o material que vai para a IA, a assinatura (para saber se ficou
 // desatualizada) e o resultado montado a partir das duas respostas (avaliador e sugestor).
+import { z } from "zod";
 import { atual } from "@/lib/preparacao/regras";
 import type { Kind, Sessao } from "@/lib/preparacao/tipos";
 
@@ -109,4 +110,36 @@ export function montarConferencia(av: Avaliacao, sug: Sugestoes | null, m: Mater
     assinatura: sig,
     parcial: sug === null,
   };
+}
+
+const kindZ = z.enum(["ganchos", "modulos", "ctas"]);
+const conferenciaZ = z.looseObject({
+  nota: z.number(),
+  justificativa: z.string(),
+  criterios: z.array(z.looseObject({ chave: z.enum(["ganchos", "entrega", "historia", "ctas"]), nota: z.number(), frase: z.string() })),
+  variedade: z.string().nullable(),
+  problemas: z.array(z.looseObject({ kind: kindZ, k: z.number(), problema: z.string() })),
+  sugestoes: z.array(
+    z.looseObject({
+      id: z.string(),
+      kind: kindZ,
+      k: z.number().nullable(),
+      atual: z.string(),
+      texto: z.string(),
+      headline: z.string().optional(),
+      porque: z.string(),
+      ganho: z.boolean(),
+      estado: z.enum(["aberta", "aceita", "recusada"]),
+    }),
+  ),
+  marcas: z.array(z.looseObject({ kind: kindZ, k: z.number(), papel: z.string(), exige: z.string().nullable() })),
+  em: z.number(),
+  assinatura: z.string(),
+  parcial: z.boolean(),
+});
+
+/** 29: a conferência guardada na sessão só vale se tiver o formato esperado (versão antiga ou dado ruim = sem conferência). */
+export function lerConferencia(x: unknown): Conferencia | null {
+  const r = conferenciaZ.safeParse(x);
+  return r.success ? (r.data as Conferencia) : null;
 }

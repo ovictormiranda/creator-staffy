@@ -70,3 +70,14 @@ Formatos "de 3 looks" = 1 peça 3 formas de usar, 1 peça 3 ocasiões, Cores.
 - Texto final das instruções de cada formato (seguindo o resumo da tabela) e as frases curtas para ela.
 - Onde exatamente o seletor entra no formulário do produto novo e na tela do ciclo novo (seguir os componentes existentes).
 - Se o produto deixar de ter cores depois de um roteiro com cores, nada muda no roteiro já gerado.
+
+## Decisões do builder (calls do Claude, para o Victor conferir)
+- O seletor de formato (e o de cores) só aparece junto de "Pedir ganchos novos ao Staffy" e na criação do produto;
+  "Usar a curadoria de dd/mm" não mostra seletor.
+- `formato` e `cores_modo` ficam no conteúdo do roteiro gerado; a sessão copia o roteiro e herda os dois.
+- Roteiro sem `formato` (anteriores a este projeto) = Livre, sem bloco de cores. Sem cores no produto,
+  `cores_modo = "nao"`.
+- O servidor valida a combinação: formato de roupa fora de Moda/Fitness, ou Cores com menos de 2 cores → 400
+  `formato_invalido` (a tela nunca manda isso). Cada geração usa as cores atuais do produto.
+- A trava de 3 a 4 módulos vale sempre que o roteiro da sessão for de 3 looks, inclusive em curadoria copiada: a
+  sessão começa em "3 a 4 módulos" e "Mudar o plano" não deixa trocar.

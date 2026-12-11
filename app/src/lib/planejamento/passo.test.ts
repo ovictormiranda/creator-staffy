@@ -41,4 +41,12 @@ describe("montarPlanejamento (24)", () => {
     ]);
     expect(r.concluidos).toEqual(["i4"]);
   });
+  it("29: empate na posição → o mais antigo primeiro", () => {
+    const linhas = [
+      { id: "b", produtoId: "p1", sessaoId: null, posicao: 0, adicionadoEm: "2026-12-10T10:00:00Z" },
+      { id: "a", produtoId: "p2", sessaoId: null, posicao: 0, adicionadoEm: "2026-12-11T10:00:00Z" },
+    ];
+    const r = montarPlanejamento(linhas, { p1: { nome: "Um", foto: null }, p2: { nome: "Dois", foto: null } }, []);
+    expect(r.itens.map((x) => x.id)).toEqual(["b", "a"]);
+  });
 });

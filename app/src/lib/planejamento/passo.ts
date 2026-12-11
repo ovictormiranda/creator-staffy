@@ -24,7 +24,7 @@ export function passoDoItem(produtoId: string, sessao: ResumoSessao | undefined)
   }
 }
 
-export interface LinhaPlanejamento { id: string; produtoId: string; sessaoId: string | null; posicao: number }
+export interface LinhaPlanejamento { id: string; produtoId: string; sessaoId: string | null; posicao: number; /** 29: desempate (mais antigo primeiro) */ adicionadoEm?: string }
 export interface ItemPlanejado { id: string; sessaoId: string | null; produtoId: string; nome: string; foto: string | null; passo: Exclude<Passo, { passo: "concluido" }> }
 
 /** Lista na ordem gravada; produto que saiu (lixeira) some; itens que fecharam o ciclo voltam em `concluidos`. */
@@ -36,7 +36,7 @@ export function montarPlanejamento(
   const porId = new Map(resumos.map((r) => [r.id, r]));
   const itens: ItemPlanejado[] = [];
   const concluidos: string[] = [];
-  for (const l of [...linhas].sort((a, b) => a.posicao - b.posicao || a.id.localeCompare(b.id))) {
+  for (const l of [...linhas].sort((a, b) => a.posicao - b.posicao || (a.adicionadoEm ?? "").localeCompare(b.adicionadoEm ?? "") || a.id.localeCompare(b.id))) {
     const p = produtos[l.produtoId];
     if (!p) continue;
     const passo = passoDoItem(l.produtoId, l.sessaoId ? porId.get(l.sessaoId) : undefined);

@@ -13,7 +13,7 @@ export async function planejamentoDaCreator(
 ): Promise<{ itens: ItemPlanejado[]; produtos: { id: string; nome: string }[]; porProduto: Record<string, { nome: string; foto: string | null }> }> {
   const sb = await criarClienteServidor();
   const [linhas, produtos] = await Promise.all([
-    lerTudo((de, ate) => sb.from("planejamento").select("id, produto_id, sessao_id, posicao").eq("creator_id", creatorId).order("posicao").order("id").range(de, ate)),
+    lerTudo((de, ate) => sb.from("planejamento").select("id, produto_id, sessao_id, posicao, adicionado_em").eq("creator_id", creatorId).order("posicao").order("adicionado_em").order("id").range(de, ate)),
     lerTudo((de, ate) => sb.from("produtos").select("id, nome, is_teste, dados").eq("creator_id", creatorId).is("deleted_at", null).order("nome").order("id").range(de, ate)),
   ]);
   const porProduto = Object.fromEntries(
@@ -24,7 +24,7 @@ export async function planejamentoDaCreator(
     }),
   );
   const { itens, concluidos } = montarPlanejamento(
-    linhas.map((l) => ({ id: l.id, produtoId: l.produto_id, sessaoId: l.sessao_id, posicao: l.posicao })),
+    linhas.map((l) => ({ id: l.id, produtoId: l.produto_id, sessaoId: l.sessao_id, posicao: l.posicao, adicionadoEm: l.adicionado_em })),
     porProduto,
     resumos,
   );

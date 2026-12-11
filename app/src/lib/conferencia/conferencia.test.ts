@@ -94,3 +94,10 @@ describe("lerConferencia (29)", () => {
     expect(lerConferencia(JSON.parse(JSON.stringify(c)))).toEqual(c);
   });
 });
+
+describe("tamanhos fora da conferência (30)", () => {
+  it("o módulo obrigatório (tamanhos, o app monta) não vai para a IA", () => {
+    const s = sessao({ modulos: [{ texto: "Tecido leve", obrig: false }, { texto: "Tamanhos: veste do P ao GG", obrig: true }], mod_sel: [0, 1] } as Partial<Sessao>);
+    expect(materialDaSessao(s).modulos.map((m) => m.k)).toEqual([0]);
+  });
+});

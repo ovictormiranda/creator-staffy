@@ -103,3 +103,12 @@ describe("passo 3 nos formatos de looks (28, revisão)", () => {
     expect(promptRedator(base)).not.toMatch(/comece pelos módulos de look/i);
   });
 });
+
+describe("ganchos dentro do formato (30)", () => {
+  it("formato que não é Livre não exige 8 tipos; Livre continua igual", () => {
+    const p = promptRedator({ ...base, formato: { formato: "cores", cores: ["preto", "verde"], coresModo: "todos" } });
+    expect(p).not.toContain("pelo menos 8 tipos");
+    expect(p).toMatch(/TODOS os ganchos seguem o FORMATO/);
+    expect(promptRedator(base)).toContain("pelo menos 8 tipos");
+  });
+});

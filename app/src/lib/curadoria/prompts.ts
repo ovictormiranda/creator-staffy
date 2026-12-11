@@ -50,7 +50,9 @@ export function promptRedator(e: EntradaRedator): string {
     "",
     "PASSO 1 — ÂNGULOS. Antes de escrever, liste de 6 a 10 ângulos concretos deste produto: o que se vê nas fotos, quem compra e por quê, a dor que resolve, o desejo que desperta, a objeção mais comum, o preço (só se ela disse). Cada gancho nasce de um ângulo.",
     "",
-    `PASSO 2 — GANCHOS. Escreva ${e.ganchos} ganchos originais para ESTE produto, cobrindo pelo menos 8 tipos diferentes do playbook e no máximo 3 do mesmo tipo (uma editora escolhe os 16 melhores depois). Varie também a abertura: nada de vários ganchos começando igual.`,
+    e.formato && e.formato.formato !== "livre"
+      ? `PASSO 2 — GANCHOS. Escreva ${e.ganchos} ganchos originais para ESTE produto. TODOS os ganchos seguem o FORMATO desta gravação; varie os tipos do playbook e a abertura dentro dele (uma editora escolhe os 16 melhores depois).`
+      : `PASSO 2 — GANCHOS. Escreva ${e.ganchos} ganchos originais para ESTE produto, cobrindo pelo menos 8 tipos diferentes do playbook e no máximo 3 do mesmo tipo (uma editora escolhe os 16 melhores depois). Varie também a abertura: nada de vários ganchos começando igual.`,
     "",
     textoPlaybook(),
     "",

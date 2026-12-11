@@ -64,7 +64,8 @@ export function materialDaSessao(s: Sessao): Material {
       const g = atual(sl);
       return { k, texto: String(g?.texto ?? ""), headline: String(g?.headline ?? "") };
     }),
-    modulos: (s.mod_sel ?? []).filter((k) => s.modulos?.[k]).map((k) => ({ k, texto: String(s.modulos[k].texto ?? "") })),
+    // 30: o módulo obrigatório (tamanhos) o app monta; não entra na conferência
+    modulos: (s.mod_sel ?? []).filter((k) => s.modulos?.[k] && !s.modulos[k].obrig).map((k) => ({ k, texto: String(s.modulos[k].texto ?? "") })),
     ctas: (s.ctas ?? []).map((sl, k) => ({ k, texto: String(atual(sl)?.texto ?? "") })),
   };
 }

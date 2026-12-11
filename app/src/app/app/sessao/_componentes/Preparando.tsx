@@ -105,11 +105,14 @@ export function Preparando({ compromissoId, inicio, produtoId, produtoNome, ante
         <>
           <h1 className="h3">Como vai ser a curadoria desta gravação?</h1>
           <p className="body">O seu Staffy pode montar ganchos novos para {produtoNome}, sem repetir os que você já gravou, ou você usa uma curadoria anterior.</p>
-          <SeletorFormato nicho={nicho} cores={cores} valor={formato} aoMudar={setFormato} />
           <div className="prep-plano-botoes">
             <Button size="auto" variant="primary" onClick={() => (setNovo(true), void comIa(true))}>
               Pedir ganchos novos ao Staffy
             </Button>
+          </div>
+          {/* 30: o formato vale para os ganchos novos; fica logo abaixo do botão, fechado */}
+          <SeletorFormato nicho={nicho} cores={cores} valor={formato} aoMudar={setFormato} />
+          <div className="prep-plano-botoes">
             {anteriores.map((a) => (
               <Button key={a.id} size="auto" variant="secondary" onClick={() => void anterior(a.id)}>
                 {`Usar a curadoria de ${a.dia.slice(8, 10)}/${a.dia.slice(5, 7)}`}

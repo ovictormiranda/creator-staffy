@@ -140,6 +140,7 @@ describe("produto novo (09)", () => {
     await userEvent.type(screen.getByLabelText("Nome do produto"), "Saia midi");
     await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
     await userEvent.type(screen.getByLabelText("Cores (opcional)"), "preto{Enter}verde{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Trocar formato" }));
     await userEvent.click(screen.getByRole("radio", { name: /1 peça 3 formas de usar/ }));
     await userEvent.click(screen.getByRole("button", { name: "Pedir para o seu Staffy criar" }));
     expect(JSON.parse(f.mock.calls[0][1]!.body as string)).toMatchObject({ cores: ["preto", "verde"], formato: { formato: "tres_formas", coresModo: "parte" } });
@@ -147,6 +148,7 @@ describe("produto novo (09)", () => {
     render(<ProdutoNovo produtos={[]} aoCriar={vi.fn()} aoCancelar={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "Beleza" }));
     expect(screen.queryByLabelText("Cores (opcional)")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Trocar formato" }));
     expect(screen.queryByRole("radio", { name: /Provador com corpo real/ })).toBeNull();
   });
   it("28 (revisão): formato que deixou de servir (trocou o nicho) não vai e o produto é criado", async () => {
@@ -155,6 +157,7 @@ describe("produto novo (09)", () => {
     render(<ProdutoNovo produtos={[]} aoCriar={vi.fn()} aoCancelar={vi.fn()} />);
     await userEvent.type(screen.getByLabelText("Nome do produto"), "Batom matte");
     await userEvent.click(screen.getByRole("button", { name: "Produto antigo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Trocar formato" }));
     await userEvent.click(screen.getByRole("radio", { name: /Provador com corpo real/ }));
     await userEvent.click(screen.getByRole("button", { name: "Beleza" }));
     await userEvent.click(screen.getByRole("button", { name: "Pedir para o seu Staffy criar" }));

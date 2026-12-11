@@ -146,7 +146,10 @@ describe("ciclo novo (24): ganchos novos ou uma curadoria anterior", () => {
       return url === "/api/sessao/criar" ? resp(200, { id: "S9" }) : resp(200, { ok: true });
     }));
     render(<Preparando compromissoId={null} inicio={null} produtoId={P} produtoNome="Blusa morcego" anteriores={anteriores} nicho="Moda" cores={["preto", "verde"]} />);
-    expect(screen.getByRole("group", { name: "Formato do vídeo" })).toBeInTheDocument();
+    // 30: no ciclo novo os botões vêm antes do formato
+    const botoes = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(botoes.indexOf("Pedir ganchos novos ao Staffy")).toBeLessThan(botoes.indexOf("Trocar formato"));
+    await userEvent.click(screen.getByRole("button", { name: "Trocar formato" }));
     await userEvent.click(screen.getByRole("radio", { name: /1 peça 3 ocasiões/ }));
     await userEvent.click(screen.getByRole("radio", { name: /Não falar/ }));
     await userEvent.click(screen.getByRole("button", { name: "Pedir ganchos novos ao Staffy" }));

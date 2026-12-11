@@ -23,7 +23,8 @@ Cada vídeo é montado sorteando 1 gancho + alguns módulos + 1 CTA desta lista.
 
 ${lista(m)}
 
-Responda só com JSON:
+Seja breve: frases de até 15 palavras, no máximo 8 problemas (os que mais pesam), "exige" com até 6 palavras ou null.
+Responda só com JSON compacto, sem espaços nem quebras de linha fora dos textos:
 {"nota": 0-10 (meio ponto), "justificativa": "2 a 3 frases: o que puxa para cima, o que puxa para baixo e qual ajuste mais sobe a nota",
  "criterios": [{"chave":"ganchos"|"entrega"|"historia"|"ctas","nota":0-10,"frase":"uma frase"}] (os 4),
  "variedade": "aviso curto se há ganchos parecidos demais, ou null",

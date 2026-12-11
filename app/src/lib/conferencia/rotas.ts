@@ -8,8 +8,11 @@ import type { Sessao } from "@/lib/preparacao/tipos";
 import { assinatura, materialDaSessao, montarConferencia, type Sugestoes } from "./conferencia";
 import { promptAvaliador, promptSugestor, respostaAvaliador, respostaSugestor } from "./prompts";
 
-export const LIMITE_AVALIADOR_MS = 50_000;
-export const LIMITE_SUGESTOR_MS = 50_000;
+// 60 s + 45 s cabem nos 120 s da função; o avaliador responde um JSON grande (uma marca por item)
+export const LIMITE_AVALIADOR_MS = 60_000;
+export const LIMITE_SUGESTOR_MS = 45_000;
+const TOKENS_AVALIADOR = 8_000;
+const TOKENS_SUGESTOR = 6_000;
 
 export interface DepsConferir {
   usuario(): Promise<{ id: string } | null>;
@@ -46,10 +49,14 @@ export async function tratarConferir(req: Request, deps: DepsConferir): Promise<
     const material = materialDaSessao(ctx.sessao);
 
     let av;
+    let bruto: string | null = null;
     try {
-      av = respostaAvaliador.parse(lerJson(await deps.chamar(deps.modelo, promptAvaliador(ctx.produto, material), LIMITE_AVALIADOR_MS, 4_000)));
+      bruto = await deps.chamar(deps.modelo, promptAvaliador(ctx.produto, material), LIMITE_AVALIADOR_MS, TOKENS_AVALIADOR);
+      av = respostaAvaliador.parse(lerJson(bruto));
     } catch (e) {
-      deps.log.warn({ evento: "conferir_avaliador_falhou", erro: e instanceof Error ? e.message : String(e) });
+      // tamanho e fim dizem se a resposta foi cortada (sem gravar o texto dela no log)
+      const fim = bruto === null ? {} : { tamanho: bruto.length, terminou: bruto.trimEnd().endsWith("}") || bruto.trimEnd().endsWith("```") };
+      deps.log.warn({ evento: "conferir_avaliador_falhou", erro: e instanceof Error ? e.message : String(e), ...fim });
       return json(502, { erro: "ia" });
     }
 
@@ -57,7 +64,7 @@ export async function tratarConferir(req: Request, deps: DepsConferir): Promise<
     if (av.problemas.length || av.faltam.length) {
       try {
         const jeito = await deps.jeitoDela(creator.id);
-        sug = respostaSugestor.parse(lerJson(await deps.chamar(deps.modelo, promptSugestor(ctx.produto, material, av.problemas, av.faltam, jeito), LIMITE_SUGESTOR_MS, 4_000)));
+        sug = respostaSugestor.parse(lerJson(await deps.chamar(deps.modelo, promptSugestor(ctx.produto, material, av.problemas, av.faltam, jeito), LIMITE_SUGESTOR_MS, TOKENS_SUGESTOR)));
       } catch (e) {
         deps.log.warn({ evento: "conferir_sugestor_falhou", erro: e instanceof Error ? e.message : String(e) });
       }

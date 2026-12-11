@@ -67,6 +67,20 @@ describe("POST /api/ia/conferir (26)", () => {
     expect(await r2.json()).toEqual({ erro: "fora_da_curadoria" });
     expect(d2.registrar).not.toHaveBeenCalled();
   });
+  it("staging: o avaliador tem espaço para responder (roteiro de 26 itens cortava em 4000 tokens) e pede respostas curtas", async () => {
+    const d = deps();
+    await tratarConferir(pedido({ sessaoId: S }), d);
+    const [, prompt, limite, tokens] = vi.mocked(d.chamar).mock.calls[0];
+    expect(tokens).toBeGreaterThanOrEqual(8_000);
+    expect(limite).toBe(60_000);
+    expect(prompt).toMatch(/no máximo 8 problemas/);
+    expect(prompt).toMatch(/sem espaços nem quebras/);
+  });
+  it("resposta cortada do avaliador: 502 e o log diz o tamanho e se terminou", async () => {
+    const d = deps({ respostas: ['{"nota": 7, "justificativa": "Bom", "marcas": [{"kind":"gan'] });
+    expect((await tratarConferir(pedido({ sessaoId: S }), d)).status).toBe(502);
+    expect(d.log.warn).toHaveBeenCalledWith(expect.objectContaining({ evento: "conferir_avaliador_falhou", tamanho: 59, terminou: false }));
+  });
   it("I4: o avaliador sabe que prioridade 3 é o que mais sobe a nota", async () => {
     const d = deps();
     await tratarConferir(pedido({ sessaoId: S }), d);

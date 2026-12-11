@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { temTamanhos } from "@/lib/preparacao/produtos";
 import type { Exemplo } from "@/lib/preparacao/tipos";
+import { blocoFormato, type CoresModo, type FormatoK } from "./formatos";
 import { textoPlaybook } from "./playbook";
 import type { Candidato } from "./variedade";
 
@@ -17,6 +18,8 @@ export interface EntradaRedator {
   historico: string[];
   edicoes: { antes: string; depois: string }[];
   ganchos: number;
+  /** 28: formato da gravação e cores da peça (roupa) */
+  formato?: { formato: FormatoK; cores: string[]; coresModo: CoresModo };
 }
 
 const views = (v?: number) => (v ? `, ${v.toLocaleString("pt-BR")} views` : "");
@@ -38,10 +41,12 @@ function blocoProduto(nome: string, nicho: string, descricao: string | undefined
 export function promptRedator(e: EntradaRedator): string {
   const historico = listaHistorico(e.historico);
   const edicoes = listaEdicoes(e.edicoes);
+  const formato = e.formato ? blocoFormato(e.formato.formato, e.formato.cores, e.formato.coresModo) : "";
   return [
     `Você é o redator de ganchos do Staffy, a equipe de bastidores de uma creator brasileira de TikTok Shop (nicho ${e.nicho}). Ela grava muitos vídeos do mesmo produto: cada vídeo começa com um gancho diferente. Seu trabalho é escrever ganchos que fazem a pessoa parar de rolar o feed no 1º segundo e ficar até o carrinho laranja.`,
     "",
     blocoProduto(e.nome, e.nicho, e.descricao, e.fotos),
+    ...(formato ? ["", formato] : []),
     "",
     "PASSO 1 — ÂNGULOS. Antes de escrever, liste de 6 a 10 ângulos concretos deste produto: o que se vê nas fotos, quem compra e por quê, a dor que resolve, o desejo que desperta, a objeção mais comum, o preço (só se ela disse). Cada gancho nasce de um ângulo.",
     "",
@@ -101,11 +106,14 @@ export function promptGanchoUnico(e: {
   exemplos: Exemplo[];
   edicoes: { antes: string; depois: string }[];
   tiposFaltando: string[];
+  /** 28: bloco do formato do roteiro da sessão */
+  bloco?: string;
 }): string {
   const edicoes = listaEdicoes(e.edicoes);
   return [
     `Você é o redator de ganchos do Staffy. Uma creator brasileira de TikTok Shop (nicho ${e.nicho}) quer mais um gancho para "${e.nome}".`,
     ...(e.contexto.length ? ["", "Contexto do produto:", e.contexto.join("\n")] : []),
+    ...(e.bloco ? ["", e.bloco] : []),
     "",
     textoPlaybook(),
     "",

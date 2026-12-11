@@ -123,3 +123,14 @@ describe("historicoDeRoteiros (18)", () => {
     expect(historicoDeRoteiros([rot("A"), rot("A")])).toHaveLength(4);
   });
 });
+
+describe("formato no roteiro gerado (28)", () => {
+  it("guarda formato, modo e cores; sem formato vira livre", async () => {
+    const chamar = vi.fn(async (_m: string, p: string) => (ehCritico(p) ? JSON.stringify({ ganchos: [] }) : redator(28)));
+    const r = await gerarCuradoria(entrada({ comCritico: false, formato: { formato: "tres_formas", cores: ["preto"], coresModo: "parte" } }), deps(chamar));
+    expect(r.conteudo).toMatchObject({ formato_roteiro: "tres_formas", cores_modo: "parte", cores_roteiro: ["preto"] });
+    expect(chamar.mock.calls[0][1]).toContain("FORMATO DESTA GRAVAÇÃO");
+    const sem = await gerarCuradoria(entrada({ comCritico: false }), deps(chamar));
+    expect(sem.conteudo).toMatchObject({ formato_roteiro: "livre", cores_modo: "nao", cores_roteiro: [] });
+  });
+});

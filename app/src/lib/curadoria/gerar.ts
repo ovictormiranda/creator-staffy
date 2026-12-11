@@ -6,6 +6,7 @@ import { lerJson } from "@/lib/ia/prompts";
 import { juntarRoteiroIa } from "@/lib/preparacao/roteiro";
 import type { Curadoria, ItemGancho, RoteiroProduto } from "@/lib/preparacao/tipos";
 import { escolherExemplos } from "./exemplos";
+import type { CoresModo, FormatoK } from "./formatos";
 import { tipoDoPlaybook } from "./playbook";
 import { promptCritico, promptRedator, respostaCritico, respostaRedator } from "./prompts";
 import { selecionar, type Candidato } from "./variedade";
@@ -38,6 +39,8 @@ export interface EntradaGerar {
   comCritico: boolean;
   ganchos: number;
   limiteRedatorMs: number;
+  /** 28: formato da gravação e cores da peça */
+  formato?: { formato: FormatoK; cores: string[]; coresModo: CoresModo };
 }
 
 export async function gerarCuradoria(
@@ -56,6 +59,7 @@ export async function gerarCuradoria(
       historico: e.historico,
       edicoes: e.edicoes,
       ganchos: e.ganchos,
+      formato: e.formato,
     }),
     e.limiteRedatorMs,
     TOKENS_REDATOR,
@@ -130,6 +134,12 @@ export async function gerarCuradoria(
     e.curadoria,
     { ganchosAlt: resto.map(item), ctasAlt: e.curadoria.ctax },
   );
+  // 28: o roteiro guarda o formato com que nasceu (a sessão herda; o "Reescrever" segue)
+  Object.assign(conteudo, {
+    formato_roteiro: e.formato?.formato ?? "livre",
+    cores_modo: e.formato?.coresModo ?? "nao",
+    cores_roteiro: e.formato?.cores ?? [],
+  });
   const brutos = (json as { ganchos?: unknown })?.ganchos;
   deps.log.info({
     evento: "curadoria_gerada",

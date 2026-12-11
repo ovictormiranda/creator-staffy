@@ -2,7 +2,9 @@ import type { Logger } from "pino";
 import { z } from "zod";
 import { json, lerPedidoJson } from "@/lib/http/pedido";
 import { escolherExemplos } from "@/lib/curadoria/exemplos";
+import { blocoFormato, formatoDoRoteiro, limparCores, validarFormato } from "@/lib/curadoria/formatos";
 import { gerarCuradoria, IaInutil } from "@/lib/curadoria/gerar";
+import { temTamanhos } from "@/lib/preparacao/produtos";
 import { TIPOS, tipoDoPlaybook } from "@/lib/curadoria/playbook";
 import { promptGanchoUnico } from "@/lib/curadoria/prompts";
 import { atual } from "@/lib/preparacao/regras";
@@ -21,7 +23,7 @@ export interface DepsIa {
   /** Registra o pedido no limite por pessoa; false = passou do limite. */
   registrar(creatorId: string, tipo: TipoIa): Promise<boolean>;
   sessao(id: string): Promise<{ creatorId: string; sessao: Sessao; roteiro: RoteiroProduto | null } | null>;
-  produto(id: string): Promise<{ id: string; nome: string; nicho: string; montandoIa?: boolean } | null>;
+  produto(id: string): Promise<{ id: string; nome: string; nicho: string; montandoIa?: boolean; cores?: string[] } | null>;
   roteiroAtual(produtoId: string): Promise<RoteiroProduto | null>;
   curadoria(creatorId: string, nicho: string): Promise<Curadoria>;
   /** Últimas edições de texto feitas por quem é dona da creator (o "jeito dela"). */
@@ -39,7 +41,7 @@ export interface DepsIa {
 const esquemas = {
   item: z.strictObject({ sessaoId: z.uuid() }),
   // 24: novo = ciclo novo de um produto que já tem curadoria (gera outra, sem repetir os ganchos dele)
-  roteiro: z.strictObject({ produtoId: z.uuid(), novo: z.boolean().optional() }),
+  roteiro: z.strictObject({ produtoId: z.uuid(), novo: z.boolean().optional(), formato: z.string().max(30).optional(), coresModo: z.string().max(10).optional() }),
 };
 const KIND = { gancho: "ganchos", cta: "ctas", modulo: "modulos" } as const;
 
@@ -66,6 +68,10 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
       if (!novo && (await deps.roteiroAtual(produto.id))) return json(200, { ok: true });
       // 09: a curadoria da IA já está sendo montada em segundo plano; não gera outra
       if (produto.montandoIa) return json(409, { erro: "montando" });
+      // 28: formato da gravação (Livre quando não veio); combinação que não serve ao produto → 400
+      const cores = limparCores(produto.cores);
+      const escolha = validarFormato(lido.dados.formato ?? "livre", produto.nicho, cores, lido.dados.coresModo ?? "parte");
+      if (!escolha) return json(400, { erro: "formato_invalido" });
       if (!(await deps.registrar(creator.id, "roteiro"))) return json(429, { erro: "limite" });
       const [cur, deOutros, doProduto, edicoes] = await Promise.all([
         deps.curadoria(creator.id, produto.nicho),
@@ -80,7 +86,7 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
       try {
         // 18: o mesmo redator da curadoria, numa chamada só (sem crítico: não cabe nos 45 s)
         ({ conteudo } = await gerarCuradoria(
-          { produto, imagens: [], curadoria: cur, historico, edicoes, comCritico: false, ganchos: 20, limiteRedatorMs: LIMITE_ROTEIRO_MS },
+          { produto, imagens: [], curadoria: cur, historico, edicoes, comCritico: false, ganchos: 20, limiteRedatorMs: LIMITE_ROTEIRO_MS, formato: { ...escolha, cores: temTamanhos(produto.nicho) ? cores : [] } },
           { chamar: (m, p, l, t) => deps.chamar(m, p, l, t), modelo: deps.modelos.roteiro, log: deps.log },
         ));
       } catch (e) {
@@ -106,6 +112,7 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
       tipo === "gancho" ? deps.historico(creator.id, s.produto_id ?? "") : Promise.resolve([]),
     ]);
     etapa = "chamar";
+    const bloco = blocoFormato(formatoDoRoteiro(s), limparCores(s.cores_roteiro), (["nao", "parte", "todos"] as const).find((m) => m === s.cores_modo) ?? "nao");
     const prompt =
       tipo === "gancho"
         ? promptGanchoUnico({
@@ -116,9 +123,10 @@ export async function tratarIa(tipo: TipoIa, req: Request, deps: DepsIa): Promis
             historico,
             exemplos: escolherExemplos(ctx.roteiro.nicho, cur, `${s.id}|${atuais.length}`),
             edicoes,
+            bloco,
             tiposFaltando: tiposFaltando(s.ganchos.map((sl) => (atual(sl as { hist: { tipo?: string }[]; i: number }) as { tipo?: string }).tipo ?? "")),
           })
-        : promptItem(tipo, { produto: ctx.roteiro, atuais, exemplos: cur.exemplos, edicoes });
+        : promptItem(tipo, { produto: ctx.roteiro, atuais, exemplos: cur.exemplos, edicoes, bloco });
     const texto = await deps.chamar(deps.modelos.item, prompt, LIMITE_ITEM_MS, 1000);
     const lidoIa = (tipo === "gancho" ? itemGancho : itemTexto).safeParse(lerJson(texto));
     if (!lidoIa.success) return json(502, { erro: "ia" });

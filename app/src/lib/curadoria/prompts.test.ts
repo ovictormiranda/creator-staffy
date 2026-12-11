@@ -81,3 +81,17 @@ describe("prompts (18)", () => {
     expect(r.ganchos[0]).toEqual({ i: 2, nota: 9, texto: "afiado" });
   });
 });
+
+describe("formato no redator (28)", () => {
+  it("bloco FORMATO e CORES entram; sem formato o prompt é o de sempre", () => {
+    const p = promptRedator({ ...base, formato: { formato: "tres_formas", cores: ["preto", "verde"], coresModo: "parte" } });
+    expect(p).toContain("FORMATO DESTA GRAVAÇÃO: 1 peça 3 formas de usar");
+    expect(p).toContain("Look 1");
+    expect(p).toContain("CORES DA PEÇA: preto, verde");
+    expect(promptRedator({ ...base, formato: { formato: "livre", cores: [], coresModo: "nao" } })).toBe(promptRedator(base));
+  });
+  it("gancho único recebe o bloco do formato", () => {
+    const p = promptGanchoUnico({ nome: "x", nicho: "Moda", contexto: [], atuais: [], historico: [], exemplos: [], edicoes: [], tiposFaltando: ["Curiosidade"], bloco: "FORMATO DESTA GRAVAÇÃO: Comparação de preço. NUNCA cite marca" });
+    expect(p).toContain("NUNCA cite marca");
+  });
+});

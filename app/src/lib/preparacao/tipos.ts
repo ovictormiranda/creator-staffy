@@ -46,6 +46,10 @@ export type Pausa = [number, number | null];
 export interface Sessao {
   id: string;
   tipo?: "normal" | "unico" | "avulso";
+  /** 28: formato do roteiro de onde a sessão nasceu (livre quando ausente) e as cores que ele usa */
+  formato_roteiro?: string;
+  cores_modo?: string;
+  cores_roteiro?: string[];
   status: string;
   produto_id: string | null;
   ganchos: Slot<ItemGancho>[];

@@ -12,15 +12,15 @@ const P = "66666666-6666-4666-8666-666666666666";
 const pedido = (tipo: string, corpo: unknown) =>
   new Request(`${ORIGEM}/api/ia/${tipo}`, { method: "POST", headers: { origin: ORIGEM, "content-type": "application/json" }, body: JSON.stringify(corpo) });
 
-function montar(o: { papel?: string; limite?: boolean; resposta?: string | Error; temIa?: boolean; temRoteiro?: boolean; montandoIa?: boolean } = {}) {
-  const sessao = { ...novaSessao(roteiroExemplo(), 1), id: S, produto_id: P } as Sessao;
+function montar(o: { papel?: string; limite?: boolean; resposta?: string | Error; temIa?: boolean; temRoteiro?: boolean; montandoIa?: boolean; cores?: string[]; nicho?: string; sessaoExtra?: Partial<Sessao> } = {}) {
+  const sessao = { ...novaSessao(roteiroExemplo(), 1), id: S, produto_id: P, ...o.sessaoExtra } as Sessao;
   const deps: DepsIa = {
     usuario: async () => ({ id: "u" }),
     creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
     temIa: () => o.temIa ?? true,
     registrar: vi.fn(async () => o.limite !== true),
     sessao: vi.fn(async (id: string) => (id === S ? { creatorId: C, sessao, roteiro: roteiroExemplo() } : null)),
-    produto: vi.fn(async (id: string) => (id === P ? { id: P, nome: "Vestido", nicho: "Moda", parecidoId: null, montandoIa: o.montandoIa } : null)),
+    produto: vi.fn(async (id: string) => (id === P ? { id: P, nome: "Vestido", nicho: o.nicho ?? "Moda", parecidoId: null, montandoIa: o.montandoIa, cores: o.cores ?? [] } : null)),
     roteiroAtual: vi.fn(async () => (o.temRoteiro ? roteiroExemplo() : null)),
     curadoria: vi.fn(async () => curadoriaExemplo()),
     edicoesDaDona: vi.fn(async () => [{ antes: "da dona antes", depois: "da dona depois" }]),
@@ -128,6 +128,28 @@ describe("roteiro", () => {
     // os ganchos deste produto entram no prompt mesmo fora dos roteiros recentes
     expect(JSON.stringify(vi.mocked(d.chamar).mock.calls[0][1])).toContain("Gancho já gravado deste produto");
     expect(d.gravarRoteiro).toHaveBeenCalledWith(C, P, "ia", expect.anything());
+  });
+  it("28: ganchos novos no formato escolhido; Cores força Em todos; combinação inválida → 400", async () => {
+    const d = montar({ resposta: ia, temRoteiro: true, cores: ["preto", "verde"] });
+    const r = await tratarIa("roteiro", pedido("roteiro", { produtoId: P, novo: true, formato: "cores", coresModo: "parte" }), d);
+    expect(r.status).toBe(200);
+    const prompt = String(vi.mocked(d.chamar).mock.calls[0][1]);
+    expect(prompt).toContain("FORMATO DESTA GRAVAÇÃO: Cores: quando usar cada uma");
+    expect(prompt).toContain("Use as cores em todos");
+    expect(vi.mocked(d.gravarRoteiro).mock.calls[0][3]).toMatchObject({ formato_roteiro: "cores", cores_modo: "todos" });
+    const um = montar({ resposta: ia, cores: ["preto"] });
+    expect(await (await tratarIa("roteiro", pedido("roteiro", { produtoId: P, formato: "cores", coresModo: "todos" }), um)).json()).toEqual({ erro: "formato_invalido" });
+    const beleza = montar({ resposta: ia, nicho: "Beleza" });
+    expect((await tratarIa("roteiro", pedido("roteiro", { produtoId: P, formato: "provador" }), beleza)).status).toBe(400);
+    expect(beleza.registrar).not.toHaveBeenCalled();
+  });
+  it("28: reescrever gancho segue o formato do roteiro da sessão", async () => {
+    const d = montar({ sessaoExtra: { formato_roteiro: "preco", cores_modo: "nao", cores_roteiro: [] } as Partial<Sessao> });
+    expect((await tratarIa("gancho", pedido("gancho", { sessaoId: S }), d)).status).toBe(200);
+    expect(String(vi.mocked(d.chamar).mock.calls[0][1])).toMatch(/NUNCA cite marca/);
+    const m = montar({ resposta: '{"texto":"Look 2: com tênis"}', sessaoExtra: { formato_roteiro: "tres_formas" } as Partial<Sessao> });
+    expect((await tratarIa("modulo", pedido("modulo", { sessaoId: S }), m)).status).toBe(200);
+    expect(String(vi.mocked(m.chamar).mock.calls[0][1])).toContain("Look 1");
   });
   it("gera, grava com origem ia e usa o modelo do roteiro com 45 s", async () => {
     const d = montar({ resposta: ia });

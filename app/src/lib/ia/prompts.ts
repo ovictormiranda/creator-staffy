@@ -10,6 +10,8 @@ export interface ContextoItem {
   atuais: string[];
   exemplos: Curadoria["exemplos"];
   edicoes: { antes: string; depois: string }[];
+  /** 28: bloco do formato do roteiro */
+  bloco?: string;
 }
 
 const PEDIDO: Record<TipoItem, string> = {
@@ -37,6 +39,7 @@ export function promptItem(tipo: TipoItem, c: ContextoItem): string {
   return (
     "Você ajuda uma creator de TikTok Shop (nicho " + c.produto.nicho + ') a montar o roteiro de gravação do produto "' + c.produto.nome + '".\n\n' +
     "Contexto do produto:\n" + (c.produto.contexto || []).join("\n") +
+    (c.bloco ? "\n\n" + c.bloco : "") +
     "\n\nJá estão no roteiro (não repita nem parafraseie):\n" + atuais +
     "\n\nGanchos virais reais do nicho, só como referência de estrutura (ADAPTE, nunca copie):\n" + ex +
     (edits ? "\n\nComo ela costuma editar as sugestões (siga esse jeito de falar):\n" + edits : "") +

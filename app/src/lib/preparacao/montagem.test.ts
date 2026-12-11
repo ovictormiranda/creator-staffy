@@ -196,3 +196,12 @@ describe("curadoria anterior sem duplicar (29)", () => {
     expect(anterioresSemCopias([{ id: "a", dia: "2026-12-10", copia: "b" }, { id: "b", dia: "2026-11-20", copia: null }])).toEqual([{ id: "b", dia: "2026-11-20" }]);
   });
 });
+
+describe("parecido não herda copia_de (29, revisão)", () => {
+  it("a primeira curadoria do produto novo não fica marcada como cópia", async () => {
+    const d = montar();
+    vi.mocked(d.roteiroAtual).mockImplementation(async (id: string) => (id === Q ? { ...roteiroExemplo(), copia_de: "velho" } : null));
+    await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "parecido" }), d);
+    expect(vi.mocked(d.gravarRoteiro).mock.calls[0][3]).not.toHaveProperty("copia_de");
+  });
+});

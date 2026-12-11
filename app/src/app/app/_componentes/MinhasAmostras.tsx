@@ -55,7 +55,11 @@ function Adicionar({ produtos, hoje, aoFechar }: { produtos: { id: string; nome:
 export function MinhasAmostras({ itens, produtos, hoje, podeEditar }: { itens: ItemAmostra[]; produtos: { id: string; nome: string }[]; hoje: string; podeEditar: boolean }) {
   const [adicionando, setAdicionando] = useState(false);
   // 29: depois de "Postei vídeo"/"Fiz live" o card some (cumprida); o Desfazer fica aqui
-  const [aviso, setAviso] = useState<{ texto: string; entregaId: string } | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; entregaId?: string } | null>(null);
+  async function desfazer(entregaId: string) {
+    setAviso(null);
+    if (!(await enviar({ acao: "desfazer", entregaId }))) setAviso({ texto: "Não deu para desfazer. Tente de novo.", entregaId });
+  }
   const { enviar } = useAmostra();
   return (
     <Card as="section" aria-labelledby="amostras-titulo" className="planej">
@@ -109,7 +113,7 @@ export function MinhasAmostras({ itens, produtos, hoje, podeEditar }: { itens: I
       {adicionando ? <Adicionar produtos={produtos} hoje={hoje} aoFechar={() => setAdicionando(false)} /> : null}
       {aviso ? (
         <div className="aviso-fixo">
-          <Toast tone="info" message={aviso.texto} action="Desfazer" onAction={() => (void enviar({ acao: "desfazer", entregaId: aviso.entregaId }), setAviso(null))} onClose={() => setAviso(null)} />
+          <Toast tone="info" message={aviso.texto} action={aviso.entregaId ? "Desfazer" : undefined} onAction={aviso.entregaId ? () => void desfazer(aviso.entregaId!) : undefined} onClose={() => setAviso(null)} />
         </div>
       ) : null}
     </Card>

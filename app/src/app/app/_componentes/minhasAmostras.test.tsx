@@ -64,4 +64,13 @@ describe("Minhas amostras (24)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
     expect(JSON.parse(f.mock.calls.at(-1)![1].body as string)).toEqual({ acao: "desfazer", entregaId: "e1" });
   });
+  it("29: Desfazer que falha avisa", async () => {
+    f.mockImplementationOnce(async () => new Response(JSON.stringify({ ok: true, entregaId: "e1" }), { status: 200 }));
+    f.mockImplementationOnce(async () => new Response("{}", { status: 500 }));
+    render(<MinhasAmostras itens={itens} produtos={produtos} hoje={HOJE} podeEditar />);
+    await userEvent.click(screen.getByRole("button", { name: "Postei vídeo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+    expect(await screen.findByText("Não deu para desfazer. Tente de novo.")).toBeInTheDocument();
+  });
 });

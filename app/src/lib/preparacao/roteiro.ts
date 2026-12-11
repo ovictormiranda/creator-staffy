@@ -92,7 +92,10 @@ export function juntarRoteiroIa(
 
 /** Roteiro de um produto parecido, para um produto novo. */
 export function copiarRoteiro(de: RoteiroProduto, nome: string): RoteiroProduto {
-  return { ...structuredClone(de), nome, apelido: "", origem: "similar" };
+  // 29: a marca de cópia é da linha de origem; quem precisa (ciclo novo) grava a sua
+  const r: RoteiroProduto = { ...structuredClone(de), nome, apelido: "", origem: "similar" };
+  delete r.copia_de;
+  return r;
 }
 
 /** 29: curadorias anteriores para o ciclo novo, sem as cópias ("Usar a curadoria de dd/mm" grava uma cópia). */

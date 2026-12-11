@@ -69,7 +69,9 @@ export async function tratarConferir(req: Request, deps: DepsConferir): Promise<
     if ((av.problemas.length || av.faltam.length) && resta >= MIN_SUGESTOR_MS) {
       try {
         const jeito = await deps.jeitoDela(creator.id);
-        sug = respostaSugestor.parse(lerJson(await deps.chamar(deps.modelo, promptSugestor(ctx.produto, material, av.problemas, av.faltam, jeito), Math.min(LIMITE_SUGESTOR_MS, resta), TOKENS_SUGESTOR)));
+        const restaAgora = PRAZO_TOTAL_MS - (deps.agora() - t0);
+        if (restaAgora < MIN_SUGESTOR_MS) throw new Error("sem tempo para o sugestor");
+        sug = respostaSugestor.parse(lerJson(await deps.chamar(deps.modelo, promptSugestor(ctx.produto, material, av.problemas, av.faltam, jeito), Math.min(LIMITE_SUGESTOR_MS, restaAgora), TOKENS_SUGESTOR)));
       } catch (e) {
         deps.log.warn({ evento: "conferir_sugestor_falhou", erro: e instanceof Error ? e.message : String(e) });
       }

@@ -28,7 +28,8 @@ export function depsAmostraReais(): DepsAmostra {
     },
     async amostraDoProduto(amostraId, produtoId) {
       const supabase = await criarClienteServidor();
-      const { data } = await supabase.from("amostras").select("id").eq("id", amostraId).eq("produto_id", produtoId).is("deleted_at", null).maybeSingle();
+      const { data, error } = await supabase.from("amostras").select("id").eq("id", amostraId).eq("produto_id", produtoId).is("deleted_at", null).maybeSingle();
+      if (error) throw new Error("não deu para conferir a amostra");
       return !!data;
     },
     async desfazer(entregaId) {

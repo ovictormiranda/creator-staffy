@@ -12,4 +12,6 @@
 .conf-ganho { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--acid); color: var(--ink); }
 .conf-antes { color: var(--muted); text-decoration: line-through; }
 .conf-sug-aceita, .conf-sug-recusada { opacity: 0.7; }
-.prep-plano-nota { margin: 0; }
+.prep-plano-nota { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+/* no cartão escuro do plano o botão fantasma herdaria tinta escura */
+.prep-plano .prep-plano-ver { color: var(--on-panel); text-decoration: underline; text-underline-offset: 3px; }

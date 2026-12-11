@@ -51,12 +51,9 @@ export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar, aoConferir
           {`Nota ${notaTexto(conf.nota)} · conferido às ${horaTexto(conf.em)}`}
           {desatualizada(conf, sessao) ? " · desatualizada (você mudou o roteiro depois)" : ""}
           {aoVerConferencia ? (
-            <>
-              {" "}
-              <Button variant="ghost" size="auto" onClick={aoVerConferencia}>
-                Ver a conferência
-              </Button>
-            </>
+            <Button variant="ghost" size="auto" className="prep-plano-ver" onClick={aoVerConferencia}>
+              Ver a conferência
+            </Button>
           ) : null}
         </p>
       ) : null}

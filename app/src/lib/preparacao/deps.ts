@@ -1,4 +1,5 @@
 import { estadoIa } from "@/lib/produtos/pagina";
+import { limparCores } from "@/lib/curadoria/formatos";
 import "server-only";
 import { childLogger } from "@/lib/logger";
 import { creatorAtual } from "@/lib/estudio/servidor";
@@ -172,7 +173,7 @@ export function depsMontagemReais(): DepsMontagem {
       if (!data) return null;
       const dados = (data.dados ?? {}) as { parecido_id?: unknown };
       const montandoIa = estadoIa(data.dados as Record<string, unknown>, new Date()) === "montando";
-      return { id: data.id, nome: data.nome, nicho: data.nicho ?? "Moda", parecidoId: typeof dados.parecido_id === "string" ? dados.parecido_id : null, montandoIa };
+      return { id: data.id, nome: data.nome, nicho: data.nicho ?? "Moda", parecidoId: typeof dados.parecido_id === "string" ? dados.parecido_id : null, montandoIa, cores: limparCores((dados as { cores?: unknown }).cores) };
     },
     roteiroAtual: base.roteiroAtual,
     curadoria,
@@ -198,7 +199,7 @@ export function depsMontagemReais(): DepsMontagem {
       const supabase = await criarClienteServidor();
       const { data, error } = await supabase
         .from("produtos")
-        .insert({ creator_id: creatorId, slug: p.slug, nome: p.nome, nicho: p.nicho, dados: { ...(p.parecidoId ? { parecido_id: p.parecidoId } : {}), ...(p.descricao ? { descricao: p.descricao } : {}) } as Json })
+        .insert({ creator_id: creatorId, slug: p.slug, nome: p.nome, nicho: p.nicho, dados: { ...(p.parecidoId ? { parecido_id: p.parecidoId } : {}), ...(p.descricao ? { descricao: p.descricao } : {}), ...(p.cores?.length ? { cores: p.cores } : {}), ...(p.formatoInicial ? { formato_inicial: p.formatoInicial } : {}) } as Json })
         .select("id")
         .single();
       if (error || !data) throw new Error("não deu para criar o produto");
@@ -212,7 +213,15 @@ export function depsMontagemReais(): DepsMontagem {
     },
     async editarProduto(creatorId, produtoId, p) {
       const supabase = await criarClienteServidor();
-      const { error } = await supabase.from("produtos").update({ nome: p.nome, nicho: p.nicho }).eq("creator_id", creatorId).eq("id", produtoId);
+      let dados: Json | undefined;
+      if (p.cores) {
+        // 28: só a chave cores muda; o resto dos dados (fotos, descrição, curadoria) fica como está
+        const { data: atual } = await supabase.from("produtos").select("dados").eq("creator_id", creatorId).eq("id", produtoId).maybeSingle();
+        const resto = { ...((atual?.dados ?? {}) as Record<string, unknown>) };
+        delete resto.cores;
+        dados = (p.cores.length ? { ...resto, cores: p.cores } : resto) as Json;
+      }
+      const { error } = await supabase.from("produtos").update({ nome: p.nome, nicho: p.nicho, ...(dados ? { dados } : {}) }).eq("creator_id", creatorId).eq("id", produtoId);
       if (error) throw new Error("não deu para editar o produto");
     },
     log: childLogger({ rota: "api/roteiro" }),

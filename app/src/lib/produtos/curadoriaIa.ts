@@ -1,5 +1,7 @@
 // 09: POST /api/produtos/curadoria — curadoria do produto com a IA em segundo plano (after) ou do banco do nicho.
 // A IA nunca sobrescreve um roteiro que já existe; dois pedidos seguidos geram uma vez só.
+import { limparCores, validarFormato } from "@/lib/curadoria/formatos";
+import { temTamanhos } from "@/lib/preparacao/produtos";
 import type { Logger } from "pino";
 import { z } from "zod";
 import type { Inscricao, Mensagem } from "@/lib/avisos/disparo";
@@ -149,6 +151,14 @@ export async function gerarCuradoriaIa(
     ]);
     const descricao =
       typeof p.dados?.descricao === "string" ? p.dados.descricao : undefined;
+    // 28: formato escolhido na criação do produto; se deixou de servir (cores apagadas), vale Livre
+    const cores = temTamanhos(p.nicho) ? limparCores(p.dados?.cores) : [];
+    const fi = (p.dados?.formato_inicial ?? {}) as { formato?: unknown; coresModo?: unknown };
+    const modo = typeof fi.coresModo === "string" ? fi.coresModo : "parte";
+    const escolha =
+      validarFormato(typeof fi.formato === "string" ? fi.formato : "livre", p.nicho, cores, modo) ??
+      validarFormato("livre", p.nicho, cores, modo) ??
+      validarFormato("livre", p.nicho, cores, "parte")!;
     const { conteudo, critico } = await gerarCuradoria(
       {
         produto: { id: p.id, nome: p.nome, nicho: p.nicho },
@@ -160,6 +170,7 @@ export async function gerarCuradoriaIa(
         comCritico: true,
         ganchos: 28,
         limiteRedatorMs: LIMITE_REDATOR_MS,
+        formato: { ...escolha, cores },
       },
       { chamar: deps.chamar, modelo: deps.modelo, log: deps.log },
     );

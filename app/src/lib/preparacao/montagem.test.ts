@@ -146,3 +146,27 @@ describe("parecidos e slug", () => {
     expect(slugUnico("Calça Jeans Média", new Set(["calca-jeans-media", "calca-jeans-media-2"]))).toBe("calca-jeans-media-3");
   });
 });
+
+describe("cores e formato do produto (28)", () => {
+  it("roupa guarda cores limpas e o formato da primeira curadoria", async () => {
+    const d = montar();
+    const r = await tratarProdutoNovo(pedido("produtos/novo", { nome: "Saia midi", nicho: "Moda", cores: [" preto", "Preto", "verde"], formato: { formato: "tres_formas", coresModo: "parte" }, amostra: { controle: "antigo" } }), d);
+    expect(r.status).toBe(200);
+    expect(vi.mocked(d.criarProduto).mock.calls[0][1]).toMatchObject({ cores: ["preto", "verde"], formatoInicial: { formato: "tres_formas", coresModo: "parte" } });
+  });
+  it("fora de roupa as cores somem; formato de roupa → 400", async () => {
+    const d = montar();
+    await tratarProdutoNovo(pedido("produtos/novo", { nome: "Batom matte", nicho: "Beleza", cores: ["nude"], amostra: { controle: "antigo" } }), d);
+    expect(vi.mocked(d.criarProduto).mock.calls[0][1]).not.toHaveProperty("cores");
+    const r = await tratarProdutoNovo(pedido("produtos/novo", { nome: "Batom matte", nicho: "Beleza", formato: { formato: "provador", coresModo: "nao" }, amostra: { controle: "antigo" } }), montar());
+    expect(await r.json()).toEqual({ erro: "formato_invalido" });
+  });
+  it("editar troca as cores (roupa) sem mexer no resto", async () => {
+    const d = montar();
+    await tratarEditarProduto(pedido("produtos/editar", { produtoId: P, nome: "Regata", nicho: "Fitness", cores: ["preta", "preta"] }), d);
+    expect(d.editarProduto).toHaveBeenCalledWith(C, P, { nome: "Regata", nicho: "Fitness", cores: ["preta"] });
+    const b = montar();
+    await tratarEditarProduto(pedido("produtos/editar", { produtoId: P, nome: "Sérum", nicho: "Beleza", cores: ["x"] }), b);
+    expect(b.editarProduto).toHaveBeenCalledWith(C, P, { nome: "Sérum", nicho: "Beleza", cores: [] });
+  });
+});

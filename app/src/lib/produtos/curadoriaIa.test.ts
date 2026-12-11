@@ -31,6 +31,7 @@ function montar(
     livre?: boolean;
     fotos?: boolean;
     fotosRuim?: boolean;
+    extra?: Record<string, unknown>;
   } = {},
 ) {
   const tarefas: (() => Promise<void>)[] = [];
@@ -44,6 +45,7 @@ function montar(
   const dados: Record<string, unknown> = {
     descricao: "regata de poliamida, veste do P ao GG",
     curadoria_ia: o.curadoriaIa,
+    ...o.extra,
   };
   if (o.fotos) dados.fotos = [{ id: "f1", chave: "c/x/produtos/p/f1.jpg" }];
   if (o.fotosRuim) dados.fotos = [{ id: "f1", chave: "c/x/p/f1.jpg" }, { id: "f2", chave: "c/x/p/ruim.jpg" }, { id: "f3", chave: "c/x/p/f3.jpg" }];
@@ -151,6 +153,22 @@ describe("curadoria da IA em segundo plano", () => {
     expect(prompt).toContain("Frase que ela já recebeu");
     expect(prompt).toContain("jeito dela depois");
     expect(deps.historico).toHaveBeenCalledWith(C, P);
+  });
+  it("28: a primeira curadoria usa o formato e as cores do produto novo", async () => {
+    const { deps, rodar } = montar({ extra: { cores: ["preto", "verde"], formato_inicial: { formato: "tres_ocasioes", coresModo: "parte" } } });
+    await tratarCuradoria(pedido({ produtoId: P, de: "ia" }), deps);
+    await rodar();
+    const prompt = vi.mocked(deps.chamar).mock.calls[0][1];
+    expect(prompt).toContain("FORMATO DESTA GRAVAÇÃO: 1 peça 3 ocasiões");
+    expect(prompt).toContain("CORES DA PEÇA: preto, verde");
+    expect(vi.mocked(deps.gravarRoteiro).mock.calls[0][3]).toMatchObject({ formato_roteiro: "tres_ocasioes", cores_modo: "parte" });
+  });
+  it("28: formato inicial que deixou de servir (cores apagadas) vira Livre", async () => {
+    const { deps, rodar } = montar({ extra: { cores: ["preto"], formato_inicial: { formato: "cores", coresModo: "todos" } } });
+    await tratarCuradoria(pedido({ produtoId: P, de: "ia" }), deps);
+    await rodar();
+    expect(vi.mocked(deps.chamar).mock.calls[0][1]).not.toContain("FORMATO DESTA GRAVAÇÃO");
+    expect(vi.mocked(deps.gravarRoteiro).mock.calls[0][3]).toMatchObject({ formato_roteiro: "livre" });
   });
   it("11: uma foto ilegível não tira as outras", async () => {
     const { deps, rodar } = montar({ fotosRuim: true });

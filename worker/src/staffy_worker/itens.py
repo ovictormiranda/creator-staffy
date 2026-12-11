@@ -1,10 +1,13 @@
 """Item da montagem: um gancho (G), módulo (M) ou final/CTA (F), cortado de um bruto (fonte)."""
 
+import re
 from dataclasses import asdict, dataclass, replace
 from typing import Literal
 
 #: G gancho, M módulo, F final/CTA; C cena do único ou trecho do avulso (sem numeração G/M/F) — 08b
 Tipo = Literal["G", "M", "F", "C"]
+#: módulo de tamanho (vai sempre no fim do corpo)
+TAM = re.compile(r"tamanho|veste d[oa]|visto (o )?\d|numera|uso (o )?\d|p ao g", re.I)
 
 
 @dataclass(frozen=True)

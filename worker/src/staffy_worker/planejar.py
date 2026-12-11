@@ -7,9 +7,8 @@ import re
 from collections import Counter
 from dataclasses import asdict, dataclass
 
-from staffy_worker.itens import Item
+from staffy_worker.itens import TAM, Item
 
-TAM = re.compile(r"tamanho|veste d[oa]|visto (o )?\d|numera|uso (o )?\d|p ao g", re.I)
 STOP = set("esse essa isso aqui muito super para pra você vocês tem que com como mais esse daqui gente olha".split())
 CICLO = ["aleatorio", "troca", "mesmo"]
 CORPOS = {"12": (1, 2), "23": (2, 3), "34": (3, 4)}

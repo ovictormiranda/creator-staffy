@@ -54,7 +54,8 @@ export async function tratarMontar(req: Request, deps: DepsMontagem): Promise<Re
     if (lido.dados.de === "anterior") {
       const de = await deps.roteiroAnterior(produto.id, lido.dados.roteiroId!);
       if (!de) return json(404, { erro: "nao_encontrado" });
-      await deps.gravarRoteiro(q.creator.id, produto.id, "similar", copiarRoteiro(de, produto.nome));
+      // 29: a cópia lembra de onde veio (a lista do ciclo novo mostra só as originais)
+      await deps.gravarRoteiro(q.creator.id, produto.id, "similar", { ...copiarRoteiro(de, produto.nome), copia_de: lido.dados.roteiroId });
       deps.log.info({ evento: "roteiro_montado", de: "anterior" });
       return json(200, { ok: true });
     }

@@ -94,3 +94,8 @@ export function juntarRoteiroIa(
 export function copiarRoteiro(de: RoteiroProduto, nome: string): RoteiroProduto {
   return { ...structuredClone(de), nome, apelido: "", origem: "similar" };
 }
+
+/** 29: curadorias anteriores para o ciclo novo, sem as cópias ("Usar a curadoria de dd/mm" grava uma cópia). */
+export function anterioresSemCopias(linhas: { id: string; dia: string; copia: string | null }[]): { id: string; dia: string }[] {
+  return linhas.filter((l) => !l.copia).map(({ id, dia }) => ({ id, dia }));
+}

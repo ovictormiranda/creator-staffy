@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { anterioresSemCopias } from "@/lib/preparacao/roteiro";
 import { limparCores } from "@/lib/curadoria/formatos";
 import { temTamanhos } from "@/lib/preparacao/produtos";
 import { notFound } from "next/navigation";
@@ -37,7 +38,9 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
   // 24: ciclo novo de um produto que já tem curadoria: ela escolhe entre ganchos novos e uma curadoria anterior
   const anteriores =
     sp.ciclo === "novo"
-      ? ((await supabase.from("roteiros").select("id, created_at").eq("produto_id", produtoId).is("deleted_at", null).order("created_at", { ascending: false }).limit(5)).data ?? []).map((r) => ({ id: r.id, dia: hojeLocal(new Date(r.created_at)) }))
+      ? anterioresSemCopias(
+          ((await supabase.from("roteiros").select("id, created_at, copia:conteudo->>copia_de").eq("produto_id", produtoId).is("deleted_at", null).order("created_at", { ascending: false }).limit(20)).data ?? []).map((r) => ({ id: r.id, dia: hojeLocal(new Date(r.created_at)), copia: (r as { copia?: string | null }).copia ?? null })),
+        ).slice(0, 5)
       : [];
   return (
     <main className="app-pagina prep-pagina">

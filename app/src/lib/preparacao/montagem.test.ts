@@ -186,3 +186,13 @@ describe("parecido não leva formato nem cores de outro produto (28)", () => {
     expect(vi.mocked(a.gravarRoteiro).mock.calls[0][3]).toMatchObject({ formato_roteiro: "provador", cores_roteiro: ["azul"] });
   });
 });
+
+describe("curadoria anterior sem duplicar (29)", () => {
+  it("a cópia guarda de onde veio; a lista mostra só as originais", async () => {
+    const d = montar({ temRoteiro: true });
+    await tratarMontar(pedido("roteiro/montar", { produtoId: P, de: "anterior", roteiroId: R }), d);
+    expect(vi.mocked(d.gravarRoteiro).mock.calls[0][3]).toMatchObject({ copia_de: R });
+    const { anterioresSemCopias } = await import("./roteiro");
+    expect(anterioresSemCopias([{ id: "a", dia: "2026-12-10", copia: "b" }, { id: "b", dia: "2026-11-20", copia: null }])).toEqual([{ id: "b", dia: "2026-11-20" }]);
+  });
+});

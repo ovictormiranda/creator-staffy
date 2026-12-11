@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from dataclasses import asdict, dataclass
 
+from staffy_worker.historia import ORDEM_CORPO, Marca, historia_do_video
 from staffy_worker.itens import TAM, Item
 
 STOP = set("esse essa isso aqui muito super para pra você vocês tem que com como mais esse daqui gente olha".split())
@@ -22,6 +23,9 @@ class Video:
     zoom: list[int]
     cantos: str
     dur: float
+    #: 27: o corpo cumpre a promessa do gancho? (False sai igual, com o aviso em `falta`)
+    historia_ok: bool = True
+    falta: str | None = None
 
 
 def para_json(vs: list[Video]) -> list[dict]:
@@ -47,7 +51,44 @@ def _regra(modo: str, ultimo: str, alvo: str):
     return lambda x: x.canto == alvo
 
 
-def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: str) -> list[Video]:
+def _pares_iguais(seq: list[Item]) -> int:
+    return sum(a.canto == b.canto for a, b in zip(seq, seq[1:], strict=False))
+
+
+def ordenar_corpo(corpo: list[Item], marcas: dict[int, Marca], antes: Item, modo: str) -> list[Item]:
+    """27: corpo na ordem da história (mostra → detalhe → prova → preço → sem papel), anexo colado no dono. No modo
+    "aleatorio" a troca de cenário a cada corte vence: se a ordem juntar mais cortes no mesmo cenário, fica a original."""
+    if not marcas:
+        return corpo
+    anexos = {x.anexo for x in corpo if x.anexo is not None}
+    blocos: list[list[Item]] = []
+    for x in corpo:
+        if x.i in anexos and blocos and blocos[-1][-1].anexo == x.i:
+            blocos[-1].append(x)
+        else:
+            blocos.append([x])
+
+    def rank(b: list[Item]) -> int:
+        m = marcas.get(b[0].i)
+        return ORDEM_CORPO.get(m.papel, 4) if m and m.papel else 4
+
+    novo = [x for b in sorted(blocos, key=rank) for x in b]
+    if modo == "aleatorio" and _pares_iguais([antes, *novo]) > _pares_iguais([antes, *corpo]):
+        return corpo
+    return novo
+
+
+def video_de(n: int, modo: str, seq: list[Item], marcas: dict[int, Marca]) -> Video:
+    z = [0]
+    for a, b in zip(seq, seq[1:], strict=False):
+        z.append(1 - z[-1] if a.canto == b.canto else 0)
+    ok, falta = historia_do_video([x.i for x in seq], marcas)
+    return Video(n, modo, [x.i for x in seq], z, "".join(x.canto for x in seq), round(sum(x.dur for x in seq), 1), ok, falta)
+
+
+def planejar(
+    itens: list[Item], modo: str, minimo: int, maximo: int, semente: str, marcas: dict[int, Marca] | None = None
+) -> list[Video]:
     rnd = random.Random(semente)
     desempate = {x.i: rnd.random() for x in itens}
     H = [x for x in itens if x.tipo == "G"]
@@ -62,15 +103,25 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
     use: Counter = Counter()
     cuse: Counter = Counter()
 
+    marcas = marcas or {}
+
+    def assunto(x: Item) -> str:
+        m = marcas.get(x.i)
+        return m.assunto.strip().lower() if m else ""
+
     def pick(pool, ok, hook=None, longo=False, seq=()):
         usados = {y.grp for y in seq if y.grp}
         pool = [x for x in pool if not (x.grp and x.grp in usados)] or pool
         c = [x for x in pool if ok(x)] or pool
         if not c:
             return None
+        pede = set(marcas[hook.i].pede) if hook and hook.i in marcas else set()
+        assuntos = {a for y in seq if (a := assunto(y))}
         return min(
             c,
             key=lambda x: (
+                x.i not in pede,
+                bool(assunto(x)) and assunto(x) in assuntos,
                 use[x.i],
                 bool(_pal(x.texto) & _pal(hook.texto)) if hook else False,
                 (x.dur if curtos_primeiro else -x.dur) if longo else 0,
@@ -100,6 +151,7 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
                     if x.anexo is not None and x.anexo in por_i and por_i[x.anexo] not in seq:
                         seq.append(por_i[x.anexo])
                         use[x.anexo] += 1
+            seq = [h, *ordenar_corpo(seq[1:], marcas, h, m)]
             for pool in (C,) if TAM.search(h.texto) else (T, C):
                 last = seq[-1].canto
                 ok = _regra(m, last, alvo)
@@ -110,17 +162,5 @@ def planejar(itens: list[Item], modo: str, minimo: int, maximo: int, semente: st
                     if x.anexo is not None and x.anexo in por_i and por_i[x.anexo] not in seq:
                         seq.append(por_i[x.anexo])
                         use[x.anexo] += 1
-            z = [0]
-            for a, b in zip(seq, seq[1:], strict=False):
-                z.append(1 - z[-1] if a.canto == b.canto else 0)
-            V.append(
-                Video(
-                    len(V) + 1,
-                    m,
-                    [x.i for x in seq],
-                    z,
-                    "".join(x.canto for x in seq),
-                    round(sum(x.dur for x in seq), 1),
-                )
-            )
+            V.append(video_de(len(V) + 1, m, seq, marcas))
     return V

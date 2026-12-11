@@ -83,3 +83,62 @@ def test_item_antigo_sem_grp_continua_lendo():
     from staffy_worker.itens import de_json
 
     assert de_json([{"i": 0, "tipo": "G", "canto": "A", "fonte": "b", "s": 0, "e": 1, "texto": "oi"}])[0].grp is None
+
+
+# 27 — história
+from staffy_worker.historia import Marca  # noqa: E402
+from staffy_worker.planejar import de_json  # noqa: E402
+
+
+@pytest.mark.parametrize("modo", ["aleatorio", "troca", "mesmo"])
+def test_sem_marcas_plano_igual_ao_de_hoje(modo):
+    assert planejar(itens("AB"), modo, 1, 2, "s") == planejar(itens("AB"), modo, 1, 2, "s", marcas={})
+
+
+def test_gancho_puxa_o_modulo_que_cumpre_a_promessa():
+    v = planejar(itens("A"), "mesmo", 1, 2, "s", marcas={0: Marca(i=0, promete="fenda", pede=[3])})
+    do0 = [x for x in v if x.seq[0] == 0]
+    assert len(do0) == 2 and all(3 in x.seq and x.historia_ok for x in do0)
+
+
+def test_corpo_em_ordem_de_historia():
+    I = itens("A") + [Item(7, "M", "A", "b", 70.0, 74.0, "O bolso esconde"), Item(8, "M", "A", "b", 80.0, 84.0, "Lavei e não amassou")]
+    marcas = {2: Marca(i=2, papel="preco"), 3: Marca(i=3, papel="mostra"), 4: Marca(i=4, papel="prova"),
+              7: Marca(i=7, papel="detalhe"), 8: Marca(i=8, papel="prova")}  # fmt: skip
+    ordem = {"mostra": 0, "detalhe": 1, "prova": 2, "preco": 3}
+    for v in planejar(I, "mesmo", 3, 4, "s", marcas=marcas):
+        corpo = [i for i in v.seq[1:] if I[i].tipo == "M" and i != 5]
+        ranks = [ordem[marcas[i].papel] for i in corpo]
+        assert ranks == sorted(ranks)
+
+
+def _pares_iguais(v, I):
+    return sum(I[a].canto == I[b].canto for a, b in zip(v.seq, v.seq[1:]))
+
+
+def test_aleatorio_nao_junta_cenario_por_causa_da_ordem():
+    I = itens("AB")
+    marcas = {x.i: Marca(i=x.i, papel="preco" if x.canto == "A" else "mostra") for x in I if x.tipo == "M"}
+    sem = planejar(I, "aleatorio", 2, 3, "s")
+    com = planejar(I, "aleatorio", 2, 3, "s", marcas=marcas)
+    assert sum(_pares_iguais(v, I) for v in com) <= sum(_pares_iguais(v, I) for v in sem)
+
+
+def test_evita_assunto_repetido():
+    I = itens("A")
+    marcas = {2: Marca(i=2, assunto="tecido"), 3: Marca(i=3, assunto="tecido"), 4: Marca(i=4, assunto="costas")}
+    for v in planejar(I, "mesmo", 2, 2, "s", marcas=marcas):
+        assert not (2 in v.seq and 3 in v.seq)
+
+
+def test_promessa_sem_modulo_vira_aviso():
+    sem = planejar(itens("A"), "mesmo", 1, 2, "s")
+    com = planejar(itens("A"), "mesmo", 1, 2, "s", marcas={0: Marca(i=0, promete="cores", pede=[])})
+    assert len(com) == len(sem)
+    do0 = [x for x in com if x.seq[0] == 0]
+    assert all(not x.historia_ok and "cores" in x.falta for x in do0)
+
+
+def test_cache_antigo_sem_campos_novos():
+    v = de_json([{"n": 1, "modo": "mesmo", "seq": [0, 2, 6], "zoom": [0, 1, 0], "cantos": "AAA", "dur": 15.0}])[0]
+    assert v.historia_ok is True and v.falta is None

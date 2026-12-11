@@ -2,7 +2,7 @@
 // toggleMod, mNovo, mTrocar, ajustaG, corpoBox, cenarioBox, finalizarPrep). Nunca mudam a sessão recebida;
 // cada ação devolve a sessão nova, os eventos do DNA e, se for o caso, um aviso para a tela.
 import { CORPO, NM_MAX, atual, corpoDe, ngDe, nvidDe, validarFinal } from "./regras";
-import type { Corpo, Curadoria, ItemGancho, ItemTexto, Kind, Modulo, RoteiroProduto, Sessao } from "./tipos";
+import type { Corpo, Curadoria, ItemGancho, ItemTexto, Kind, RoteiroProduto, Sessao } from "./tipos";
 import type { Conferencia } from "@/lib/conferencia/conferencia";
 import { aceitarSugestao, marcarConferencia, mHist, mSet } from "./acoesConferencia";
 
@@ -181,11 +181,13 @@ export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
       break;
     }
     case "conferencia":
+      if (s.status !== "preparando") return igual();
       marcarConferencia(s, a.dados);
       break;
     case "sugestao": {
+      if (s.status !== "preparando") return igual();
       const e = aceitarSugestao(entrada, s, a.id, a.aceitar);
-      if (!e) return igual();
+      if (!e || typeof e === "string") return igual(e ?? undefined);
       ev.push(e);
       break;
     }

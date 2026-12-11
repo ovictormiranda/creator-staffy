@@ -25,7 +25,7 @@ export interface DepsConferir {
   log: Pick<Logger, "info" | "warn" | "error">;
 }
 
-const corpo = z.strictObject({ sessaoId: z.uuid() });
+const corpo = z.strictObject({ sessaoId: z.uuid(), assinatura: z.string().max(40).optional() });
 
 export async function tratarConferir(req: Request, deps: DepsConferir): Promise<Response> {
   const lido = await lerPedidoJson(req, corpo);
@@ -39,6 +39,9 @@ export async function tratarConferir(req: Request, deps: DepsConferir): Promise<
     if (!deps.temIa()) return json(503, { erro: "sem_ia" });
     const ctx = await deps.sessao(lido.dados.sessaoId);
     if (!ctx || ctx.creatorId !== creator.id) return json(404, { erro: "nao_encontrado" });
+    // só confere a curadoria, e só a versão que a tela mostra (a tela ainda pode estar salvando)
+    if (ctx.sessao.status !== "preparando") return json(409, { erro: "fora_da_curadoria" });
+    if (lido.dados.assinatura && lido.dados.assinatura !== assinatura(ctx.sessao)) return json(409, { erro: "desatualizada" });
     if (!(await deps.registrar(creator.id, "conferir"))) return json(429, { erro: "limite" });
     const material = materialDaSessao(ctx.sessao);
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { Sessao } from "@/lib/preparacao/tipos";
+import { assinatura } from "./conferencia";
 import { tratarConferir, type DepsConferir } from "./rotas";
 
 const ORIGEM = "https://creatorstaffy.com.br";
@@ -16,14 +17,14 @@ const AV = JSON.stringify({
 });
 const SUG = JSON.stringify({ sugestoes: [{ kind: "ganchos", k: 1, texto: "Gancho B melhor", porque: "Mais direto" }], novosModulos: [] });
 
-function deps(o: { papel?: string; limite?: boolean; respostas?: (string | Error)[]; sessaoAlheia?: boolean } = {}): DepsConferir {
+function deps(o: { papel?: string; limite?: boolean; respostas?: (string | Error)[]; sessaoAlheia?: boolean; status?: string } = {}): DepsConferir {
   const respostas = [...(o.respostas ?? [AV, SUG])];
   return {
     usuario: async () => ({ id: "u" }),
     creatorAtual: async () => ({ id: C, papel: (o.papel ?? "dona") as "dona" }),
     temIa: () => true,
     registrar: vi.fn(async () => !o.limite),
-    sessao: vi.fn(async () => ({ creatorId: o.sessaoAlheia ? "outra" : C, sessao, produto: { nome: "Vestido", nicho: "Moda" } })),
+    sessao: vi.fn(async () => ({ creatorId: o.sessaoAlheia ? "outra" : C, sessao: { ...sessao, status: o.status ?? "preparando" }, produto: { nome: "Vestido", nicho: "Moda" } })),
     jeitoDela: vi.fn(async () => [{ antes: "EXEMPLO-ANTES", depois: "EXEMPLO-DEPOIS" }]),
     chamar: vi.fn(async () => {
       const r = respostas.shift() ?? "";
@@ -52,6 +53,24 @@ describe("POST /api/ia/conferir (26)", () => {
     const r = await tratarConferir(pedido({ sessaoId: S }), deps({ respostas: [AV, new Error("IA 500")] }));
     expect(r.status).toBe(200);
     expect((await r.json()).conferencia).toMatchObject({ parcial: true, sugestoes: [], problemas: [{ k: 1 }] });
+  });
+  it("I3/I6: a tela manda a versão que vê; versão diferente ou fora da curadoria → 409 sem gastar o limite", async () => {
+    const d1 = deps();
+    const r1 = await tratarConferir(pedido({ sessaoId: S, assinatura: "velha" }), d1);
+    expect(r1.status).toBe(409);
+    expect(await r1.json()).toEqual({ erro: "desatualizada" });
+    expect(d1.registrar).not.toHaveBeenCalled();
+    expect((await tratarConferir(pedido({ sessaoId: S, assinatura: assinatura(sessao) }), deps())).status).toBe(200);
+    const d2 = deps({ status: "pronto" });
+    const r2 = await tratarConferir(pedido({ sessaoId: S }), d2);
+    expect(r2.status).toBe(409);
+    expect(await r2.json()).toEqual({ erro: "fora_da_curadoria" });
+    expect(d2.registrar).not.toHaveBeenCalled();
+  });
+  it("I4: o avaliador sabe que prioridade 3 é o que mais sobe a nota", async () => {
+    const d = deps();
+    await tratarConferir(pedido({ sessaoId: S }), d);
+    expect(vi.mocked(d.chamar).mock.calls[0][1]).toMatch(/3 = o que mais sobe a nota/);
   });
   it("avaliador inútil → 502; mentora 403; limite 429; sessão de outra creator 404", async () => {
     expect((await tratarConferir(pedido({ sessaoId: S }), deps({ respostas: ["nada"] }))).status).toBe(502);

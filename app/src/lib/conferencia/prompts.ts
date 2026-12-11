@@ -27,7 +27,7 @@ Responda só com JSON:
 {"nota": 0-10 (meio ponto), "justificativa": "2 a 3 frases: o que puxa para cima, o que puxa para baixo e qual ajuste mais sobe a nota",
  "criterios": [{"chave":"ganchos"|"entrega"|"historia"|"ctas","nota":0-10,"frase":"uma frase"}] (os 4),
  "variedade": "aviso curto se há ganchos parecidos demais, ou null",
- "problemas": [{"kind":"ganchos"|"modulos"|"ctas","k":número do item,"problema":"uma frase","prioridade":1-3}],
+ "problemas": [{"kind":"ganchos"|"modulos"|"ctas","k":número do item,"problema":"uma frase","prioridade":1-3 (3 = o que mais sobe a nota se for corrigido; 1 = detalhe)}],
  "faltam": [{"gancho": número do gancho, "falta": "o que nenhum módulo entrega"}],
  "marcas": [{"kind":"ganchos"|"modulos"|"ctas","k":número,"papel":"abre"|"mostra"|"prova"|"detalhe"|"preco"|"fecha","exige":"o que precisa estar no mesmo vídeo, ou null"}] (uma por item)}`;
 }

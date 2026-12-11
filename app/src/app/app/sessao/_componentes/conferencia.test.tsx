@@ -107,11 +107,19 @@ describe("PainelPlano com a conferência (26)", () => {
     const s = sessao();
     const { rerender } = render(<PainelPlano sessao={{ ...s, conferencia: conf(s) }} podeEditar aoComecar={vi.fn()} aoMudar={vi.fn()} aoConferir={aoConferir} />);
     expect(screen.getByText(/Nota 6,5 · conferido às/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ver a conferência/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Conferir roteiro" }));
     expect(aoConferir).toHaveBeenCalled();
     const mudou = sessao({ ctas: [slot("C novo")] });
     rerender(<PainelPlano sessao={{ ...mudou, conferencia: conf(s) }} podeEditar aoComecar={vi.fn()} aoMudar={vi.fn()} aoConferir={aoConferir} />);
     expect(screen.getByText(/desatualizada/)).toBeInTheDocument();
+  });
+  it("I5: com aoVerConferencia a nota vira botão que abre a conferência guardada (também para a mentora)", async () => {
+    const ver = vi.fn();
+    const s = sessao();
+    render(<PainelPlano sessao={{ ...s, conferencia: conf(s) }} podeEditar={false} aoComecar={vi.fn()} aoMudar={vi.fn()} aoVerConferencia={ver} />);
+    await userEvent.click(screen.getByRole("button", { name: /Ver a conferência/ }));
+    expect(ver).toHaveBeenCalled();
   });
 });
 
@@ -139,6 +147,9 @@ function Harness({
       </button>
       <button type="button" onClick={() => void c.conferir()}>
         conferir
+      </button>
+      <button type="button" onClick={() => c.ver()}>
+        ver
       </button>
       {c.elementos}
     </>
@@ -186,6 +197,48 @@ describe("useConferencia (26)", () => {
       dados: expect.objectContaining({ nota: 6.5 }),
     });
     expect(await screen.findByRole("dialog", { name: "Conferência do roteiro" })).toBeInTheDocument();
+  });
+  it("I3: manda a versão que a tela vê; 409 desatualizada salva de novo e tenta outra vez", async () => {
+    const s = sessao();
+    const salvar = vi.fn(async () => {});
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ erro: "desatualizada" }), { status: 409 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ conferencia: conf(s) }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    const despachar = vi.fn();
+    render(<Harness s={s} gravar={vi.fn()} salvar={salvar} despachar={despachar} />);
+    await act(async () => {
+      await userEvent.click(screen.getByRole("button", { name: "conferir" }));
+    });
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ sessaoId: s.id, assinatura: assinatura(s) });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(salvar).toHaveBeenCalledTimes(2);
+    expect(despachar).toHaveBeenCalledWith(expect.objectContaining({ t: "conferencia" }));
+  });
+  it("I5: ver a conferência guardada abre o painel sem chamar a IA", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    const s = sessao();
+    render(<Harness s={{ ...s, conferencia: conf(s) }} gravar={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "ver" }));
+    expect(await screen.findByRole("dialog", { name: "Conferência do roteiro" })).toBeInTheDocument();
+    expect(screen.getByText("Os ganchos prendem, mas o corpo não mostra o teste.")).toBeInTheDocument();
+    expect(f).not.toHaveBeenCalled();
+  });
+  it("I8: dois cliques seguidos em conferir fazem uma chamada só", async () => {
+    const s = sessao();
+    let solta: (r: Response) => void = () => {};
+    const f = vi.fn(() => new Promise<Response>((ok) => (solta = ok)));
+    vi.stubGlobal("fetch", f);
+    const r = render(<Harness s={s} gravar={vi.fn()} />);
+    const botao = r.getByRole("button", { name: "conferir" });
+    await act(async () => {
+      botao.click();
+      botao.click();
+    });
+    await act(async () => solta(new Response(JSON.stringify({ conferencia: conf(s) }), { status: 200 })));
+    expect(f).toHaveBeenCalledTimes(1);
   });
   it("erro da IA aparece sem travar", async () => {
     vi.stubGlobal(

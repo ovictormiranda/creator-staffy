@@ -1,12 +1,12 @@
 // 26: a tela pede a conferência do roteiro.
 import type { Conferencia } from "./conferencia";
 
-export async function pedirConferencia(sessaoId: string): Promise<{ ok: true; conferencia: Conferencia } | { ok: false; erro: string }> {
+export async function pedirConferencia(sessaoId: string, assinatura: string): Promise<{ ok: true; conferencia: Conferencia } | { ok: false; erro: string }> {
   try {
     const r = await fetch("/api/ia/conferir", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ sessaoId }),
+      body: JSON.stringify({ sessaoId, assinatura }),
     });
     const corpo = (await r.json().catch(() => ({}))) as {
       conferencia?: Conferencia;

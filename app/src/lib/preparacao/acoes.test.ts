@@ -256,7 +256,7 @@ describe("conferência (26)", () => {
   });
   it("guarda a conferência e as marcas de papel nos itens", () => {
     const s0 = sessaoBase();
-    const { sessao } = aplicar(s0, { t: "conferencia", dados: conf(s0) }, ctx);
+    const { sessao } = aplicar(s0, { t: "conferencia", dados: { ...conf(s0), assinatura: assinatura(s0) } }, ctx);
     expect(sessao.conferencia).toMatchObject({ nota: 6 });
     expect(sessao.ganchos[0].hist[0]).toMatchObject({ papel: "abre", exige: "teste" });
     expect(sessao.modulos[0]).toMatchObject({ papel: "prova" });
@@ -278,6 +278,44 @@ describe("conferência (26)", () => {
     expect(r.eventos).toEqual([expect.objectContaining({ tipo: "conferencia_recusada", antes: "C velho", depois: "C novo" })]);
     expect((s.conferencia as { sugestoes: { estado: string }[] }).sugestoes.map((x) => x.estado)).toEqual(["aceita", "aceita", "recusada"]);
     expect(aplicar(s, { t: "sugestao", id: "a", aceitar: true }, ctx).eventos).toEqual([]);
+  });
+  it("I3: conferência de uma versão antiga não põe marcas (os itens podem ser outros)", () => {
+    const s0 = sessaoBase();
+    const { sessao } = aplicar(s0, { t: "conferencia", dados: conf(s0) }, ctx);
+    expect(sessao.conferencia).toMatchObject({ nota: 6 });
+    expect(sessao.ganchos[0].hist[0]).not.toHaveProperty("papel");
+    expect(sessao.modulos[0]).not.toHaveProperty("papel");
+  });
+  it("I7: nova conferência limpa marcas antigas; a versão aceita não herda as marcas do texto velho", () => {
+    const s0 = sessaoBase();
+    let s = aplicar(s0, { t: "conferencia", dados: { ...conf(s0), assinatura: assinatura(s0) } }, ctx).sessao;
+    s = aplicar(s, { t: "conferencia", dados: { ...conf(s), marcas: [], assinatura: assinatura(s) } }, ctx).sessao;
+    expect(s.ganchos[0].hist[0]).not.toHaveProperty("papel");
+    expect(s.modulos[0]).not.toHaveProperty("exige");
+    s = aplicar(s, { t: "conferencia", dados: { ...conf(s), assinatura: assinatura(s) } }, ctx).sessao;
+    s = aplicar(s, { t: "sugestao", id: "a", aceitar: true }, ctx).sessao;
+    expect(s.ganchos[0].hist[1]).not.toHaveProperty("papel");
+    expect(s.ganchos[0].hist[1]).not.toHaveProperty("exige");
+  });
+  it("I1: item mudou depois da conferência — aceitar não mexe e avisa; módulo fora do plano também não", () => {
+    const s0 = sessaoBase();
+    let s = aplicar(s0, { t: "conferencia", dados: conf(s0) }, ctx).sessao;
+    s = aplicar(s, { t: "editar", kind: "ganchos", k: 0, valores: { texto: "G dela", headline: "h" } }, ctx).sessao;
+    const r = aplicar(s, { t: "sugestao", id: "a", aceitar: true }, ctx);
+    expect(r.eventos).toEqual([]);
+    expect(r.aviso).toMatch(/mudou depois da conferência/);
+    expect(r.sessao.ganchos[0].hist.map((h) => h.texto)).not.toContain("G novo");
+    const c = { ...conf(s0), sugestoes: [{ id: "m", kind: "modulos" as const, k: 0, atual: "M0", texto: "M melhor", porque: "p", ganho: false, estado: "aberta" as const }] };
+    let s2 = aplicar(s0, { t: "conferencia", dados: c }, ctx).sessao;
+    s2 = { ...s2, mod_sel: [] };
+    expect(aplicar(s2, { t: "sugestao", id: "m", aceitar: true }, ctx).eventos).toEqual([]);
+  });
+  it("I6: fora da curadoria a conferência e as sugestões não mexem na sessão", () => {
+    const s0 = { ...sessaoBase(), status: "pronto" } as Sessao;
+    expect(aplicar(s0, { t: "conferencia", dados: conf(s0) }, ctx).sessao).toBe(s0);
+    const s1 = aplicar(sessaoBase(), { t: "conferencia", dados: conf(sessaoBase()) }, ctx).sessao;
+    const s2 = { ...s1, status: "gravando" } as Sessao;
+    expect(aplicar(s2, { t: "sugestao", id: "a", aceitar: true }, ctx).sessao).toBe(s2);
   });
   it("aceitar mantém a conferência em dia (as mudanças vieram dela)", () => {
     const s0 = sessaoBase();

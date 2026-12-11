@@ -209,6 +209,7 @@ export function Preparacao({ inicial, ctx, produto, podeEditar, videos = [], job
             podeEditar={podeEditar}
             aoComecar={comecar}
             aoConferir={() => void conferencia.conferir()}
+            aoVerConferencia={conferencia.ver}
             conferindo={conferencia.conferindo}
             aoMudar={() => {
               setMensagemPlano(null);

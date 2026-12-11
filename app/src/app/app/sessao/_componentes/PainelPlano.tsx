@@ -14,11 +14,13 @@ interface Props {
   aoMudar(): void;
   /** 26: pedir a conferência do roteiro */
   aoConferir?(): void;
+  /** 26: abrir a última conferência sem chamar a IA */
+  aoVerConferencia?(): void;
   conferindo?: boolean;
 }
 
 /** O plano pronto: quantos vídeos, quanto tempo, e o botão de gravar. */
-export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar, aoConferir, conferindo = false }: Props) {
+export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar, aoConferir, aoVerConferencia, conferindo = false }: Props) {
   const conf = sessao.conferencia as Conferencia | undefined;
   const r = resumoPlano(sessao);
   const c = CORPO[r.corpo];
@@ -48,6 +50,14 @@ export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar, aoConferir
         <p className="prep-plano-nota body-sm">
           {`Nota ${notaTexto(conf.nota)} · conferido às ${horaTexto(conf.em)}`}
           {desatualizada(conf, sessao) ? " · desatualizada (você mudou o roteiro depois)" : ""}
+          {aoVerConferencia ? (
+            <>
+              {" "}
+              <Button variant="ghost" size="auto" onClick={aoVerConferencia}>
+                Ver a conferência
+              </Button>
+            </>
+          ) : null}
         </p>
       ) : null}
       {podeEditar ? (

@@ -19,6 +19,10 @@ export function mSet(m: Modulo & { hist: ItemTexto[] }, i: number) {
 /** Guarda a conferência e põe nas peças as marcas de papel (para a edição usar depois). */
 export function marcarConferencia(s: Sessao, dados: Conferencia) {
   s.conferencia = structuredClone(dados);
+  // as marcas valem para os textos avaliados: limpa as antigas e só marca se a conferência é desta versão (índices batem)
+  for (const kind of ["ganchos", "ctas"] as const) for (const sl of s[kind] ?? []) for (const h of sl.hist ?? []) semMarca(h);
+  for (const m of s.modulos ?? []) semMarca(m);
+  if (dados.assinatura !== assinatura(s)) return;
   for (const m of dados.marcas) {
     const marca = { papel: m.papel, exige: m.exige };
     if (m.kind === "modulos") {
@@ -30,13 +34,24 @@ export function marcarConferencia(s: Sessao, dados: Conferencia) {
   }
 }
 
-/** Aceita ou recusa uma sugestão aberta, mexendo em `s` (cópia de `entrada`). Devolve o evento, ou null se nada muda. */
-export function aceitarSugestao(entrada: Sessao, s: Sessao, id: string, aceitar: boolean): EventoNovo | null {
+const semMarca = (o: object) => {
+  delete (o as { papel?: unknown }).papel;
+  delete (o as { exige?: unknown }).exige;
+};
+export const MUDOU = "Esse item mudou depois da conferência. Confira de novo para ver sugestões novas.";
+
+/** Aceita ou recusa uma sugestão aberta, mexendo em `s` (cópia de `entrada`). Devolve o evento, um aviso (o item mudou), ou null se nada muda. */
+export function aceitarSugestao(entrada: Sessao, s: Sessao, id: string, aceitar: boolean): EventoNovo | string | null {
   const c = s.conferencia as Conferencia | undefined;
   const sg = c?.sugestoes.find((x) => x.id === id);
   if (!c || !sg || sg.estado !== "aberta") return null;
   const emDia = c.assinatura === assinatura(entrada);
   let k = sg.k;
+  // o item avaliado tem de ser o mesmo de agora (outro aparelho ou uma troca pode ter mudado o texto)
+  if (aceitar && k !== null) {
+    const agora = sg.kind === "modulos" ? (s.mod_sel.includes(k) ? s.modulos[k]?.texto : undefined) : s[sg.kind][k] ? atual(s[sg.kind][k] as { hist: ItemTexto[]; i: number }).texto : undefined;
+    if (agora !== sg.atual) return MUDOU;
+  }
   if (aceitar) {
     if (sg.kind === "modulos") {
       if (k === null) {
@@ -55,12 +70,14 @@ export function aceitarSugestao(entrada: Sessao, s: Sessao, id: string, aceitar:
         const m = mHist(s.modulos[k]);
         m.hist = m.hist.slice(0, m.i + 1);
         m.hist.push({ texto: sg.texto, origem: "conferencia" });
+        semMarca(s.modulos[k]);
         mSet(m, m.hist.length - 1);
       }
     } else {
       const sl = k === null ? undefined : (s[sg.kind][k] as { hist: (ItemGancho | ItemTexto)[]; i: number } | undefined);
       if (!sl) return null;
-      const velho = atual(sl);
+      const velho = { ...atual(sl) } as ItemGancho;
+      semMarca(velho);
       const novo =
         sg.kind === "ganchos"
           ? {

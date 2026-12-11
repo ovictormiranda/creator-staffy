@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Modal } from "@/design-system";
 import { assinatura, desatualizada, type Conferencia } from "@/lib/conferencia/conferencia";
 import { pedirConferencia } from "@/lib/conferencia/cliente";
@@ -10,6 +10,8 @@ import { ConferenciaPainel } from "./ConferenciaPainel";
 
 const ERRO: Record<string, string> = {
   limite: "Você usou muitas vezes nesta hora. Tente de novo daqui a pouco.",
+  desatualizada: "Suas últimas mudanças ainda estão salvando. Tente de novo em instantes.",
+  fora_da_curadoria: "A curadoria já foi concluída. Volte ao plano para conferir de novo.",
 };
 
 /** 26: conferir o roteiro (salva antes, chama a IA, guarda na sessão) e a pergunta única antes de gravar. */
@@ -20,14 +22,23 @@ export function useConferencia({ sessao, despachar, salvarAgora, podeEditar }: {
   const [pergunta, setPergunta] = useState<null | (() => void)>(null);
   const [perguntadoEm, setPerguntadoEm] = useState<string | null>(null);
   const c = sessao.conferencia as Conferencia | undefined;
+  const emCurso = useRef(false);
 
   async function conferir() {
+    if (emCurso.current) return;
+    emCurso.current = true;
     setErro("");
     setPergunta(null);
     setAberto(true);
     setConferindo(true);
+    // a IA confere o que está salvo: manda a versão da tela; se o servidor ainda tem outra, salva de novo e tenta uma vez
     await salvarAgora();
-    const r = await pedirConferencia(sessao.id);
+    let r = await pedirConferencia(sessao.id, assinatura(sessao));
+    if (!r.ok && r.erro === "desatualizada") {
+      await salvarAgora();
+      r = await pedirConferencia(sessao.id, assinatura(sessao));
+    }
+    emCurso.current = false;
     setConferindo(false);
     if (r.ok) despachar({ t: "conferencia", dados: r.conferencia });
     else setErro(ERRO[r.erro] ?? "Não consegui conferir agora. Tente de novo.");
@@ -83,5 +94,11 @@ export function useConferencia({ sessao, despachar, salvarAgora, podeEditar }: {
       />
     </>
   );
-  return { conferir, antesDeGravar, conferindo, elementos };
+  /** Abre a última conferência guardada, sem chamar a IA. */
+  function ver() {
+    setErro("");
+    setAberto(true);
+  }
+
+  return { conferir, ver, antesDeGravar, conferindo, elementos };
 }

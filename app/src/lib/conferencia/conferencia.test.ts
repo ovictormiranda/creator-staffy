@@ -65,6 +65,12 @@ describe("montarConferencia (26)", () => {
     expect(c.marcas).toEqual([{ kind: "ganchos", k: 0, papel: "abre", exige: "teste do amassado" }]);
     expect(c).toMatchObject({ em: 1000, assinatura: "sig", parcial: false });
   });
+  it("I2: ids das sugestões são únicos por conferência", () => {
+    const sug = { sugestoes: [{ kind: "ganchos" as const, k: 0, texto: "Outro", headline: "", porque: "p" }], novosModulos: [{ texto: "M", porque: "p" }] };
+    const a = montarConferencia(av, sug, material, 1000, "sig").sugestoes.map((x) => x.id);
+    const b = montarConferencia(av, sug, material, 2000, "sig").sugestoes.map((x) => x.id);
+    expect(new Set([...a, ...b]).size).toBe(4);
+  });
   it("sem sugestor: nota e problemas, parcial", () => {
     const c = montarConferencia(av, null, material, 1000, "sig");
     expect(c.parcial).toBe(true);

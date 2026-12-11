@@ -91,10 +91,10 @@ export function montarConferencia(av: Avaliacao, sug: Sugestoes | null, m: Mater
   const deItens: Sugestao[] = (sug?.sugestoes ?? [])
     .filter((x) => textoAtual(m, x.kind, x.k) !== null && x.texto.trim() && x.texto.trim() !== textoAtual(m, x.kind, x.k))
     .sort((a, b) => prioridade(b.kind, b.k) - prioridade(a.kind, a.k))
-    .map((x, i) => ({ id: `${x.kind}-${x.k}-${i}`, kind: x.kind, k: x.k, atual: textoAtual(m, x.kind, x.k)!, texto: x.texto.trim(), ...(x.headline ? { headline: x.headline } : {}), porque: x.porque, ganho: false, estado: "aberta" as const }));
+    .map((x, i) => ({ id: `${em.toString(36)}-${x.kind}-${x.k}-${i}`, kind: x.kind, k: x.k, atual: textoAtual(m, x.kind, x.k)!, texto: x.texto.trim(), ...(x.headline ? { headline: x.headline } : {}), porque: x.porque, ganho: false, estado: "aberta" as const }));
   const novos: Sugestao[] = (sug?.novosModulos ?? [])
     .filter((x) => x.texto.trim())
-    .map((x, i) => ({ id: `novo-${i}`, kind: "modulos" as const, k: null, atual: "", texto: x.texto.trim(), porque: x.porque, ganho: false, estado: "aberta" as const }));
+    .map((x, i) => ({ id: `${em.toString(36)}-novo-${i}`, kind: "modulos" as const, k: null, atual: "", texto: x.texto.trim(), porque: x.porque, ganho: false, estado: "aberta" as const }));
   const sugestoes = [...deItens, ...novos];
   if (sugestoes.length) sugestoes[0] = { ...sugestoes[0], ganho: true };
   return {

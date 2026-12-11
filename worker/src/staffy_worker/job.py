@@ -11,6 +11,7 @@ from staffy_worker import conferir as cf
 from staffy_worker import midia
 from staffy_worker.erros import ErroDefinitivo
 from staffy_worker.fluxo import fluxo_de_json, fluxo_para_json
+from staffy_worker.historia import textos_com_historia
 from staffy_worker.pasta import Pasta
 from staffy_worker.progresso import Progresso
 from staffy_worker.publicar import nome_do_video, publicar
@@ -229,7 +230,7 @@ def processar_job(job: dict, deps: Deps) -> None:
     por_n = {v.n: v for v in plano}
     videos = [
         {"n": x["n"], "final": finais[str(x["n"])], "capa": x["capa"], "nome": fluxo.nomes.get(x["n"]) or nome_do_video(por_n[x["n"]], por_i, lista),
-         "fala": falas[x["n"]], "duracao_s": round(duracao_video(Path(finais[str(x["n"])])), 2), "textos": txt.get(str(x["n"]), {}),
+         "fala": falas[x["n"]], "duracao_s": round(duracao_video(Path(finais[str(x["n"])])), 2), "textos": textos_com_historia(txt.get(str(x["n"]), {}), por_n[x["n"]]),
          "status": "pendente" if x["ok"] else "barrado", "motivo": None if x["ok"] else x["motivo"]}
         for x in resultados
     ]  # fmt: skip

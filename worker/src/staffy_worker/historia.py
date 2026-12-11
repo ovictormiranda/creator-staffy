@@ -106,3 +106,18 @@ def marcas_para_json(m: dict[int, Marca]) -> list[dict]:
 
 def marcas_de_json(xs: list[dict]) -> dict[int, Marca]:
     return {(m := Marca.model_validate(x)).i: m for x in xs}
+
+
+def etapa_historia(ia, itens: list[Item], roteiro: dict | None) -> dict:
+    """Etapa "historia" do job (cacheada): nunca lança; sem marcas o planejador faz o plano de sempre."""
+    try:
+        return {"marcas": marcas_para_json(marcar_itens(ia, itens, dicas_do_roteiro(roteiro))), "aviso": None}
+    except Exception as e:  # noqa: BLE001 — IA fora, resposta inválida etc.: a edição segue sem história
+        return {"marcas": [], "aviso": f"história: marcas indisponíveis ({type(e).__name__})"}
+
+
+def textos_com_historia(textos: dict, v) -> dict:
+    """O aviso da história vai junto dos textos do vídeo (`textos.historia`); o app mostra na revisão."""
+    if getattr(v, "historia_ok", True) or not getattr(v, "falta", None):
+        return textos
+    return {**textos, "historia": v.falta}

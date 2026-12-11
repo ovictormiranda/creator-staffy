@@ -4,6 +4,7 @@ from staffy_worker import decisoes, midia
 from staffy_worker.cenarios import separar_por_tempo
 from staffy_worker.erros import ErroDefinitivo, ErroIA
 from staffy_worker.fluxo import Fluxo
+from staffy_worker.historia import etapa_historia, marcas_de_json
 from staffy_worker.itens import Item, de_json, para_json
 from staffy_worker.planejar import corpo_da_sessao, planejar
 from staffy_worker.planejar import de_json as plano_de_json
@@ -88,6 +89,17 @@ def _revisar(lista: list[Item], brutos, palavras, audio, origens, pasta, deps) -
     return {"itens": para_json(novos), "avisos": av + av2}
 
 
+def _revisar_plano(ia, plano, lista, marcas) -> dict:
+    """27: se a revisão falhar, fica o plano das regras."""
+    from staffy_worker.revisar_plano import aplicar_revisao_plano, pedir_revisao
+
+    try:
+        novo, av = aplicar_revisao_plano(plano, lista, marcas, pedir_revisao(ia, plano, lista, marcas))
+    except Exception as e:  # noqa: BLE001
+        novo, av = plano, [f"história: revisão do plano indisponível ({type(e).__name__})"]
+    return {"plano": plano_para_json(novo), "avisos": av}
+
+
 def fluxo_normal(
     sessao: dict, cfg: dict, brutos: list[dict], palavras: dict, audio: dict, origens: dict, pasta, deps, job: dict
 ) -> Fluxo:
@@ -133,13 +145,25 @@ def fluxo_normal(
     if not any(x.tipo == "G" for x in lista):
         raise ErroDefinitivo("não achei nenhum gancho na gravação")
 
+    # 27: história — marcas dos itens (1 chamada), plano com as marcas, revisão do plano (1 chamada)
+    ia_h = deps.ia_revisor or deps.ia
+    r_h = _etapa(deps, job, pasta, "historia", lambda: etapa_historia(ia_h, lista, sessao.get("roteiro")),
+                 lambda r: {"marcas": len(r["marcas"]), "aviso": r["aviso"]})  # fmt: skip
+    marcas = marcas_de_json(r_h["marcas"])
+    if r_h["aviso"]:
+        avisos.append(r_h["aviso"])
     minimo, maximo = corpo_da_sessao(cfg.get("corpo"))
     modo = str(cfg.get("modo") or "aleatorio")
     plano = plano_de_json(
         _etapa(deps, job, pasta, "planejar",
-               lambda: plano_para_json(planejar(lista, modo, minimo, maximo, job["sessao_id"])),
+               lambda: plano_para_json(planejar(lista, modo, minimo, maximo, job["sessao_id"], marcas=marcas)),
                lambda r: {"videos": len(r)})
     )  # fmt: skip
+    if marcas:
+        r_rp = _etapa(deps, job, pasta, "revisar_plano", lambda: _revisar_plano(ia_h, plano, lista, marcas),
+                      lambda r: {"sem_historia": sum(not v["historia_ok"] for v in r["plano"]), "avisos": r["avisos"]})  # fmt: skip
+        plano = plano_de_json(r_rp["plano"])
+        avisos += r_rp["avisos"]
     nvid = int(cfg.get("nvid") or len(plano))
     fluxo = Fluxo(itens=lista, plano=plano, avisos=avisos, nvid=nvid)
     return fluxo

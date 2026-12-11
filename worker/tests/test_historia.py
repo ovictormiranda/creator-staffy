@@ -70,3 +70,22 @@ def test_marcas_json_ida_e_volta():
     m = {0: Marca(i=0, papel="abre", assunto="amassado", promete="teste", pede=[1]), 1: Marca(i=1, papel="prova")}
     assert marcas_de_json(marcas_para_json(m)) == m
     assert Marcas().itens == []
+
+
+def test_etapa_historia_nao_derruba():
+    from staffy_worker.historia import etapa_historia
+
+    r = etapa_historia(IAFalsa(RuntimeError("caiu")), ITENS, {"ganchos": []})
+    assert r == {"marcas": [], "aviso": "história: marcas indisponíveis (RuntimeError)"}
+    ok = etapa_historia(IAFalsa({"itens": [{"i": 0, "papel": "abre"}]}), ITENS, None)
+    assert ok["aviso"] is None and ok["marcas"][0]["papel"] == "abre"
+
+
+def test_textos_com_historia():
+    from staffy_worker.historia import textos_com_historia
+    from staffy_worker.planejar import Video
+
+    v = Video(1, "mesmo", [0, 1], [0, 1], "AA", 8.0)
+    assert textos_com_historia({"legenda": 1}, v) == {"legenda": 1}
+    falso = Video(1, "mesmo", [0, 1], [0, 1], "AA", 8.0, False, "o gancho promete cores e nenhum módulo do vídeo mostra isso")
+    assert textos_com_historia({"legenda": 1}, falso) == {"legenda": 1, "historia": falso.falta}

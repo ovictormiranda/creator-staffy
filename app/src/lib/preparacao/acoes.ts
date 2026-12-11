@@ -4,6 +4,7 @@
 import { CORPO, NM_MAX, atual, corpoDe, ngDe, nvidDe, validarFinal } from "./regras";
 import type { Corpo, Curadoria, ItemGancho, ItemTexto, Kind, RoteiroProduto, Sessao } from "./tipos";
 import type { Conferencia } from "@/lib/conferencia/conferencia";
+import { ehDeLooks, TRAVA_LOOKS } from "@/lib/curadoria/formatos";
 import { aceitarSugestao, marcarConferencia, mHist, mSet } from "./acoesConferencia";
 
 export type Acao =
@@ -250,7 +251,8 @@ export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
         ev.push({ tipo: "plano", ...alvo("modo"), antes: s.modo ?? null, depois: a.modo });
         s.modo = a.modo;
       }
-      if (a.corpo !== undefined && a.corpo !== (s.corpo || "12")) {
+      const travado = a.corpo !== undefined && a.corpo !== "34" && ehDeLooks(s.formato_roteiro);
+      if (a.corpo !== undefined && a.corpo !== (s.corpo || "12") && !travado) {
         const antes = { corpo: s.corpo || "12", nvid: nvidDe(s) };
         s.corpo = a.corpo;
         s.nvid = Math.min(nvidDe(s), CORPO[a.corpo].vmax);
@@ -263,8 +265,8 @@ export function aplicar(entrada: Sessao, a: Acao, c: Contexto): Resultado {
         aviso = ajustaG(s, c.roteiro) ?? aviso;
         ev.push({ tipo: "plano", ...alvo("nvid"), antes, depois: { corpo: s.corpo || "12", nvid: s.nvid } });
       }
-      if (!ev.length) return igual();
-      return { sessao: s, eventos: ev, aviso };
+      if (!ev.length) return igual(travado ? TRAVA_LOOKS : undefined);
+      return { sessao: s, eventos: ev, aviso: aviso ?? (travado ? TRAVA_LOOKS : undefined) };
     }
     case "ganchoExtra": {
       const f = (c.roteiro.formatos || []).find((x) => x.k === a.formato);

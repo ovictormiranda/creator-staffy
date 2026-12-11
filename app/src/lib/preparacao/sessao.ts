@@ -1,5 +1,6 @@
 // Sessão no formato plano do protótipo ↔ linha do banco (config/roteiro/tempos, como na migração),
 // e as sessões novas (portadas de novaSessao/novaSessaoUnica, app.js:79-92).
+import { ehDeLooks, formatoDoRoteiro, limparCores } from "@/lib/curadoria/formatos";
 import { NC, NG, NM } from "./regras";
 import type { Curadoria, ItemGancho, ItemTexto, RoteiroProduto, Sessao, Slot } from "./tipos";
 
@@ -61,6 +62,18 @@ export function separar(s: Sessao): PartesSessao {
 
 export type SessaoNova = Omit<Sessao, "id">;
 
+/** 28: a sessão herda o formato do roteiro; os de 3 looks começam em 3 a 4 módulos. */
+function doFormato(p: RoteiroProduto): Partial<SessaoNova> {
+  const f = formatoDoRoteiro(p as { formato_roteiro?: unknown });
+  if (f === "livre") return {};
+  return {
+    formato_roteiro: f,
+    cores_modo: typeof p.cores_modo === "string" ? p.cores_modo : "nao",
+    cores_roteiro: limparCores(p.cores_roteiro),
+    ...(ehDeLooks(f) ? { corpo: "34" as const } : {}),
+  };
+}
+
 export function novaSessao(p: RoteiroProduto, agora: number): SessaoNova {
   const gs: Slot<ItemGancho>[] = p.ganchos.slice(0, NG).map((g) => ({ hist: [{ ...g }], i: 0 }));
   const cs: Slot<ItemTexto>[] = p.ctas.slice(0, NC).map((t) => ({ hist: [{ texto: t, origem: "roteiro" }], i: 0 }));
@@ -92,6 +105,7 @@ export function novaSessao(p: RoteiroProduto, agora: number): SessaoNova {
     modo: "mesmo",
     corpo: "12",
     nvid: 30,
+    ...doFormato(p),
   };
 }
 

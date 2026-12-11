@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Modal, SegmentedControl } from "@/design-system";
+import { ehDeLooks, TRAVA_LOOKS } from "@/lib/curadoria/formatos";
 import type { Acao } from "@/lib/preparacao/acoes";
 import { CORPO, MODOS, opcoesNvid, resumoPlano } from "@/lib/preparacao/regras";
 import type { Corpo, Sessao } from "@/lib/preparacao/tipos";
@@ -43,12 +44,19 @@ export function MudarPlano({ aberto, sessao, mensagem, despachar, aoFechar }: Pr
         ) : null}
         <div className="prep-campo">
           <b>Tamanho de cada vídeo</b>
-          <SegmentedControl
-            label="Tamanho"
-            options={(Object.keys(CORPO) as Corpo[]).map((k) => ({ value: k, label: `${CORPO[k].n} · ${CORPO[k].dur}` }))}
-            value={r.corpo}
-            onChange={(v) => plano({ corpo: v as Corpo })}
-          />
+          {ehDeLooks(sessao.formato_roteiro) ? (
+            <>
+              <span className="body">{`${CORPO["34"].n} · ${CORPO["34"].dur}`}</span>
+              <span className="caption">{TRAVA_LOOKS}</span>
+            </>
+          ) : (
+            <SegmentedControl
+              label="Tamanho"
+              options={(Object.keys(CORPO) as Corpo[]).map((k) => ({ value: k, label: `${CORPO[k].n} · ${CORPO[k].dur}` }))}
+              value={r.corpo}
+              onChange={(v) => plano({ corpo: v as Corpo })}
+            />
+          )}
         </div>
         <div className="prep-campo">
           <b>Quantos vídeos no final?</b>

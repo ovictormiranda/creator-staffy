@@ -2,6 +2,7 @@
 
 import { Button } from "@/design-system";
 import { desatualizada, type Conferencia } from "@/lib/conferencia/conferencia";
+import { FORMATOS, formatoDoRoteiro } from "@/lib/curadoria/formatos";
 import { horaTexto, notaTexto } from "@/lib/conferencia/cliente";
 import { CORPO, MODOS, plano, resumoPlano } from "@/lib/preparacao/regras";
 import type { Sessao } from "@/lib/preparacao/tipos";
@@ -22,6 +23,7 @@ interface Props {
 /** O plano pronto: quantos vídeos, quanto tempo, e o botão de gravar. */
 export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar, aoConferir, aoVerConferencia, conferindo = false }: Props) {
   const conf = sessao.conferencia as Conferencia | undefined;
+  const formato = formatoDoRoteiro(sessao);
   const r = resumoPlano(sessao);
   const c = CORPO[r.corpo];
   const cenarios = r.cenarios ?? (sessao.cen_req ? "escolher" : lista(plano(sessao).map((x) => x.nome)));
@@ -37,6 +39,11 @@ export function PainelPlano({ sessao, podeEditar, aoComecar, aoMudar, aoConferir
         {r.cenarios ? (
           <li>
             <i>montagem</i> {(MODOS[r.modo ?? "aleatorio"] ?? MODOS.aleatorio)[0].toLowerCase()}
+          </li>
+        ) : null}
+        {formato !== "livre" ? (
+          <li>
+            <i>formato</i> {FORMATOS[formato].nome}
           </li>
         ) : null}
         <li>

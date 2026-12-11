@@ -73,6 +73,7 @@ export const FORMATOS: Record<FormatoK, { nome: string; frase: string; roupa: bo
 
 const ORDEM = Object.keys(FORMATOS) as FormatoK[];
 const MODOS: CoresModo[] = ["nao", "parte", "todos"];
+export const TRAVA_LOOKS = "Esse formato mostra 3 looks: o vídeo precisa de 3 a 4 módulos.";
 export const MAX_CORES = 8;
 export const MAX_COR = 24;
 

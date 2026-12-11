@@ -265,7 +265,9 @@ def test_pro_passa_pelo_revisor_e_soma_o_custo(tmp_path, bruto):
     d.ia_revisor = Revisor()
     processar_job({**JOB, "nivel": "pro"}, d)
     status, videos, resumo = banco.publicados[0]
-    assert len(pedidos) == 1 and "revisar" in banco.etapas and status == "pronto"
+    # 27: o mesmo Claude do revisor também marca a história (sem marcas, não há revisão do plano)
+    assert len(pedidos) == 2 and pedidos[0].startswith("Você revisa os cortes") and "promete" in pedidos[1]
+    assert {"revisar", "historia"} <= set(banco.etapas) and "revisar_plano" not in banco.etapas and status == "pronto"
     assert resumo["custo_ia_usd"] >= 0.5
 
 

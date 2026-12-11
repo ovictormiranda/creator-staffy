@@ -319,6 +319,7 @@ export function Revisao({ sessao, videos: iniciais, podeEditar, aoMudarEtapa }: 
               </div>
             </fieldset>
 
+            {v.historia ? <p className="rev-historia caption">História: {v.historia}</p> : null}
             {v.status === "reprovado" ? <p className="rev-reprovado">Reprovado: {v.motivo}</p> : null}
           </div>
         </article>

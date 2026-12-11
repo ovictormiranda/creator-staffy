@@ -70,3 +70,9 @@ export const dataDoPost = (dia: string): string => `${dia}T12:00:00-03:00`;
 export function diaDoPost(iso: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 }
+
+/** 27: aviso da história que o worker grava em `textos.historia` (vídeo cujo corpo não cumpre o gancho). */
+export function historiaDe(j: unknown): string | null {
+  const h = j && typeof j === "object" ? (j as Record<string, unknown>).historia : null;
+  return typeof h === "string" && h.trim() ? h.trim().slice(0, 200) : null;
+}

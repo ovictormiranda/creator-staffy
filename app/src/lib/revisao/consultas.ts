@@ -1,7 +1,7 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { abrirEdicao } from "@/lib/acervo/regras";
-import { atual, type Campo, type Slot, type VideoRev } from "./regras";
+import { atual, historiaDe, type Campo, type Slot, type VideoRev } from "./regras";
 
 export interface VideoDaSessao extends VideoRev {
   n: number;
@@ -13,6 +13,8 @@ export interface VideoDaSessao extends VideoRev {
   temCapa: boolean;
   /** 19: quando ela marcou que postou (null = ainda não). */
   postadoEm?: string | null;
+  /** 27: o corpo não cumpre a promessa do gancho (aviso do worker); null = sem aviso. */
+  historia?: string | null;
 }
 
 const STATUS = new Set(["pendente", "aprovado", "reprovado"]);
@@ -66,6 +68,7 @@ export async function videosDaSessao(
       temArquivo: !!v.r2_key && !v.arquivo_apagado_em,
       temCapa: !!v.capa_r2_key && !v.arquivo_apagado_em,
       postadoEm: v.postado_em ?? null,
+      historia: historiaDe(v.textos),
     }));
   return { videos, edicoes: r.edicoes, atual: r.atual, paradas: r.paradas };
 }

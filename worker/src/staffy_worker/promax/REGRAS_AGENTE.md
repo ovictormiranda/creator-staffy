@@ -60,6 +60,17 @@ As saídas só podem ir para `trechos/` e `entrega/`.
    Vídeo que não passar: refaça o trecho culpado ou deixe de fora e anote no log.
 8. Para cada vídeo bom: `capa`, e escreva headline (até 8 palavras), legenda (2–3 frases no tom dela) e 5 hashtags.
 
+## História do vídeo
+
+Cada vídeo conta uma história: o gancho promete, o corpo entrega, o CTA fecha.
+- Antes de montar o plano, anote o que cada gancho promete e quais módulos gravados cumprem essa promessa. Se o
+  `sessao.json` trouxer `papel`/`exige` nos itens do `roteiro` (vêm da conferência do roteiro), use como dica.
+- Em cada vídeo, prefira os módulos que cumprem a promessa do gancho, sem repetir assunto.
+- Ordem do corpo: mostra → detalhe → prova → preço; tamanhos e CTA continuam no fim. Se a troca de cenário a cada
+  corte (modo aleatório) brigar com essa ordem, a troca de cenário vence.
+- Se nenhum módulo gravado cumpre a promessa, monte o vídeo mesmo assim: nunca deixe de entregar vídeo por causa da
+  história. Anote em `decisoes.jsonl` qual vídeo ficou sem história e por quê.
+
 ## Entrega (obrigatória)
 
 - `entrega/<arquivo>.mp4`, `entrega/capas/<arquivo>.jpg` e `entrega/import.json`: lista com um objeto por vídeo

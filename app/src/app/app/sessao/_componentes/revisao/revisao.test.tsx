@@ -55,6 +55,16 @@ describe("Revisao", () => {
     expect(recarregar).toHaveBeenCalled();
   });
 
+  it("27: vídeo sem história mostra o aviso; com história, nada", () => {
+    montar("validando", [video(1, { historia: "o gancho promete cores e nenhum módulo do vídeo mostra isso" }), video(2)]);
+    expect(screen.getByText("História: o gancho promete cores e nenhum módulo do vídeo mostra isso")).toBeInTheDocument();
+  });
+
+  it("27: sem aviso de história, a linha não aparece", () => {
+    montar("validando", [video(1)]);
+    expect(screen.queryByText(/^História:/)).toBeNull();
+  });
+
   it("aprovar salva e pula para o próximo pendente", async () => {
     const u = userEvent.setup();
     montar("validando", [video(1), video(2, { status: "aprovado" }), video(3)]);

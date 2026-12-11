@@ -22,8 +22,14 @@ export function depsAmostraReais(): DepsAmostra {
     },
     async entregar(creatorId, produtoId, tipo, feitoEm, amostraId) {
       const supabase = await criarClienteServidor();
-      const { error } = await supabase.from("amostra_entregas").insert({ creator_id: creatorId, produto_id: produtoId, tipo, feito_em: feitoEm, amostra_id: amostraId ?? null });
-      if (error) throw new Error("não deu para gravar a entrega");
+      const { data, error } = await supabase.from("amostra_entregas").insert({ creator_id: creatorId, produto_id: produtoId, tipo, feito_em: feitoEm, amostra_id: amostraId ?? null }).select("id").single();
+      if (error || !data) throw new Error("não deu para gravar a entrega");
+      return data.id as string;
+    },
+    async amostraDoProduto(amostraId, produtoId) {
+      const supabase = await criarClienteServidor();
+      const { data } = await supabase.from("amostras").select("id").eq("id", amostraId).eq("produto_id", produtoId).is("deleted_at", null).maybeSingle();
+      return !!data;
     },
     async desfazer(entregaId) {
       const supabase = await criarClienteServidor();

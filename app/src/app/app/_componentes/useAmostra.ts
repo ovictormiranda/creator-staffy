@@ -10,7 +10,8 @@ export function useAmostra() {
   const router = useRouter();
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
-  async function enviar(corpo: unknown): Promise<boolean> {
+  /** Devolve a resposta do servidor (ex.: entregaId) ou false. */
+  async function enviar(corpo: unknown): Promise<false | Record<string, unknown>> {
     setEnviando(true);
     setErro("");
     try {
@@ -20,8 +21,9 @@ export function useAmostra() {
         setErro(ERROS[e ?? ""] ?? "Não consegui salvar agora.");
         return false;
       }
+      const dados = (await r.json().catch(() => ({}))) as Record<string, unknown>;
       router.refresh();
-      return true;
+      return dados;
     } catch {
       setErro("Não consegui salvar agora.");
       return false;

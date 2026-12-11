@@ -6,6 +6,8 @@ const ORIGEM = "https://creatorstaffy.com.br";
 const C = "11111111-1111-4111-8111-111111111111";
 const P = "66666666-6666-4666-8666-666666666666";
 const E = "77777777-7777-4777-8777-777777777777";
+const A = "88888888-8888-4888-8888-888888888888";
+const OUTRA = "99999999-9999-4999-8999-999999999999";
 const pedido = (corpo: unknown) =>
   new Request(`${ORIGEM}/api/produtos/amostra`, { method: "POST", headers: { origin: ORIGEM, "content-type": "application/json" }, body: JSON.stringify(corpo) });
 
@@ -18,7 +20,8 @@ function deps(o: { papel?: string; produto?: boolean } = {}): DepsAmostra {
     nova: vi.fn(async () => "aa"),
     mudar: vi.fn(async () => true),
     remover: vi.fn(async () => true),
-    entregar: vi.fn(async () => {}),
+    entregar: vi.fn(async () => "e1"),
+    amostraDoProduto: vi.fn(async (amostraId: string, produtoId: string) => amostraId === A && produtoId === P),
     desfazer: vi.fn(async () => true),
     hoje: () => "2026-12-18",
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -104,5 +107,14 @@ describe("POST /api/produtos/amostra", () => {
       await tratarAmostra(pedido({ acao: "entregar", produtoId: P, amostraId: A, tipo: "live", feitoEm: "2026-12-12" }), d);
       expect(d.entregar).toHaveBeenCalledWith(C, P, "live", "2026-12-12", A);
     });
+  });
+  it("29: entrega devolve o id; amostra de outro produto → 404 sem gravar", async () => {
+    const d = deps();
+    const r = await tratarAmostra(pedido({ acao: "entregar", produtoId: P, amostraId: A, tipo: "video", feitoEm: "2026-12-18" }), d);
+    expect(await r.json()).toEqual({ ok: true, entregaId: "e1" });
+    const ruim = deps();
+    const r2 = await tratarAmostra(pedido({ acao: "entregar", produtoId: P, amostraId: OUTRA, tipo: "video", feitoEm: "2026-12-18" }), ruim);
+    expect(r2.status).toBe(404);
+    expect(ruim.entregar).not.toHaveBeenCalled();
   });
 });

@@ -12,7 +12,7 @@ const NOME = { video: "vídeo", live: "live" } as const;
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 /** 16/24: uma amostra — prazo, "Postei vídeo"/"Fiz live", "Recebi" e o histórico das entregas. */
-export function BlocoAmostra({ produtoId, item, hoje, podeEditar, rotulo, sobre }: { produtoId: string; item: AmostraComSituacao; hoje: string; podeEditar: boolean; rotulo: string; sobre?: React.ReactNode }) {
+export function BlocoAmostra({ produtoId, item, hoje, podeEditar, rotulo, sobre, aoEntregar }: { produtoId: string; item: AmostraComSituacao; hoje: string; podeEditar: boolean; rotulo: string; sobre?: React.ReactNode; /** 29: o card some depois da entrega; quem mostra o Desfazer é a lista */ aoEntregar?(entregaId: string, tipo: "video" | "live"): void }) {
   const { amostra: a, situacao: s, entregas } = item;
   const { enviar, enviando, erro, setErro } = useAmostra();
   const [aberto, setAberto] = useState<Aberto>(null);
@@ -26,7 +26,11 @@ export function BlocoAmostra({ produtoId, item, hoje, podeEditar, rotulo, sobre 
     if (!aberto) return;
     if (aberto.tipo === "entrega") {
       if (a.recebidoEm && data < a.recebidoEm) return setErro("A data não pode ser antes do recebimento.");
-      if (await enviar({ acao: "entregar", produtoId, amostraId: a.id, tipo: aberto.entrega, feitoEm: data })) setAberto(null);
+      const r = await enviar({ acao: "entregar", produtoId, amostraId: a.id, tipo: aberto.entrega, feitoEm: data });
+      if (r) {
+        setAberto(null);
+        if (typeof r.entregaId === "string") aoEntregar?.(r.entregaId, aberto.entrega);
+      }
       return;
     }
     if (await enviar({ acao: "mudar", amostraId: a.id, controle: "prazo", recebidoEm: data })) (setAberto(null), setMudando(false));

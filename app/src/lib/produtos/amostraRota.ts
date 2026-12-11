@@ -9,7 +9,10 @@ export interface DepsAmostra {
   /** Produto lido com o RLS. */
   produto(id: string): Promise<{ id: string } | null>;
   definir(produtoId: string, controle: "prazo" | "aguardando" | "antigo", recebidoEm: string | null): Promise<void>;
-  entregar(creatorId: string, produtoId: string, tipo: "video" | "live", feitoEm: string, amostraId?: string | null): Promise<void>;
+  /** Devolve o id da entrega (para o Desfazer). */
+  entregar(creatorId: string, produtoId: string, tipo: "video" | "live", feitoEm: string, amostraId?: string | null): Promise<string>;
+  /** 29: a amostra é deste produto? */
+  amostraDoProduto(amostraId: string, produtoId: string): Promise<boolean>;
   /** 24: amostra nova do produto; devolve o id. */
   nova(produtoId: string, controle: "prazo" | "aguardando", recebidoEm: string | null): Promise<string>;
   /** false = não achou (ou sem permissão). */
@@ -68,9 +71,10 @@ export async function tratarAmostra(req: Request, deps: DepsAmostra): Promise<Re
       return json(200, { ok: true });
     }
     if (d.feitoEm > hoje) return json(400, { erro: "data_invalida" });
-    await deps.entregar(creator.id, d.produtoId, d.tipo, d.feitoEm, d.amostraId ?? null);
+    if (d.amostraId && !(await deps.amostraDoProduto(d.amostraId, d.produtoId))) return json(404, { erro: "nao_encontrado" });
+    const entregaId = await deps.entregar(creator.id, d.produtoId, d.tipo, d.feitoEm, d.amostraId ?? null);
     deps.log.info({ evento: "amostra_entregue", tipo: d.tipo });
-    return json(200, { ok: true });
+    return json(200, { ok: true, entregaId });
   } catch (e) {
     deps.log.error({ evento: "amostra_erro", erro: e instanceof Error ? e.message : String(e) });
     return json(500, { erro: "interno" });

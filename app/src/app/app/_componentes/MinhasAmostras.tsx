@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Card, IconButton, Modal, SearchField } from "@/design-system";
+import { Card, IconButton, Modal, SearchField, Toast } from "@/design-system";
 import { normalizar } from "@/lib/acervo/regras";
 import type { AmostraComSituacao } from "@/lib/produtos/amostras";
 import "../produtos/_componentes/produtos.css";
 import { BlocoAmostra } from "./BlocoAmostra";
 import { NovaAmostra } from "./NovaAmostra";
+import { useAmostra } from "./useAmostra";
+import "./gestos.css";
 import "./planejamento.css";
 
 export interface ItemAmostra {
@@ -52,6 +54,9 @@ function Adicionar({ produtos, hoje, aoFechar }: { produtos: { id: string; nome:
 /** 24: "Minhas amostras" — o que ainda espera vídeo ou live, com o prazo, as entregas e a curadoria. */
 export function MinhasAmostras({ itens, produtos, hoje, podeEditar }: { itens: ItemAmostra[]; produtos: { id: string; nome: string }[]; hoje: string; podeEditar: boolean }) {
   const [adicionando, setAdicionando] = useState(false);
+  // 29: depois de "Postei vídeo"/"Fiz live" o card some (cumprida); o Desfazer fica aqui
+  const [aviso, setAviso] = useState<{ texto: string; entregaId: string } | null>(null);
+  const { enviar } = useAmostra();
   return (
     <Card as="section" aria-labelledby="amostras-titulo" className="planej">
       <div className="planej-cabeca">
@@ -70,6 +75,7 @@ export function MinhasAmostras({ itens, produtos, hoje, podeEditar }: { itens: I
               hoje={hoje}
               podeEditar={podeEditar}
               rotulo={`Amostra de ${x.nome}`}
+              aoEntregar={(entregaId, tipo) => setAviso({ texto: tipo === "video" ? "Vídeo registrado." : "Live registrada.", entregaId })}
               sobre={
                 <div className="produtos-linha amostras-cabeca">
                   <span className="produtos-foto">
@@ -101,6 +107,11 @@ export function MinhasAmostras({ itens, produtos, hoje, podeEditar }: { itens: I
         ))}
       </ul>
       {adicionando ? <Adicionar produtos={produtos} hoje={hoje} aoFechar={() => setAdicionando(false)} /> : null}
+      {aviso ? (
+        <div className="aviso-fixo">
+          <Toast tone="info" message={aviso.texto} action="Desfazer" onAction={() => (void enviar({ acao: "desfazer", entregaId: aviso.entregaId }), setAviso(null))} onClose={() => setAviso(null)} />
+        </div>
+      ) : null}
     </Card>
   );
 }

@@ -55,4 +55,13 @@ describe("Minhas amostras (24)", () => {
     expect(screen.getByText("Nenhuma amostra esperando vídeo ou live.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Adicionar amostra" })).toBeNull();
   });
+  it("29: Postei vídeo registra e mostra Desfazer, que apaga a entrega", async () => {
+    f.mockImplementation(async () => new Response(JSON.stringify({ ok: true, entregaId: "e1" }), { status: 200 }));
+    render(<MinhasAmostras itens={itens} produtos={produtos} hoje={HOJE} podeEditar />);
+    await userEvent.click(screen.getByRole("button", { name: "Postei vídeo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Vídeo registrado.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(JSON.parse(f.mock.calls.at(-1)![1].body as string)).toEqual({ acao: "desfazer", entregaId: "e1" });
+  });
 });
